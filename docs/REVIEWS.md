@@ -7,6 +7,30 @@ deleted (git history keeps them).
 
 <!-- entries below -->
 
+## 2026-12-06 - Stage 1 Foundation (week 1 of December)
+
+**Stage check:**
+- Channel posts 3+ real deals a week: at risk. No channel link anywhere in the repo or site; deal-posting code still not built and not in Next up.
+- Shared inbox brings sale prices daily: not yet. Next up 1 still open; no app Gmail recorded anywhere.
+- Applications sent to every listed network: at risk. NETWORKS.md tracker unchanged: FlexOffers, Sovrn, Admitad "Not applied"; CJ payment step was due 2026-12-01.
+- Domain: not yet. Site repo has no CNAME, no commit since 2026-11-23; wearworth.app purchase not confirmed (RDAP lookup blocked from the review's network).
+
+**Signals**
+- Coverage: unchanged, 41 brands / 51 shops; live per-brand counts not measured (`catalogue` CLI on Temo's PC). Networks accepted: 1 (Awin), 10 programmes pending, none recorded as decided.
+- Value: picks sent 0 (no bot token); hit rate, money saved, items worn not measured (`picks outcomes`).
+- Reach: channel followers not measured (no channel); outside users 0.
+- Health: CI green (run 37, 52ab0aa). C#/Razor incl. tests 16.7k lines, flat. Temo's hours not measured.
+
+**Moved:** nothing. The only commit in 8 days is last week's review. No Next-up item ticked.
+**Stalled:** everything; 11 days since the last product commit (2026-11-25), and none of Temo's Stage 1 steps (domain, Gmail, channel, three applications) shows up.
+
+**Drift:** none in code (nothing was built). Still unowned: posting deals to the channel (a Stage 1 code item missing from Next up) and recording Temo's hours. Picks code keeps waiting for a bot token and for inputs.
+
+**Temo's next actions:** 1) Buy wearworth.app and create the app Gmail tonight (10 minutes; unblocks domain, shared inbox, Rakuten/Partnerize). 2) Apply to FlexOffers, Sovrn Commerce, Admitad (no traffic needed). 3) Create the bot + public channel in @BotFather / Telegram.
+**Next worker thread:** Next up 1, shared brand inbox, can start now with a placeholder address; also add "post real deals to the channel" to Next up.
+
+**Verdict:** Stalled: two weeks with no movement on Stage 1, and with three weeks of December left the channel and network checks are now at risk.
+
 ## 2026-11-29 - Stage 1 Foundation (starts December)
 
 **Stage check** (Stage 1 is due in December, so "not yet" is expected; this is the baseline):
