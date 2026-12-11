@@ -2,16 +2,16 @@
   {
     "Shop": "apc",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://www.apc-us.com/products/archive-tote-bag-psanl-h67008_lzz",
+    "PageTitle": "Archive tote bag",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "arcteryx",
     "Currency": "USD",
-    "PageUrl": "https://arcteryx.com/ca/en/shop/pro-backpack-lid-replacement-1030",
+    "PageUrl": "https://arcteryx.com/us/en/shop/pro-backpack-lid-replacement-1030",
     "PageTitle": "PRO Backpack Lid Replacement",
-    "PageCurrency": "CAD"
+    "PageCurrency": "USD"
   },
   {
     "Shop": "barbour",
@@ -23,51 +23,51 @@
   {
     "Shop": "everlane",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://www.everlane.com/products/womens-waffle-sweater-in-cloud-heathered-soot",
+    "PageTitle": "Waffle Sweater in Cloud | Heathered Soot",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "gant",
     "Currency": "AUD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://gant.com.au/products/shield-pique-polo-shirt-evening-blue-g4202231",
+    "PageTitle": "Shield Piqu\u00E9 Polo Shirt",
+    "PageCurrency": "AUD"
   },
   {
     "Shop": "hilditchkey",
-    "Currency": "GBP",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "Currency": "USD",
+    "PageUrl": "https://www.hilditchandkey.co.uk/products/green-pick-pick-weave-wool-toni-cap",
+    "PageTitle": "Green Pick \u0026 Pick Weave Wool Toni Cap",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "quince",
     "Currency": "USD",
-    "PageUrl": "https://www.quince.com/ca/home/giza-cotton-sateen-sham-set",
-    "PageTitle": "Giza Cotton Sateen Sham Set",
-    "PageCurrency": "CAD"
+    "PageUrl": "https://www.quince.com/home/giza-cotton-sateen-sham-set",
+    "PageTitle": "Signature Giza Cotton Sateen Sham Set",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "redwing",
     "Currency": "USD",
-    "PageUrl": "https://www.redwingshoes.com/mens/waterproof-hunting-boots/",
-    "PageTitle": "Wingshooter",
+    "PageUrl": "https://www.redwingshoes.com/stories/120-year-capsule/",
+    "PageTitle": "Engineer",
     "PageCurrency": "USD"
   },
   {
     "Shop": "reebok",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://www.reebok.com/products/reebok-womens-classic-az-shoes-flex-blue-chalk-simple-beige-169485",
+    "PageTitle": "Women\u0027s Classic AZ Shoes",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "reigningchamp",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://reigningchamp.com/products/cotton-canvas-grounds-standard-pant-5719-black",
+    "PageTitle": "Cotton Canvas Grounds Standard Pant",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "ssense",
@@ -79,23 +79,23 @@
   {
     "Shop": "sunspel",
     "Currency": "GBP",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://www.sunspel.com/products/mens-cellular-cotton-v-neck-underwear-tshirt-in-white-mtsh4104-whaa",
+    "PageTitle": "Cellular Cotton V-neck Underwear T-shirt",
+    "PageCurrency": "GBP"
   },
   {
     "Shop": "taylorstitch",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://www.taylorstitch.com/products/short-sleeve-newton-sweater-polo-in-navy-birdseye-merino-2612",
+    "PageTitle": "The Short Sleeve Newton Sweater Polo in Navy Birdseye Merino",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "thursdayboots",
     "Currency": "USD",
-    "PageUrl": null,
-    "PageTitle": null,
-    "PageCurrency": null
+    "PageUrl": "https://thursdayboots.com/products/womens-penny-legend-chelsea-boot-black-gold",
+    "PageTitle": "Penny Legend | Black \u0026 Gold",
+    "PageCurrency": "USD"
   },
   {
     "Shop": "vince",
