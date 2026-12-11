@@ -76,10 +76,13 @@ and `DataQualityReport` (which shops give clean data).
 
 ## Rules the code keeps
 
-- A wrong price is worse than no price: every source is checked before it is saved, and a verdict leaning on
-  outside evidence says "less certain".
+- A wrong price is worse than no price: every source is checked before it is saved (`PriceSanityCheck`: too far
+  under or over the usual price, or under a category floor converted to the shop's currency), and a verdict leaning
+  on outside evidence says "less certain". A deal needs the same price read twice (`SeenCount`, or the day before).
+- robots.txt is obeyed (`RobotsRules`, checked by both fetchers) and only the shop's own host is followed.
+- Network faults get one more try (`HttpPageFetcher`), a 429 is honoured once, sale emails are read at most 3 times.
 - Shops that block automated visits are named (`BotWall`) and left alone: no CAPTCHA solving, no fingerprint
-  faking, no logins, no checkout. Geo-blocked shops go through a configured egress (`EgressRouter`).
+  faking, no logins, no checkout. Geo-blocked shops go through a configured egress (`EgressRouter`), or direct when none is set.
 - Brands and shops live in `catalogue.json` in the Catalog module (the quality catalogue, loaded by both hosts with
   `AddQualityCatalogue`), are checked on start (`QualityCatalogue.Problems`) and shops are synced to the database
   (`ShopCatalogSync`). A shop that blocks crawling stays listed with `Enabled: false` so its emails, feed and
