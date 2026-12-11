@@ -46,6 +46,12 @@ Success after 3 months: **"I stopped buying things I don't wear"** and **"I save
 - Keep the codebase small and clean: refactor and delete regularly, prefer simple designs, test
   what matters, and follow good development practice (CI, reviews of our own work, clear docs).
 - Parse data carefully and in detail. A wrong price is worse than no price.
+- **Built like German engineering: reliable, durable, trustworthy** (Temo, 2026-12-11). Every change keeps these:
+  - Tests for every store reader with saved sample pages per store, so a store changing its site fails a test
+    instead of silently returning nothing.
+  - Health checks: each daily run reports which stores failed and alerts Temo when a store breaks.
+  - Trustworthy data: no deal is posted unless its price was verified twice and the price history behind it is real.
+  - Clean code: small, readable parts, logging, retries with limits, nothing clever.
 - Commit straight to `main` (no PRs, no extra branches). Temo pulls and tests locally.
 - Hard rules: never solve CAPTCHAs, never log in to shops on a user's behalf without them doing
   it themselves, never automate checkout, respect robots.txt and terms, rate-limit per site, never
@@ -99,6 +105,8 @@ applications, so the app must read product data itself. Do these in order.
 
 1. **Daily pipeline.** Save prices to the database every day for a price history, decide with
    simple rules when a price is a real low, and use a small model only to write the post text.
+   It runs on GitHub Actions (Temo's PC is not available). Starts with saved sample pages per
+   working store as tests, and the "verified twice" rule before anything counts as a deal.
 2. **Telegram bot and channel**, once there are deals to post.
 3. **Domain and site, last**, once the rest runs properly. Temo already owns temodev.org; buy
    nothing before then.

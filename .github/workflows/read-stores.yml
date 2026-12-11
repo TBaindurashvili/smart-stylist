@@ -3,6 +3,8 @@ name: Read stores
 # Daily check of how each store can be read (Shopify .json, page JSON-LD). Runs from a US data centre, so stores
 # that block cloud addresses show as blocked and Georgia-only redirects do not show. The table is committed to
 # docs/stores-read.md only when it changes. Sale emails show as "not tried": the mailbox is not read here.
+# Health check: the run lists every store with no working method, and FAILS (GitHub emails Temo) when a store that
+# had a working method yesterday has none today.
 on:
   schedule:
     - cron: "0 4 * * *"
@@ -30,6 +32,25 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet run -c Release --project src/SmartStylist.Worker -- read --folder "$GITHUB_WORKSPACE/docs"
+      - name: Health check
+        id: health
+        run: |
+          git show HEAD:docs/stores-read.md > /tmp/before.md 2>/dev/null || : > /tmp/before.md
+          python3 - <<'PY'
+          import os
+          def best(path):
+              rows = [l.split("|") for l in open(path, encoding="utf-8") if l.startswith("| ") and not l.startswith(("| Store", "| ---"))]
+              return {r[1].strip(): r[6].strip() for r in rows if len(r) > 6}
+          before, now = best("/tmp/before.md"), best("docs/stores-read.md")
+          broken = [s for s, b in now.items() if b == "-" and before.get(s, "-") != "-"]
+          unread = [s for s, b in now.items() if b == "-"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write(f"Read: {len(now) - len(unread)} of {len(now)} stores.\n\n")
+              out.write("Broke since the last run: " + (", ".join(broken) or "none") + "\n\n")
+              out.write("No working method: " + ", ".join(unread) + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"broken={', '.join(broken)}\n")
+          PY
       - name: Commit the table if it changed
         run: |
           git add docs/stores-read.md
@@ -37,4 +58,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
           git commit -m "docs: stores-read.md from the daily read"
-          git push
+          git pull --rebase -q && git push
+      - name: Fail when a store broke
+        if: steps.health.outputs.broken != ''
+        run: |
+          echo "::error::Stores that stopped working: ${{ steps.health.outputs.broken }}"
+          exit 1
