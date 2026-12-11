@@ -1,0 +1,40 @@
+name: Refresh store samples
+
+# Run by hand. Reads every store once and commits what each working store returned (gzipped products.json and one
+# product page) to the Catalog tests' Fixtures/stores, so parser changes are tested against real store pages.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: store-files
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stylist
+          POSTGRES_PASSWORD: stylist
+          POSTGRES_DB: smart_stylist
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U stylist" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet run -c Release --project src/SmartStylist.Worker -- read --samples --folder "$GITHUB_WORKSPACE/tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores"
+      - name: Commit the samples
+        run: |
+          rm -f tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores/stores-read.md
+          git add tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test: refresh real store samples"
+          git pull --rebase -q && git push

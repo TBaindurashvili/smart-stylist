@@ -16,7 +16,7 @@ using SmartStylist.Modules.Wardrobe.Style;
 namespace SmartStylist.Worker;
 
 internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, int? Limit, bool UseBrowser, string? Folder,
-    string? Date = null, string? Size = null)
+    string? Date = null, string? Size = null, bool SaveSamples = false)
 {
     private static readonly string[] Commands =
         ["collect", "report", "migrate", "install-browser", "read", "newsletters", "awin", "awin-feeds", "wayback", "import-prices", "watch", "catalogue", "picks"];
@@ -34,6 +34,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         string? folder = null;
         string? date = null;
         string? size = null;
+        var saveSamples = false;
         for (var i = 1; i < args.Length; i++)
         {
             if (args[i] is "--limit" && i + 1 < args.Length)
@@ -56,13 +57,17 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             {
                 useBrowser = true;
             }
+            else if (args[i] is "--samples")
+            {
+                saveSamples = true;
+            }
             else if (!args[i].StartsWith('-'))
             {
                 shops.Add(args[i]);
             }
         }
 
-        return new CliCommand(args[0].ToLowerInvariant(), shops, limit, useBrowser, folder, date, size);
+        return new CliCommand(args[0].ToLowerInvariant(), shops, limit, useBrowser, folder, date, size, saveSamples);
     }
 
     public async Task<int> RunAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -295,6 +300,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         var reader = provider.GetRequiredService<StoreReader>();
         var shops = await db.Shops.Where(s => (ShopKeys.Count == 0 && !s.Dropped) || ShopKeys.Contains(s.Key))
             .OrderBy(s => s.Key).ToListAsync(cancellationToken);
+        var readings = new List<(string Currency, StoreReading Reading)>();
         var rows = new List<string>
         {
             UseBrowser ? "Product pages opened in Chrome." : "Plain HTTP.",
@@ -305,6 +311,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         foreach (var shop in shops)
         {
             var reading = await reader.ReadAsync(shop, UseBrowser, cancellationToken);
+            readings.Add((shop.Currency, reading));
             var line = $"{shop.Key,-16} {reading.Platform,-24} best: {reading.Best?.Method.ToString() ?? "nothing yet"}";
             Console.WriteLine(line);
             runLog.WriteLine(line);
@@ -317,6 +324,11 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
 
             string Cell(ReadMethod method) => reading.Check(method) is var c ? $"{c.Result}: {c.Detail.Replace("|", "/")}" : "";
             rows.Add($"| {shop.Name} | {reading.Platform} | {Cell(ReadMethod.ShopifyJson)} | {Cell(ReadMethod.JsonLd)} | {Cell(ReadMethod.Email)} | {reading.Best?.Method.ToString() ?? "-"} |");
+        }
+
+        if (SaveSamples)
+        {
+            await StoreSamples.SaveAsync(Path.GetFullPath(Folder ?? "."), readings, cancellationToken);
         }
 
         var file = Path.GetFullPath(Path.Combine(Folder ?? ".", "stores-read.md"));

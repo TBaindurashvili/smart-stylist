@@ -10,6 +10,8 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
+concurrency: store-files
+
 permissions:
   contents: write
 
@@ -19,13 +21,13 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        image: postgres:16
         env:
           POSTGRES_USER: stylist
           POSTGRES_PASSWORD: stylist
           POSTGRES_DB: smart_stylist
         ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+        options: --health-cmd "pg_isready -U stylist" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
