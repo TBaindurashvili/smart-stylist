@@ -52,12 +52,13 @@ public sealed class PriceSanityCheck
             return $"{Money(offer.Price)} is over {1 / minShare:0.#}x its usual {Money(typical)}";
         }
 
-        if (string.Equals(offer.Currency, _options.FloorCurrency, StringComparison.OrdinalIgnoreCase))
+        if (_options.FloorRates.TryGetValue(offer.Currency, out var rate))
         {
-            var (category, floor) = FloorFor(title);
+            var (category, usdFloor) = FloorFor(title);
+            var floor = usdFloor * rate;
             if (offer.Price < floor)
             {
-                return $"{Money(offer.Price)} is under the {Money(floor)} floor for {category}";
+                return $"{Money(offer.Price)} {offer.Currency} is under the {Money(floor)} floor for {category}";
             }
         }
 

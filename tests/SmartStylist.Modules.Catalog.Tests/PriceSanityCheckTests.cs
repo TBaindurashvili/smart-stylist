@@ -45,9 +45,14 @@ public class PriceSanityCheckTests
     public void Keeps_real_prices_and_deep_but_real_sales(decimal price, double? list, string title) =>
         Assert.Null(Check.Reject(Offer(price, list is null ? null : (decimal)list.Value), title, usualPrice: list is null ? null : (decimal)list.Value));
 
-    [Fact]
-    public void Floors_apply_only_to_their_own_currency() =>
-        Assert.Null(Check.Reject(Offer(4m, currency: "GEL"), "Cotton T-Shirt", usualPrice: null));
+    [Theory]
+    [InlineData(4, "GEL", false)] // under 5 USD x 2.5 = 12.50 GEL
+    [InlineData(15, "GEL", true)]
+    [InlineData(3, "GBP", false)] // under 5 USD x 0.7 = 3.50 GBP
+    [InlineData(4, "GBP", true)]
+    [InlineData(1, "JPY", true)] // no rate: only its own history can judge it
+    public void Floors_apply_in_every_currency_with_a_rate(int price, string currency, bool kept) =>
+        Assert.Equal(kept, Check.Reject(Offer(price, currency: currency), "Cotton T-Shirt", usualPrice: null) is null);
 
     [Fact]
     public void A_keyword_must_be_a_whole_word() =>

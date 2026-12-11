@@ -71,8 +71,14 @@ public sealed class PriceSanityOptions
     /// <summary>A price under this share of the SKU's usual (median) price or of its own "was" price is refused.</summary>
     public decimal MinShareOfUsual { get; set; } = 0.15m;
 
-    /// <summary>Currency the floors are written in. Prices in other currencies are only checked against their own history.</summary>
-    public string FloorCurrency { get; set; } = "USD";
+    /// <summary>
+    /// Floors are written in US dollars. Each entry is roughly what one dollar is in that currency, rounded down so a real price
+    /// is never refused. Prices in a currency not listed are only checked against their own history.
+    /// </summary>
+    public Dictionary<string, decimal> FloorRates { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["USD"] = 1m, ["EUR"] = 0.8m, ["GBP"] = 0.7m, ["CAD"] = 1.3m, ["AUD"] = 1.4m, ["GEL"] = 2.5m,
+    };
 
     /// <summary>Floor for items no category below matches.</summary>
     public decimal DefaultFloor { get; set; } = 3m;
