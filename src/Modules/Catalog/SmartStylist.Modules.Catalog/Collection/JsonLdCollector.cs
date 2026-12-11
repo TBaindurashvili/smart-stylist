@@ -58,7 +58,13 @@ internal abstract class JsonLdCollector(
             {
                 var html = await fetcher.GetPageAsync(new Uri(url), cancellationToken);
                 var product = JsonLdProductParser.Parse(html, new Uri(url), request.Currency);
-                if (product is { Offers.Count: > 0 })
+                if (product is { Offers.Count: > 0 } && OtherCurrency(product, request.Currency) is { } other)
+                {
+                    // A page of the shop's site for another country (a CAD page on a USD store): never mislabel it.
+                    failed++;
+                    lastError = $"page priced in {other}, the store is {request.Currency}";
+                }
+                else if (product is { Offers.Count: > 0 })
                 {
                     products.Add(product);
                 }
@@ -87,6 +93,10 @@ internal abstract class JsonLdCollector(
 
         return new CollectorResult(products, failed);
     }
+
+    /// <summary>The first currency on the page that is not the store's, or null when all agree.</summary>
+    internal static string? OtherCurrency(ScrapedProduct product, string currency) =>
+        product.Offers.Select(o => o.Currency).FirstOrDefault(c => !string.Equals(c, currency, StringComparison.OrdinalIgnoreCase));
 }
 
 internal sealed class SitemapJsonLdCollector(

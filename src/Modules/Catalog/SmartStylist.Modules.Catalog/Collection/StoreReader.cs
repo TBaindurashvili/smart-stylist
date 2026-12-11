@@ -204,7 +204,12 @@ public sealed class StoreReader
         foreach (var url in urls)
         {
             var page = await ReadPageAsync(new Uri(url), useBrowser, shop.Currency, cancellationToken);
-            if (page.Product is { Offers.Count: > 0 } product)
+            if (page.Product is { Offers.Count: > 0 } priced && JsonLdCollector.OtherCurrency(priced, shop.Currency) is { } other)
+            {
+                // Kept as the product so a Shopify feed read in the store's currency is refused too.
+                return (new MethodCheck(ReadMethod.JsonLd, MethodResult.None, $"page priced in {other}, the store is {shop.Currency}: {url}"), priced, null);
+            }
+            else if (page.Product is { Offers.Count: > 0 } product)
             {
                 return (new MethodCheck(ReadMethod.JsonLd, MethodResult.Works, $"{(useBrowser ? "in Chrome" : "plain HTTP")}: {Describe(product)}"), product, page.Html);
             }

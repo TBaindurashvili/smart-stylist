@@ -97,7 +97,7 @@ public class StoreReaderTests
     [Fact]
     public async Task A_store_without_shopify_is_read_from_a_sitemap_product_page()
     {
-        await using var host = new TestHost(Shop());
+        await using var host = new TestHost(Shop(currency: "GEL"));
         await host.InitializeAsync();
         host.Web.Serve($"{Root}/", "<html><script>window.__NUXT__={}</script></html>");
         host.Web.Serve($"{Root}/robots.txt", $"Sitemap: {Root}/sitemap.xml", "text/plain");
