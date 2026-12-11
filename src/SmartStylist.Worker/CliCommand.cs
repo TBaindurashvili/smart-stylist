@@ -287,7 +287,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
 
     /// <summary>
     /// Checks how each store can be read (Shopify products.json, Product data on a page, sale emails) and writes the
-    /// table to stores-read.md for docs/STORES.md. No shop keys = every shop that is not dropped.
+    /// table to stores-read.md (or --folder) for docs/STORES.md. No shop keys = every shop that is not dropped.
     /// </summary>
     private async Task ReadStoresAsync(IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
     {
@@ -297,7 +297,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             .OrderBy(s => s.Key).ToListAsync(cancellationToken);
         var rows = new List<string>
         {
-            $"Checked {DateTime.UtcNow:yyyy-MM-dd}{(UseBrowser ? ", product pages in Chrome" : ", plain HTTP")}.",
+            UseBrowser ? "Product pages opened in Chrome." : "Plain HTTP.",
             "",
             "| Store | Platform | Shopify .json | Page JSON-LD | Sale emails | Best |",
             "| --- | --- | --- | --- | --- | --- |",
@@ -319,7 +319,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             rows.Add($"| {shop.Name} | {reading.Platform} | {Cell(ReadMethod.ShopifyJson)} | {Cell(ReadMethod.JsonLd)} | {Cell(ReadMethod.Email)} | {reading.Best?.Method.ToString() ?? "-"} |");
         }
 
-        var file = Path.GetFullPath("stores-read.md");
+        var file = Path.GetFullPath(Path.Combine(Folder ?? ".", "stores-read.md"));
         await File.WriteAllLinesAsync(file, rows, cancellationToken);
         Console.WriteLine($"Table saved to {file}: paste it into docs/STORES.md.");
     }

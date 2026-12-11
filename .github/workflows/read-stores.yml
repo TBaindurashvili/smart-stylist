@@ -1,0 +1,40 @@
+name: Read stores
+
+# Daily check of how each store can be read (Shopify .json, page JSON-LD). Runs from a US data centre, so stores
+# that block cloud addresses show as blocked and Georgia-only redirects do not show. The table is committed to
+# docs/stores-read.md only when it changes. Sale emails show as "not tried": the mailbox is not read here.
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: stylist
+          POSTGRES_PASSWORD: stylist
+          POSTGRES_DB: smart_stylist
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet run -c Release --project src/SmartStylist.Worker -- read --folder docs
+      - name: Commit the table if it changed
+        run: |
+          git add docs/stores-read.md
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: stores-read.md from the daily read"
+          git push

@@ -8,14 +8,11 @@ Which of the three store-reader methods works per store (see `Collection/StoreRe
 3. **Sale emails**: the store's newsletters, read by a small model (Haiku) into fixed fields and checked against
    the email text. Prices only arrive when a sale is on.
 
-Refresh this table on Temo's PC (the cloud cannot reach shop sites):
-
-```bash
-dotnet run --project src/SmartStylist.Worker -- read            # every store, plain HTTP; writes stores-read.md
-dotnet run --project src/SmartStylist.Worker -- read jcrew --browser   # product pages in the real Chrome
-```
-
-Then replace the table below with `stores-read.md`. Where it says `?`, nothing has checked it yet.
+A GitHub Actions job (`.github/workflows/read-stores.yml`) runs `read` every day at 04:00 UTC and commits its
+table to [stores-read.md](stores-read.md) when something changed (run it now from the Actions tab: "Read stores",
+"Run workflow"). It runs from a US data centre: stores that block cloud addresses show as blocked there even if they
+load at home, Georgia-only redirects do not show, and sale emails are not read there. The table below is the summary
+that combines it with what was checked elsewhere.
 
 **Sources of this version (2026-12-11):** Temo's PC run of 2026-11-23 (`detect`/`collect`/Chrome), a check of every
 store's `products.json` from a US server on 2026-12-11 (it cannot see page JSON-LD), and which newsletters reach
