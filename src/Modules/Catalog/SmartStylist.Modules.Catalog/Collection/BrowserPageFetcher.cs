@@ -168,7 +168,7 @@ internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, Robot
             || ex.Message.Contains("is not found at", StringComparison.Ordinal))
         {
             throw new CollectorUnusableException(
-                "BrowserJsonLd: the browser is not installed. Run `dotnet run --project src/SmartStylist.Worker -- install-browser` once, " +
+                "The browser is not installed. Run `dotnet run --project src/SmartStylist.Worker -- install-browser` once, " +
                 "or install Google Chrome when Catalog:Browser:Channel is \"chrome\".", ex);
         }
     }

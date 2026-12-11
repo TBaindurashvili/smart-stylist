@@ -84,7 +84,6 @@ public static class CatalogModule
         services.AddSingleton<SitemapReader>();
         services.AddScoped<IShopCollector, ShopifyCollector>();
         services.AddScoped<IShopCollector, SitemapJsonLdCollector>();
-        services.AddScoped<IShopCollector, BrowserJsonLdCollector>();
         services.AddScoped<IShopCollector, UniqloApiCollector>();
         services.AddScoped(sp => new PriceCollectionService(
             sp.GetRequiredService<CatalogDbContext>(),

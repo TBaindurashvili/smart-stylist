@@ -11,7 +11,7 @@ public enum CollectorStrategy
     /// <summary>Product URLs from the sitemap, prices from schema.org JSON-LD over plain HTTP.</summary>
     SitemapJsonLd,
 
-    /// <summary>Same as <see cref="SitemapJsonLd"/>, but pages are rendered in a headless browser.</summary>
+    /// <summary>No longer collected (whole-shop crawls in a browser). Kept because past runs in the database store it by name.</summary>
     BrowserJsonLd,
 
     /// <summary>Uniqlo's own commerce API: every colour and size with its base and promo price and stock.</summary>

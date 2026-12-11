@@ -79,10 +79,6 @@ internal sealed class TestHost : IAsyncDisposable
         services.AddSingleton<INewsletterExtractor>(Extractor);
         services.AddSingleton<ILinkResolver>(Links);
 
-        // No headless browser in unit tests.
-        var browser = services.Single(d => d.ImplementationType == typeof(BrowserJsonLdCollector));
-        services.Remove(browser);
-
         _services = services.BuildServiceProvider();
     }
 

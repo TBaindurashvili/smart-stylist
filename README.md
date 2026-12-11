@@ -57,9 +57,7 @@ Each shop is tried with the cheapest source first, and the one that works is rem
 1. **Shopify**: the public `/products.json` feed. Every product and size, with the "compare at" price. Cleanest data.
 2. **SitemapJsonLd**: product URLs from `robots.txt` → sitemaps, then the schema.org JSON-LD (or Open Graph
    price tags) on each product page, over plain HTTP. Most big shops publish this for Google Shopping.
-3. **BrowserJsonLd**: the same, but pages are opened in a browser. Not tried automatically any more: set
-   `"Strategy": "BrowserJsonLd"` on a shop to use it. Blocked shops get the browser watch below instead.
-4. **UniqloApi** (set per shop): Uniqlo's own commerce API (`.../products/<code>/price-groups/00/l2s` and
+3. **UniqloApi** (set per shop): Uniqlo's own commerce API (`.../products/<code>/price-groups/00/l2s` and
    `/details`), every colour and size with base and promo price and stock. The page's JSON-LD shows a $1.90-$3.90
    placeholder on sold-out items, so the page is not used.
 
@@ -181,8 +179,8 @@ pages load but give no price, run `read <product url>` and look at the saved HTM
   "Strategy": "Auto", "ProductUrlPattern": "/en-us/product/", "SitemapUrl": null }
 ```
 
-`Strategy` can be `Auto` (Shopify feed, then sitemap + JSON-LD), `Shopify`, `SitemapJsonLd`, `BrowserJsonLd` or
-`UniqloApi`. Set `"Enabled": false` to stop collecting a shop; its history is kept.
+`Strategy` can be `Auto` (Shopify feed, then sitemap + JSON-LD), `Shopify`, `SitemapJsonLd` or
+`UniqloApi`. Blocked shops get the browser watch below instead. Set `"Enabled": false` to stop collecting a shop; its history is kept.
 
 ## Prices from your own browser
 

@@ -107,24 +107,3 @@ internal sealed class SitemapJsonLdCollector(
 {
     public override CollectorStrategy Strategy => CollectorStrategy.SitemapJsonLd;
 }
-
-internal sealed class BrowserJsonLdCollector(
-    BrowserPageFetcher fetcher,
-    SitemapReader sitemapReader,
-    IOptions<CatalogOptions> options,
-    ILogger<BrowserJsonLdCollector> logger) : JsonLdCollector(fetcher, sitemapReader, options, logger)
-{
-    public override CollectorStrategy Strategy => CollectorStrategy.BrowserJsonLd;
-
-    public override async Task<CollectorResult> CollectAsync(ShopRequest request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await base.CollectAsync(request, cancellationToken);
-        }
-        finally
-        {
-            await fetcher.ResetAsync();
-        }
-    }
-}

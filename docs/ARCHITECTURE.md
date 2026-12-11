@@ -88,8 +88,6 @@ and `DataQualityReport` (which shops give clean data).
 
 ## Known debt
 
-- `CollectorStrategy.BrowserJsonLd` (crawl a whole shop in the browser) is not used by any shop. It stays because
-  past runs in the database store it by name.
 - Hangfire setup is repeated in both hosts' `Program.cs`.
 - Some services keep `internal` constructors and are registered by hand in `CatalogModule` because they take
   internal types (fetchers, collectors).
