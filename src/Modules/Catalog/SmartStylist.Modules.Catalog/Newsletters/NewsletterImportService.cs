@@ -105,7 +105,7 @@ public sealed partial class NewsletterImportService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning("Could not read email '{Subject}' from {From}: {Error}", message.Subject, message.FromAddress, ex.Message);
-                DetachPrices();
+                _db.DetachPrices();
                 email.Status = NewsletterStatus.Failed;
                 email.Error = ex.Message.Truncate(4000);
             }
@@ -226,15 +226,6 @@ public sealed partial class NewsletterImportService
 
         return (written, refused);
     }
-
-    private void DetachPrices()
-    {
-        foreach (var entry in _db.ChangeTracker.Entries().Where(e => e.Entity is Product or PriceSnapshot).ToList())
-        {
-            entry.State = EntityState.Detached;
-        }
-    }
-
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex SpacesRegex();

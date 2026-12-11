@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SmartStylist.Modules.Catalog;
 using SmartStylist.Modules.Catalog.Affiliates;
 using SmartStylist.Modules.Catalog.Collection;
 using SmartStylist.Modules.Catalog.Domain;
@@ -290,13 +291,11 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             foreach (var pick in judged)
             {
                 var d = pick.Deal;
-                Say($"  {(pick.Judgement.Tell ? "TELL" : "hold"),-4} {pick.Judgement.Score,2}/10 {d.Price,8:0.00} {d.Currency} {pick.Brand,-14} {Cut(d.Title, 50),-50} " +
+                Say($"  {(pick.Judgement.Tell ? "TELL" : "hold"),-4} {pick.Judgement.Score,2}/10 {d.Price,8:0.00} {d.Currency} {pick.Brand,-14} {d.Title.Ellipsis(50),-50} " +
                     (pick.Judgement.Tell ? $"size {pick.Size.Size}" : pick.Judgement.HeldBack));
             }
         }
     }
-
-    private static string Cut(string value, int max) => value.Length > max ? value[..(max - 1)] + "…" : value;
 
     private async Task ImportNewslettersAsync(IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
     {

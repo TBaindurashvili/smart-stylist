@@ -132,10 +132,7 @@ public sealed class PriceCollectionService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Collection for {Shop} crashed", shop.Key);
-            foreach (var entry in _db.ChangeTracker.Entries().Where(e => e.Entity is Product or PriceSnapshot).ToList())
-            {
-                entry.State = EntityState.Detached;
-            }
+            _db.DetachPrices();
 
             run.Status = RunStatus.Failed;
             errors.Add(ex.Message);

@@ -220,7 +220,7 @@ public sealed class WaybackSeedService
         catch (HttpRequestException ex)
         {
             _logger.LogWarning("Wayback lookup for {Url} failed: {Error}", pageUrl, ex.Message);
-            return ([], ex.StatusCode is { } status ? $"HTTP {(int)status}" : SitemapReader.FirstLine(ex.Message));
+            return ([], ex.StatusCode is { } status ? $"HTTP {(int)status}" : ex.Message.FirstLine());
         }
 
         var copies = ParseCdx(json)

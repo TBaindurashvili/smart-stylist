@@ -43,7 +43,7 @@ else
     {
         <div class="card">
             <a href="@pick.Deal.Url" target="_blank" rel="noopener"><strong>@pick.Deal.Title</strong></a>
-            <div class="muted">@pick.Brand · @pick.Deal.ShopName · <strong>@Money(pick.Deal.Price, pick.Deal.Currency)</strong> · score @pick.Judgement.Score/10</div>
+            <div class="muted">@pick.Brand · @pick.Deal.ShopName · <strong>@MoneyText.Format(pick.Deal.Price, pick.Deal.Currency)</strong> · score @pick.Judgement.Score/10</div>
             <div class="reason">Price: @pick.Deal.Assessment.Reason</div>
             <div class="reason">Style: @pick.Style.Reason</div>
             <div class="reason">Size: <strong>@pick.Size.Size</strong>. @pick.Size.Reason</div>
@@ -55,7 +55,7 @@ else
         <ul>
             @foreach (var pick in held)
             {
-                <li><a href="@pick.Deal.Url" target="_blank" rel="noopener">@pick.Deal.Title</a> <span class="muted">(@pick.Brand, @Money(pick.Deal.Price, pick.Deal.Currency))</span>: @pick.Judgement.HeldBack</li>
+                <li><a href="@pick.Deal.Url" target="_blank" rel="noopener">@pick.Deal.Title</a> <span class="muted">(@pick.Brand, @MoneyText.Format(pick.Deal.Price, pick.Deal.Currency))</span>: @pick.Judgement.HeldBack</li>
             }
         </ul>
     </details>
@@ -73,5 +73,4 @@ else
         _outcome = (await Outcomes.SummarizeAsync(person.Id, CancellationToken.None)).Describe();
     }
 
-    private static string Money(decimal amount, string currency) => $"{amount:0.00} {currency}";
 }

@@ -118,7 +118,7 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
         var saleDays = earlier.Count(p => p.OnSale || p.Price < usual);
         var rarelyOnSale = (decimal)saleDays / earlier.Count < RarelyOnSaleShare;
 
-        string Money(decimal amount) => string.Create(CultureInfo.InvariantCulture, $"{amount:0.00} {currency}").TrimEnd();
+        string Money(decimal amount) => MoneyText.Format(amount, currency);
         string Day(DateOnly day) => day.ToString("MMM d", CultureInfo.InvariantCulture);
 
         DealAssessment Result(DealVerdict verdict, string reason) =>

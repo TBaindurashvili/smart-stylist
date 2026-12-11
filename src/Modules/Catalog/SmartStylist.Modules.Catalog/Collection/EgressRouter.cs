@@ -87,9 +87,7 @@ public sealed class EgressRouter : IDisposable
             if (!_clients.TryGetValue(egress, out var entry))
             {
                 var client = new HttpClient(_handlerFactory(egress, options)) { Timeout = TimeSpan.FromSeconds(45) };
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(_options.UserAgent);
-                client.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7");
-                client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
+                ShopHttp.AddShopHeaders(client, _options.UserAgent);
                 entry = (client, new SemaphoreSlim(1, 1));
                 _clients[egress] = entry;
             }

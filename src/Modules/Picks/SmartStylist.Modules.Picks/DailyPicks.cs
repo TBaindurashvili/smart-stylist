@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SmartStylist.Modules.Catalog;
 using SmartStylist.Modules.Catalog.Catalogue;
 using SmartStylist.Modules.Catalog.Reporting;
 using SmartStylist.Modules.Picks.Domain;
@@ -92,7 +93,7 @@ public sealed class DailyPicks(
 
             db.SentPicks.AddRange(news.Select(p => new SentPick
             {
-                ProfileId = profile.Id, ProductId = p.Deal.ProductId, VariantKey = Cut(p.Deal.VariantKey, 200), Title = Cut(p.Deal.Title, 500), Url = Cut(p.Deal.Url, 2000),
+                ProfileId = profile.Id, ProductId = p.Deal.ProductId, VariantKey = p.Deal.VariantKey.Truncate(200), Title = p.Deal.Title.Truncate(500), Url = p.Deal.Url.Truncate(2000),
                 Price = p.Deal.Price, Currency = p.Deal.Currency, Score = p.Judgement.Score, SentOn = today,
             }));
             await db.SaveChangesAsync(cancellationToken);
@@ -133,6 +134,4 @@ public sealed class DailyPicks(
     }
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-
-    private static string Cut(string value, int max) => value.Length > max ? value[..max] : value;
 }

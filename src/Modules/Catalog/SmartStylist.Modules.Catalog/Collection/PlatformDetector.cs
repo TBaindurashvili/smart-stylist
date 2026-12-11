@@ -26,9 +26,7 @@ public sealed class PlatformDetector(IHttpClientFactory httpClients, EgressRoute
             return new PlatformDetection(ShopPlatform.Unknown, $"redirected to {landed.Host}{landed.AbsolutePath}: blocked by geography, needs a US egress");
         }
 
-        var headers = response.Headers.Concat(response.Content.Headers)
-            .GroupBy(h => h.Key, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key.ToLowerInvariant(), g => string.Join(", ", g.SelectMany(h => h.Value)));
+        var headers = ShopHttp.Headers(response);
         var cookies = response.Headers.TryGetValues("Set-Cookie", out var setCookies)
             ? setCookies.Select(c => c.Split('=', 2)[0].Trim()).ToList()
             : [];

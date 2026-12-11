@@ -130,7 +130,7 @@ public sealed class StoreReader
         }
         catch (Exception ex) when (IsFetchFailure(ex))
         {
-            return new PageReading(null, null, SitemapReader.FirstLine(ex.Message));
+            return new PageReading(null, null, ex.Message.FirstLine());
         }
 
         var product = JsonLdProductParser.Parse(html, url, currency);
@@ -146,7 +146,7 @@ public sealed class StoreReader
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            detection = new PlatformDetection(ShopPlatform.Unknown, $"request failed: {SitemapReader.FirstLine(ex.Message)}");
+            detection = new PlatformDetection(ShopPlatform.Unknown, $"request failed: {ex.Message.FirstLine()}");
         }
 
         shop.Platform = detection.Platform;
@@ -178,7 +178,7 @@ public sealed class StoreReader
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or FormatException
                                    && !cancellationToken.IsCancellationRequested)
         {
-            return (new MethodCheck(ReadMethod.ShopifyJson, ResultOf(ex), $"no feed: {SitemapReader.FirstLine(ex.Message)}"), null, null);
+            return (new MethodCheck(ReadMethod.ShopifyJson, ResultOf(ex), $"no feed: {ex.Message.FirstLine()}"), null, null);
         }
     }
 
@@ -191,7 +191,7 @@ public sealed class StoreReader
         }
         catch (Exception ex) when (IsFetchFailure(ex) && !cancellationToken.IsCancellationRequested)
         {
-            return (new MethodCheck(ReadMethod.JsonLd, ResultOf(ex), $"no product page found: {SitemapReader.FirstLine(ex.Message)}"), null, null);
+            return (new MethodCheck(ReadMethod.JsonLd, ResultOf(ex), $"no product page found: {ex.Message.FirstLine()}"), null, null);
         }
 
         if (urls.Count == 0)

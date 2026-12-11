@@ -69,7 +69,7 @@ internal sealed partial class UniqloApiCollector(
                 }
                 catch (Exception ex) when (ex is HttpRequestException or JsonException && !cancellationToken.IsCancellationRequested)
                 {
-                    logger.LogDebug("Uniqlo details failed for {Code}: {Error}", page.Code, SitemapReader.FirstLine(ex.Message));
+                    logger.LogDebug("Uniqlo details failed for {Code}: {Error}", page.Code, ex.Message.FirstLine());
                 }
 
                 var product = UniqloL2sParser.Parse(json, page.Code, page.Url, request.Currency, details);
@@ -86,7 +86,7 @@ internal sealed partial class UniqloApiCollector(
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
                 failed++;
-                lastError = SitemapReader.FirstLine(ex.Message);
+                lastError = ex.Message.FirstLine();
                 logger.LogDebug("Uniqlo API failed for {Code}: {Error}", page.Code, lastError);
             }
 

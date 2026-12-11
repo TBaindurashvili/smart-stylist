@@ -19,6 +19,15 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
 
     public DbSet<WatchedProduct> WatchedProducts => Set<WatchedProduct>();
 
+    /// <summary>Forgets unsaved products and prices after a failure, so the run record can still be saved.</summary>
+    internal void DetachPrices()
+    {
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is Product or PriceSnapshot).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

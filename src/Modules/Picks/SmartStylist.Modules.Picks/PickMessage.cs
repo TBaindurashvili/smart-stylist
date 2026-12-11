@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using SmartStylist.Modules.Catalog;
 
 namespace SmartStylist.Modules.Picks;
 
@@ -42,20 +43,17 @@ public static class PickMessage
     private static string Block(int number, Pick pick)
     {
         var deal = pick.Deal;
-        var usual = deal.Assessment.UsualPrice is { } u ? $" (usually {Money(u, deal.Currency)})" : "";
+        var usual = deal.Assessment.UsualPrice is { } u ? $" (usually {MoneyText.Format(u, deal.Currency)})" : "";
         return string.Create(CultureInfo.InvariantCulture, $"""
 
             {number}. <a href="{E(deal.Url)}">{E(deal.Title)}</a>
-            {E(pick.Brand)} · {E(deal.ShopName)} · <b>{Money(deal.Price, deal.Currency)}</b>{usual}
+            {E(pick.Brand)} · {E(deal.ShopName)} · <b>{MoneyText.Format(deal.Price, deal.Currency)}</b>{usual}
             Price: {E(deal.Assessment.Reason)}
             Style: {E(pick.Style.Reason)}
             Size: {E(pick.Size.Reason)}
 
             """);
     }
-
-    private static string Money(decimal amount, string currency) =>
-        string.Create(CultureInfo.InvariantCulture, $"{amount:0.00} {currency}").TrimEnd();
 
     private static string E(string value) => WebUtility.HtmlEncode(value);
 }

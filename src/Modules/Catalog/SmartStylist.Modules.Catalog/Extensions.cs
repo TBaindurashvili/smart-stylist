@@ -1,9 +1,24 @@
+using System.Globalization;
+
 namespace SmartStylist.Modules.Catalog;
 
-internal static class TextExtensions
+public static class MoneyText
+{
+    /// <summary>"98.00 USD": one way to show a price on pages, in reasons and in messages.</summary>
+    public static string Format(decimal amount, string currency) =>
+        string.Create(CultureInfo.InvariantCulture, $"{amount:0.00} {currency}").TrimEnd();
+}
+
+public static class TextExtensions
 {
     /// <summary>Cuts a value to a column's maximum length.</summary>
     public static string Truncate(this string value, int max) => value.Length <= max ? value : value[..max];
+
+    /// <summary>Shortens a value for display, ending it with "…" when it was cut.</summary>
+    public static string Ellipsis(this string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
+
+    /// <summary>The first line of an error message: enough for a log line or a table cell.</summary>
+    public static string FirstLine(this string message) => message.Split('\n', 2)[0].Trim();
 }
 
 internal static class PriceExtensions

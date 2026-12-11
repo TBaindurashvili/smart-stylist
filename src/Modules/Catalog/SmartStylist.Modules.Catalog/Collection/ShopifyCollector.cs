@@ -30,13 +30,13 @@ internal sealed class ShopifyCollector(HttpPageFetcher fetcher, IOptions<Catalog
             }
             catch (Exception ex) when (page == 1 && ex is HttpRequestException or JsonException or FormatException)
             {
-                throw new CollectorUnusableException($"Shopify: no feed at {url} ({SitemapReader.FirstLine(ex.Message)})", ex);
+                throw new CollectorUnusableException($"Shopify: no feed at {url} ({ex.Message.FirstLine()})", ex);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or FormatException or TaskCanceledException
                                        && !cancellationToken.IsCancellationRequested)
             {
                 // A later page failing keeps what was read; the run counts the failure instead of losing every page.
-                logger.LogWarning("Shopify page {Page} of {Shop} failed: {Error}", page, request.ShopRoot.Host, SitemapReader.FirstLine(ex.Message));
+                logger.LogWarning("Shopify page {Page} of {Shop} failed: {Error}", page, request.ShopRoot.Host, ex.Message.FirstLine());
                 return new CollectorResult(products.Take(request.MaxProducts).ToList(), FailedRequests: 1);
             }
 
@@ -67,7 +67,7 @@ internal sealed class ShopifyCollector(HttpPageFetcher fetcher, IOptions<Catalog
         }
         catch (HttpRequestException ex)
         {
-            logger.LogWarning("Could not check the currency on {Url}: {Error}", productUrl, SitemapReader.FirstLine(ex.Message));
+            logger.LogWarning("Could not check the currency on {Url}: {Error}", productUrl, ex.Message.FirstLine());
             return null;
         }
     }

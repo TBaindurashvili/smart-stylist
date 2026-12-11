@@ -49,8 +49,8 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
             }
             catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException or InvalidDataException or TimeoutException or Microsoft.Playwright.PlaywrightException)
             {
-                logger.LogWarning("Could not read sitemap {Sitemap}: {Error}", sitemap, FirstLine(ex.Message));
-                lastError = $"sitemap {sitemap}: {FirstLine(ex.Message)}";
+                logger.LogWarning("Could not read sitemap {Sitemap}: {Error}", sitemap, ex.Message.FirstLine());
+                lastError = $"sitemap {sitemap}: {ex.Message.FirstLine()}";
                 continue;
             }
 
@@ -144,14 +144,12 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
         }
         catch (Exception ex) when (ex is HttpRequestException or TimeoutException or Microsoft.Playwright.PlaywrightException)
         {
-            logger.LogWarning("Could not read robots.txt for {Shop}: {Error}", shopRoot, FirstLine(ex.Message));
-            onError($"robots.txt: {FirstLine(ex.Message)}");
+            logger.LogWarning("Could not read robots.txt for {Shop}: {Error}", shopRoot, ex.Message.FirstLine());
+            onError($"robots.txt: {ex.Message.FirstLine()}");
         }
 
         return [new Uri(shopRoot, "/sitemap.xml")];
     }
-
-    internal static string FirstLine(string message) => message.Split('\n', 2)[0].Trim();
 
     internal static string Decode(byte[] bytes)
     {

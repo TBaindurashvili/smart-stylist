@@ -27,10 +27,10 @@ else
                 {
                     <tr>
                         <td><a href="@p.Url" target="_blank" rel="noopener">@p.Title</a>@if (p.Brand is not null) { <div class="muted">@p.Brand</div> }</td>
-                        <td class="num">@Money(p.Today, p.Currency)</td>
-                        <td class="num">@(p.ListPrice is null ? "" : Money(p.ListPrice.Value, p.Currency))</td>
-                        <td class="num">@Money(p.Low, p.Currency)</td>
-                        <td class="num">@Money(p.High, p.Currency)</td>
+                        <td class="num">@MoneyText.Format(p.Today, p.Currency)</td>
+                        <td class="num">@(p.ListPrice is null ? "" : MoneyText.Format(p.ListPrice.Value, p.Currency))</td>
+                        <td class="num">@MoneyText.Format(p.Low, p.Currency)</td>
+                        <td class="num">@MoneyText.Format(p.High, p.Currency)</td>
                         <td class="num">@p.Sizes</td>
                         <td class="num">@p.InStock</td>
                         <td class="num">@p.Days</td>
@@ -84,5 +84,4 @@ else
             .ToList();
     }
 
-    private static string Money(decimal amount, string currency) => $"{amount:0.00} {currency}";
 }

@@ -139,7 +139,7 @@ public sealed class BrowserWatchService
         catch (Exception ex) when (ex is HttpRequestException or TimeoutException or Microsoft.Playwright.PlaywrightException or CollectorUnusableException
                                    && !cancellationToken.IsCancellationRequested)
         {
-            outcome = (SitemapReader.FirstLine(ex.Message), ex is CollectorUnusableException);
+            outcome = (ex.Message.FirstLine(), ex is CollectorUnusableException);
             watched.LastError = outcome.Text.Length > 1000 ? outcome.Text[..1000] : outcome.Text;
         }
 

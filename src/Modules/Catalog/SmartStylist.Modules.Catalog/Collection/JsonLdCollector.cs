@@ -78,7 +78,7 @@ internal abstract class JsonLdCollector(
                                        && !cancellationToken.IsCancellationRequested)
             {
                 failed++;
-                lastError = SitemapReader.FirstLine(ex.Message);
+                lastError = ex.Message.FirstLine();
                 logger.LogDebug("Failed {Url}: {Error}", url, lastError);
             }
 
