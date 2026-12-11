@@ -62,7 +62,7 @@ deals channel is the engine for both users and feeds.
 Each stage has Temo's own steps (outside the code) and a check that says the stage is done.
 
 **Stage 1 - Foundation (December 2026)**
-- Temo: buy a domain for the site; open a public Telegram deals channel; create the shared
+- Temo: open a public Telegram deals channel (the domain waits until everything else works); create the shared
   app Gmail and subscribe it to every catalogue shop's newsletter; apply to the networks the
   research names, in its order.
 - Code: shared inbox import; networks research; post real deals to the channel.
@@ -94,19 +94,23 @@ the signals below, and one sentence on whether we are still heading towards the 
 ## Next up
 
 Each item is one worker thread. When one is done, tick it, add what was learned, and keep this
-list at 3-5 items.
+list at 3-5 items. Plan set by Temo on 2026-12-11: affiliate networks are not accepting the
+applications, so the app must read product data itself. Do these in order.
 
-1. **Shared brand inbox.** Import sale emails from one app Gmail subscribed to every catalogue
-   shop's newsletter (`NewsletterInbox: "shared"`), so outside users do not depend on Temo's Gmail.
-   Temo creates the account; the thread builds the import and lists which shops to subscribe.
-2. **First outside user ready.** Sign-up, their own profile, and their own picks.
-3. **Sovrn price comparison source.** Once Temo has a Sovrn Commerce API key, read prices for
-   watched catalogue items from its price comparison API (180M products, NA/EU/AU) through
-   `PriceWriter`, as one more route-1 source. See [NETWORKS.md](NETWORKS.md).
+1. **Store reader.** One layer that gets product data without affiliate feeds, by three methods:
+   JSON-LD Product data on product pages, Shopify's `products.json` for Shopify stores, and sale
+   emails read by a small model into fixed fields. Test it on the stores the Personal Stylist job
+   already watches and record which method works per store ([STORES.md](STORES.md)).
+2. **Daily pipeline.** Save prices to the database every day for a price history, decide with
+   simple rules when a price is a real low, and use a small model only to write the post text.
+3. **Telegram bot and channel**, once there are deals to post.
+4. **Domain and site, last**, once the rest runs properly. Temo already owns temodev.org; buy
+   nothing before then.
 
-Later: picks judged per size (a deal's price is the cheapest variant today, which may not be in their size), close the catalogue's gaps (about 9 brands, mostly women's, have no price source: try
-`detect`, `probe`, extension), landed cost in GEL, forwarder declarations and tracking, phone
-app, Armenia.
+Later: shared brand inbox (one app Gmail subscribed to every catalogue shop), first outside user
+(sign-up, own profile, own picks), Sovrn price comparison once there is an API key, picks judged
+per size, close the catalogue's gaps, landed cost in GEL, forwarder declarations and tracking,
+phone app, Armenia.
 
 ## Done
 
