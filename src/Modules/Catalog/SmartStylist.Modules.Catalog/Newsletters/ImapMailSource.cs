@@ -27,7 +27,7 @@ public sealed class ImapMailSource(ImapOptions options) : IMailSource
         using var client = new ImapClient();
         try
         {
-            await client.ConnectAsync(options.Host, options.Port, options.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
+            await client.ConnectAsync(options.Host, options.Port, options.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
         }
         catch (SocketException ex)
         {

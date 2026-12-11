@@ -2,16 +2,23 @@ namespace SmartStylist.Worker;
 
 /// <summary>
 /// One log file per process run (logs/run-&lt;utc time&gt;.log): every ILogger message that passes the Logging:LogLevel
-/// filters, plus whatever the CLI writes here itself.
+/// filters, plus whatever the CLI writes here itself. Logs older than <see cref="KeepDays"/> days are deleted at start.
 /// </summary>
 internal sealed class RunLogFile : ILoggerProvider
 {
     private readonly StreamWriter _writer;
     private readonly Lock _lock = new();
 
+    public const int KeepDays = 30;
+
     public RunLogFile(string directory)
     {
         Directory.CreateDirectory(directory);
+        foreach (var old in new DirectoryInfo(directory).GetFiles("run-*.log").Where(f => f.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-KeepDays)))
+        {
+            old.Delete();
+        }
+
         FilePath = Path.Combine(directory, $"run-{DateTime.UtcNow:yyyyMMdd-HHmmss}.log");
         _writer = new StreamWriter(FilePath, append: true) { AutoFlush = true };
     }

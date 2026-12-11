@@ -49,7 +49,7 @@ public sealed class TelegramBot(HttpClient http, IOptions<PicksOptions> options,
                 subscriber.TelegramChatId = message.Chat.Id;
                 subscriber.LinkedAt = time.GetUtcNow();
                 changed++;
-                replies.Add((message.Chat.Id, "You're in. I'll message you only when something is really worth buying for you: your style, your size, at a price near its real low."));
+                replies.Add((message.Chat.Id, "You're in. I'll message you only when something is really worth buying for you: your style, in a size we think fits you, at a price near its real low."));
             }
             else if (command == "/stop")
             {
