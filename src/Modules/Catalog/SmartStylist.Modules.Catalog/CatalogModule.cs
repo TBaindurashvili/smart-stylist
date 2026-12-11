@@ -78,6 +78,7 @@ public static class CatalogModule
             });
 
         services.AddSingleton<EgressRouter>();
+        services.AddSingleton<RobotsCache>();
         services.AddSingleton<PriceSanityCheck>();
         services.AddSingleton<BrowserPageFetcher>();
         services.AddSingleton<SitemapReader>();

@@ -36,7 +36,7 @@ public class HttpPageFetcherTests
     public async Task A_redirect_to_the_country_site_is_reported_as_geo_blocking()
     {
         var direct = new Landing("https://www.brooksbrothers.eu/?utm_source=brooksbrothers.com&utm_medium=redirect");
-        var fetcher = new HttpPageFetcher(new HttpClient(direct), new EgressRouter(Options.Create(Shops(null, null))));
+        var fetcher = new HttpPageFetcher(new HttpClient(direct), new EgressRouter(Options.Create(Shops(null, null))), TestRobots.None);
 
         var error = await Assert.ThrowsAsync<GeoRedirectedException>(() =>
             fetcher.GetPageAsync(new Uri("https://www.brooksbrothers.com/Oxford/MG01372,default,pd.html"), CancellationToken.None));
@@ -51,7 +51,7 @@ public class HttpPageFetcherTests
         var direct = new Landing("https://www.brooksbrothers.eu/");
         var us = new Landing(null, "us page");
         var router = new EgressRouter(Options.Create(Shops(null, "http://proxy.test:3128", geoRetry: "us")), (_, _) => us);
-        var fetcher = new HttpPageFetcher(new HttpClient(direct), router);
+        var fetcher = new HttpPageFetcher(new HttpClient(direct), router, TestRobots.None);
 
         var html = await fetcher.GetPageAsync(new Uri("https://www.brooksbrothers.com/p/1"), CancellationToken.None);
 
@@ -66,7 +66,7 @@ public class HttpPageFetcherTests
         var direct = new Landing(null, "direct");
         var us = new Landing(null, "us page");
         var router = new EgressRouter(Options.Create(Shops("us", "socks5://127.0.0.1:1080")), (_, _) => us);
-        var fetcher = new HttpPageFetcher(new HttpClient(direct), router);
+        var fetcher = new HttpPageFetcher(new HttpClient(direct), router, TestRobots.None);
 
         Assert.Equal("us page", await fetcher.GetPageAsync(new Uri("https://brooksbrothers.com/p/1"), CancellationToken.None));
         Assert.Equal("direct", await fetcher.GetPageAsync(new Uri("https://www.taylorstitch.com/p/1"), CancellationToken.None));
@@ -76,7 +76,7 @@ public class HttpPageFetcherTests
     [Fact]
     public async Task An_egress_without_a_proxy_goes_direct()
     {
-        var fetcher = new HttpPageFetcher(new HttpClient(new Landing(null)), new EgressRouter(Options.Create(Shops("us", null))));
+        var fetcher = new HttpPageFetcher(new HttpClient(new Landing(null)), new EgressRouter(Options.Create(Shops("us", null))), TestRobots.None);
 
         Assert.NotNull(await fetcher.GetPageAsync(new Uri("https://www.brooksbrothers.com/p/1"), CancellationToken.None));
     }
@@ -108,7 +108,7 @@ public class HttpPageFetcherTests
     public async Task Retries_once_after_429()
     {
         var handler = new Sequence(HttpStatusCode.TooManyRequests, HttpStatusCode.OK);
-        var fetcher = new HttpPageFetcher(new HttpClient(handler), NoEgress);
+        var fetcher = new HttpPageFetcher(new HttpClient(handler), NoEgress, TestRobots.None);
 
         Assert.Equal("ok", await fetcher.GetPageAsync(new Uri("https://shop.example.com/p/1"), CancellationToken.None));
         Assert.Equal(2, handler.Calls);
@@ -118,7 +118,7 @@ public class HttpPageFetcherTests
     public async Task Gives_up_after_a_second_429()
     {
         var handler = new Sequence(HttpStatusCode.TooManyRequests);
-        var fetcher = new HttpPageFetcher(new HttpClient(handler), NoEgress);
+        var fetcher = new HttpPageFetcher(new HttpClient(handler), NoEgress, TestRobots.None);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => fetcher.GetPageAsync(new Uri("https://shop.example.com/p/1"), CancellationToken.None));
         Assert.Equal(2, handler.Calls);

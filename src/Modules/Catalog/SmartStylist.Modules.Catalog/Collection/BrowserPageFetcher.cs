@@ -10,7 +10,7 @@ namespace SmartStylist.Modules.Catalog.Collection;
 /// visible browser (Channel "chrome" = the installed Google Chrome) with a profile kept between runs, at a person's pace.
 /// A bot-protection page stops the request: the app never solves a challenge or CAPTCHA and never logs in.
 /// </summary>
-internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, ILogger<BrowserPageFetcher> logger)
+internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, RobotsCache robots, ILogger<BrowserPageFetcher> logger)
     : IPageFetcher, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -22,6 +22,11 @@ internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, ILogg
 
     public async Task<string> GetPageAsync(Uri url, CancellationToken cancellationToken)
     {
+        if (!await robots.IsAllowedAsync(url, cancellationToken))
+        {
+            throw new DisallowedByRobotsException(url);
+        }
+
         var context = await GetContextAsync();
         var page = await context.NewPageAsync();
         try
@@ -60,6 +65,11 @@ internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, ILogg
 
     public async Task<byte[]> GetFileAsync(Uri url, CancellationToken cancellationToken)
     {
+        if (!await robots.IsAllowedAsync(url, cancellationToken))
+        {
+            throw new DisallowedByRobotsException(url);
+        }
+
         var context = await GetContextAsync();
         var response = await context.APIRequest.GetAsync(url.ToString());
         if (!response.Ok)

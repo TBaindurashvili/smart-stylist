@@ -3,10 +3,10 @@ using System.Net;
 namespace SmartStylist.Modules.Catalog.Collection;
 
 /// <summary>
-/// Plain HTTP requests to shops. A shop with an Egress goes out through it (a US proxy); a page that redirects to the
+/// Plain HTTP requests to shops, only where the shop's robots.txt allows them. A shop with an Egress goes out through it (a US proxy); a page that redirects to the
 /// shop's site for another country is retried once through Catalog:GeoRetryEgress, or reported as geo-blocked.
 /// </summary>
-internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress) : IPageFetcher
+internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress, RobotsCache robots) : IPageFetcher
 {
     public const string ClientName = "catalog";
 
@@ -27,6 +27,11 @@ internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress
 
     private async Task<HttpResponseMessage> SendAsync(Uri url, CancellationToken cancellationToken)
     {
+        if (!await robots.IsAllowedAsync(url, cancellationToken))
+        {
+            throw new DisallowedByRobotsException(url);
+        }
+
         var route = egress.EgressFor(url);
         var response = await SendViaAsync(route, url, cancellationToken);
         if (response.IsSuccessStatusCode && GeoRedirect.Detect(url, response.RequestMessage?.RequestUri) is { } landed)

@@ -24,8 +24,11 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
     {
         string? lastError = null;
         var localeHints = Tokens(baseUrl.AbsolutePath);
+        // Only the shop's own host: a sitemap may list another country's site (massimodutti.cn) or a sister brand.
+        var shop = new Newsletters.ShopDomains("", shopRoot.ToString(), []);
+        bool OwnHost(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && shop.IsShopPage(uri.Host);
         var starting = await StartingSitemapsAsync(fetcher, shopRoot, sitemapUrl, error => lastError = error, cancellationToken);
-        var queue = new Queue<Uri>(Rank(starting.Select(u => u.ToString()), localeHints).Select(u => new Uri(u)));
+        var queue = new Queue<Uri>(Rank(starting.Select(u => u.ToString()).Where(OwnHost), localeHints).Select(u => new Uri(u)));
         var visited = new HashSet<Uri>();
         var urls = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -60,7 +63,7 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
             var locs = root.Descendants().Where(e => e.Name.LocalName == "loc").Select(e => e.Value.Trim()).ToList();
             if (root.Name.LocalName == "sitemapindex")
             {
-                foreach (var child in Rank(PreferProductSitemaps(locs), localeHints))
+                foreach (var child in Rank(PreferProductSitemaps(locs.Where(OwnHost).ToList()), localeHints))
                 {
                     if (Uri.TryCreate(child, UriKind.Absolute, out var childUri))
                     {
@@ -73,7 +76,7 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
 
             foreach (var loc in locs)
             {
-                if ((productUrlPattern is null || productUrlPattern.IsMatch(loc)) && seen.Add(loc))
+                if (OwnHost(loc) && (productUrlPattern is null || productUrlPattern.IsMatch(loc)) && seen.Add(loc))
                 {
                     urls.Add(loc);
                     if (urls.Count >= wanted)

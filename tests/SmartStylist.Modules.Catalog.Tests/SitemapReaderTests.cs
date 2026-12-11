@@ -62,3 +62,35 @@ public class SitemapReaderTests
         Assert.Contains(expected, ex.Message);
     }
 }
+
+public class SitemapOwnHostTests
+{
+    [Fact]
+    public async Task Sitemaps_and_pages_on_other_hosts_are_not_followed()
+    {
+        var web = new FakeWeb();
+        web.Serve("https://www.shop.example.com/robots.txt",
+            "Sitemap: https://www.shop.example.com/index.xml\nSitemap: https://www.shop.example.cn/index.xml", "text/plain");
+        web.Serve("https://www.shop.example.com/index.xml", """
+            <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+              <sitemap><loc>https://www.shop.example.com/products.xml</loc></sitemap>
+              <sitemap><loc>https://cdn.other.example/products-cn.xml</loc></sitemap>
+            </sitemapindex>
+            """, "application/xml");
+        web.Serve("https://www.shop.example.com/products.xml", """
+            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+              <url><loc>https://www.shop.example.com/p/1</loc></url>
+              <url><loc>https://www.sister-brand.example/p/2</loc></url>
+            </urlset>
+            """, "application/xml");
+        var fetcher = new HttpPageFetcher(new HttpClient(web),
+            new EgressRouter(Microsoft.Extensions.Options.Options.Create(new CatalogOptions())), TestRobots.None);
+        var reader = new SitemapReader(Microsoft.Extensions.Logging.Abstractions.NullLogger<SitemapReader>.Instance);
+
+        var result = await reader.GetProductUrlsAsync(fetcher, new Uri("https://www.shop.example.com"), new Uri("https://www.shop.example.com"),
+            null, null, 10, CancellationToken.None);
+
+        Assert.Equal(["https://www.shop.example.com/p/1"], result.Urls);
+        Assert.DoesNotContain(web.Requested, u => u.Contains("example.cn") || u.Contains("cdn.other"));
+    }
+}
