@@ -39,7 +39,7 @@ public enum DropKind
 }
 
 /// <summary>One price the app has for a product on a day (any variant).</summary>
-public sealed record ProductPrice(long ProductId, DateOnly Day, decimal Price, string Currency);
+public sealed record ProductPrice(long ProductId, DateOnly Day, decimal Price, string Currency, string VariantKey = "");
 
 public sealed record PriceDrop(long ProductId, string Title, string? Brand, string ShopName, string Url, string? Colour, string? Size,
     string Currency, decimal Price, decimal? PreviousLow, DateOnly On, DropKind Kind);
@@ -102,7 +102,7 @@ public sealed class PriceHistoryService(CatalogDbContext db)
     public async Task<IReadOnlyList<ProductPrice>> GetPricesAsync(IReadOnlyCollection<long> productIds, DateOnly from, CancellationToken cancellationToken) =>
         await db.PriceSnapshots.AsNoTracking()
             .Where(s => productIds.Contains(s.ProductId) && s.ObservedOn >= from)
-            .Select(s => new ProductPrice(s.ProductId, s.ObservedOn, s.Price, s.Currency))
+            .Select(s => new ProductPrice(s.ProductId, s.ObservedOn, s.Price, s.Currency, s.VariantKey))
             .ToListAsync(cancellationToken);
 
     /// <summary>

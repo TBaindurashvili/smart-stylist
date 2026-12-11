@@ -105,11 +105,18 @@ public sealed class PriceWriter(CatalogDbContext db, PriceSanityCheck sanity, Ti
 
             foreach (var offer in offers)
             {
-                if (!thisCall.TryGetValue((product, offer.VariantKey), out var snapshot)
-                    && (product.Id == 0 || !todays.TryGetValue((product.Id, offer.VariantKey), out snapshot)))
+                if (!thisCall.TryGetValue((product, offer.VariantKey), out var snapshot))
                 {
-                    snapshot = new PriceSnapshot { Product = product, VariantKey = offer.VariantKey, ObservedOn = today, Currency = offer.Currency };
-                    db.PriceSnapshots.Add(snapshot);
+                    if (product.Id != 0 && todays.TryGetValue((product.Id, offer.VariantKey), out snapshot))
+                    {
+                        // An earlier read today: the same price again verifies it, a new price starts the count again.
+                        snapshot.SeenCount = snapshot.Price == offer.Price && snapshot.Currency == offer.Currency ? snapshot.SeenCount + 1 : 1;
+                    }
+                    else
+                    {
+                        snapshot = new PriceSnapshot { Product = product, VariantKey = offer.VariantKey, ObservedOn = today, Currency = offer.Currency };
+                        db.PriceSnapshots.Add(snapshot);
+                    }
                 }
 
                 thisCall[(product, offer.VariantKey)] = snapshot;

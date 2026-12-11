@@ -34,7 +34,7 @@ public sealed class PickOutcomes(PicksDbContext db, PriceHistoryService history,
         foreach (var pick in due)
         {
             var after = later
-                .Where(p => p.ProductId == pick.ProductId && p.Currency == pick.Currency && p.Day > pick.SentOn && p.Day <= pick.SentOn.AddDays(CheckDays))
+                .Where(p => p.ProductId == pick.ProductId && p.VariantKey == pick.VariantKey && p.Currency == pick.Currency && p.Day > pick.SentOn && p.Day <= pick.SentOn.AddDays(CheckDays))
                 .ToList();
             if (after.Count == 0) notSeen++;
             else if (after.Min(p => p.Price) < pick.Price) wrong++;

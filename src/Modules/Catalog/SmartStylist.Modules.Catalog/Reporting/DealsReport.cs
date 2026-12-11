@@ -13,6 +13,9 @@ public enum DealVerdict
     /// <summary>Below the usual price, but it has been cheaper before.</summary>
     Wait,
 
+    /// <summary>Would be "buy now", but the price was read only once so far. Never told until a second read agrees.</summary>
+    Unverified,
+
     /// <summary>Not enough price history yet to judge the discount.</summary>
     StillLearning,
 
@@ -44,6 +47,7 @@ public sealed record DealAssessment(
     int Days,
     bool LowConfidence = false);
 
+/// <summary>One variant (size and colour) of a product, judged on that variant's own price history.</summary>
 public sealed record DealRow(
     long ProductId,
     string ShopName,
@@ -56,7 +60,10 @@ public sealed record DealRow(
     decimal? ListPrice,
     DateOnly ObservedOn,
     PriceSource Source,
-    DealAssessment Assessment);
+    DealAssessment Assessment,
+    string VariantKey = "",
+    string? SizeLabel = null,
+    string? Colour = null);
 
 /// <summary>
 /// The deals worth a look, judged by Temo's price rule instead of a percentage:
@@ -146,6 +153,19 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
         return Result(DealVerdict.UsualPrice, $"Its usual price ({Money(usual)}).");
     }
 
+    /// <summary>
+    /// The rule "a price counts only once it was seen twice": two reads on the same day (<see cref="PriceSnapshot.SeenCount"/>)
+    /// or the same price the day before. A "buy now" read once becomes <see cref="DealVerdict.Unverified"/>.
+    /// </summary>
+    public static DealAssessment RequireSecondRead(DealAssessment assessment, bool seenTwice) =>
+        assessment.Verdict == DealVerdict.BuyNow && !seenTwice
+            ? assessment with { Verdict = DealVerdict.Unverified, Reason = $"Seen once so far; waiting for a second read before calling it a deal. {assessment.Reason}" }
+            : assessment;
+
+    /// <summary>
+    /// Every product's best variant: each size and colour is judged on its own history (a sold-out size or another
+    /// colour never makes a fake low), and the product's row is the variant with the best verdict.
+    /// </summary>
     public async Task<IReadOnlyList<DealRow>> BuildAsync(CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
@@ -159,7 +179,7 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
                 p.Id, ShopName = p.Shop.Name, p.Title, p.Brand, p.Url, p.ImageUrl,
                 Snapshots = p.Snapshots
                     .Where(s => s.ObservedOn >= historyFrom)
-                    .Select(s => new { s.ObservedOn, s.Price, s.ListPrice, s.Currency, s.Source })
+                    .Select(s => new { s.VariantKey, s.SizeLabel, s.Colour, s.ObservedOn, s.Price, s.ListPrice, s.Currency, s.Source, s.SeenCount })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -167,24 +187,42 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
         var rows = new List<DealRow>();
         foreach (var p in products)
         {
-            var lastDay = p.Snapshots.Max(s => s.ObservedOn);
-            var latest = p.Snapshots.Where(s => s.ObservedOn == lastDay).MinBy(s => s.Price)!;
-            var earlier = p.Snapshots
-                .Where(s => s.ObservedOn < lastDay && s.Currency == latest.Currency)
-                .GroupBy(s => s.ObservedOn)
-                .Select(g => g.MinBy(s => s.Price)!)
-                .Select(s => new PricePoint(s.ObservedOn, s.Price, s.ListPrice > s.Price, s.Source.IsOutsideEvidence(), s.Source.Confidence()))
-                .ToList();
-
-            var assessment = Assess(earlier, latest.Price, latest.ListPrice, latest.Currency);
-            if (assessment.Verdict == DealVerdict.UsualPrice
-                || (assessment.Verdict == DealVerdict.StillLearning && assessment.ClaimedDiscount is null))
+            DealRow? best = null;
+            foreach (var variant in p.Snapshots.GroupBy(s => (s.VariantKey, s.Currency)))
             {
-                continue;
+                var series = variant.OrderBy(s => s.ObservedOn).ToList();
+                var latest = series[^1];
+                if (latest.ObservedOn < recentFrom)
+                {
+                    continue;
+                }
+
+                var earlier = series.Take(series.Count - 1)
+                    .Select(s => new PricePoint(s.ObservedOn, s.Price, s.ListPrice > s.Price, s.Source.IsOutsideEvidence(), s.Source.Confidence()))
+                    .ToList();
+                var dayBefore = series.Count > 1 ? series[^2] : null;
+                var seenTwice = latest.SeenCount >= 2
+                    || (dayBefore is not null && dayBefore.ObservedOn == latest.ObservedOn.AddDays(-1) && dayBefore.Price == latest.Price
+                        && !dayBefore.Source.IsOutsideEvidence());
+                var assessment = RequireSecondRead(Assess(earlier, latest.Price, latest.ListPrice, latest.Currency), seenTwice);
+                if (assessment.Verdict == DealVerdict.UsualPrice
+                    || (assessment.Verdict == DealVerdict.StillLearning && assessment.ClaimedDiscount is null))
+                {
+                    continue;
+                }
+
+                var row = new DealRow(p.Id, p.ShopName, p.Title, p.Brand, p.Url, p.ImageUrl, latest.Currency, latest.Price,
+                    latest.ListPrice, latest.ObservedOn, latest.Source, assessment, latest.VariantKey, latest.SizeLabel, latest.Colour);
+                if (best is null || Better(row, best))
+                {
+                    best = row;
+                }
             }
 
-            rows.Add(new DealRow(p.Id, p.ShopName, p.Title, p.Brand, p.Url, p.ImageUrl, latest.Currency, latest.Price,
-                latest.ListPrice, lastDay, latest.Source, assessment));
+            if (best is not null)
+            {
+                rows.Add(best);
+            }
         }
 
         return rows
@@ -192,4 +230,9 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
             .ThenByDescending(r => r.Assessment.RealDiscount ?? r.Assessment.ClaimedDiscount ?? 0)
             .ToList();
     }
+
+    private static bool Better(DealRow a, DealRow b) =>
+        a.Assessment.Verdict != b.Assessment.Verdict
+            ? a.Assessment.Verdict < b.Assessment.Verdict
+            : (a.Assessment.RealDiscount ?? a.Assessment.ClaimedDiscount ?? 0) > (b.Assessment.RealDiscount ?? b.Assessment.ClaimedDiscount ?? 0);
 }

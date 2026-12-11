@@ -130,6 +130,7 @@ public sealed class DailyPicksTests : IAsyncLifetime
         }
 
         product.Snapshots.Add(Snapshot(Today, today, usual));
+        product.Snapshots[^1].SeenCount = 2; // read twice today: verified
         _catalog.Products.Add(product);
     }
 

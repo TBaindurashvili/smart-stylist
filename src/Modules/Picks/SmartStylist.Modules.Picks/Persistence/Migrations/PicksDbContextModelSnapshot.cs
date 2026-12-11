@@ -71,6 +71,12 @@ namespace SmartStylist.Modules.Picks.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("url");
 
+                    b.Property<string>("VariantKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("variant_key");
+
                     b.HasKey("Id")
                         .HasName("pk_sent_picks");
 

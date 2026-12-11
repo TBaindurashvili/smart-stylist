@@ -13,6 +13,9 @@ public sealed class SentPick
     /// <summary>The Catalog product.</summary>
     public long ProductId { get; set; }
 
+    /// <summary>The variant (size and colour) whose price was told; its own later prices judge the pick.</summary>
+    public string VariantKey { get; set; } = "";
+
     public required string Title { get; set; }
 
     public required string Url { get; set; }

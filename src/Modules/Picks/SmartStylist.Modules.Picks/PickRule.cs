@@ -13,7 +13,8 @@ public sealed record PickJudgement(int Score, bool Tell, string? HeldBack);
 /// When an item is worth telling a person about. No percentage and no score threshold: all three must say yes.
 /// <list type="bullet">
 /// <item>Price: the deal rule says "buy now" (at or below its realistic low, or a rare sale on an item that is
-/// usually full price). "Wait", fake sales and too little history are never told.</item>
+/// usually full price), seen twice, on the app's own two weeks of prices. "Wait", fake sales, a price read once and
+/// a verdict leaning on outside evidence are never told.</item>
 /// <item>Style: <see cref="StyleQuiz.Match"/> finds something of theirs in it (a loved brand, a style word they
 /// like, a kind of item they want) and nothing that excludes it.</item>
 /// <item>Size: their fit ledger or their usual size names a size to buy.</item>
@@ -31,6 +32,7 @@ public static class PickRule
 
         var score = PricePoints(deal, price) + Math.Clamp(style.Score, 0, 3) + SizePoints(size.Confidence);
         var heldBack = deal.Verdict != DealVerdict.BuyNow ? $"Price: {deal.Reason}"
+            : deal.LowConfidence ? "Price: judged partly from archived or written-down prices; waiting for two weeks of the app's own prices."
             : style.Score < 1 ? $"Style: nothing in it is clearly theirs ({style.Reason})"
             : size.Size is null ? $"Size: {size.Reason}"
             : null;

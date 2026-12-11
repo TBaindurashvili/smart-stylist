@@ -34,4 +34,10 @@ public sealed class PriceSnapshot
     public DateTimeOffset CapturedAt { get; set; }
 
     public PriceSource Source { get; set; } = PriceSource.Crawl;
+
+    /// <summary>
+    /// Separate reads that found this same price on this day (a later read at another price starts again at 1).
+    /// A price counts for a deal only once it was seen twice.
+    /// </summary>
+    public int SeenCount { get; set; } = 1;
 }

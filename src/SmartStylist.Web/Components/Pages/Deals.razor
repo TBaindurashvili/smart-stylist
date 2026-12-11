@@ -24,7 +24,7 @@ else if (_rows.Count == 0)
 else
 {
     <div class="summary">
-        @foreach (var verdict in new[] { DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.StillLearning, DealVerdict.FakeSale })
+        @foreach (var verdict in new[] { DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.Unverified, DealVerdict.StillLearning, DealVerdict.FakeSale })
         {
             <button class="pill verdict-@Css(verdict) @(_filter == verdict ? "selected" : "")" @onclick="() => Toggle(verdict)">
                 @Label(verdict): @_rows.Count(r => r.Assessment.Verdict == verdict)
@@ -105,6 +105,7 @@ else
     {
         DealVerdict.BuyNow => "Buy now",
         DealVerdict.Wait => "Wait",
+        DealVerdict.Unverified => "Seen once",
         DealVerdict.StillLearning => "Still learning",
         DealVerdict.FakeSale => "Fake sale",
         _ => "Usual price",

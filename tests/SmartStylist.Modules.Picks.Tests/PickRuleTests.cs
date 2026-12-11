@@ -26,6 +26,7 @@ public class PickRuleTests
     [InlineData(DealVerdict.Wait)]
     [InlineData(DealVerdict.FakeSale)]
     [InlineData(DealVerdict.StillLearning)]
+    [InlineData(DealVerdict.Unverified)]
     public void Only_buy_now_prices_are_told(DealVerdict verdict)
     {
         var judgement = PickRule.Judge(Deal(verdict), 45m, Theirs, KnownSize);
@@ -70,5 +71,14 @@ public class PickRuleTests
 
         Assert.True(newLow > sameLow);
         Assert.True(newLow > lessCertain);
+    }
+
+    [Fact]
+    public void A_buy_now_leaning_on_outside_evidence_is_held_back()
+    {
+        var judgement = PickRule.Judge(Deal(DealVerdict.BuyNow, lowConfidence: true), 45m, Theirs, KnownSize);
+
+        Assert.False(judgement.Tell);
+        Assert.StartsWith("Price: judged partly", judgement.HeldBack);
     }
 }

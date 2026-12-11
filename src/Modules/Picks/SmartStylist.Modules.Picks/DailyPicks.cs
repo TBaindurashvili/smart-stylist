@@ -83,7 +83,7 @@ public sealed class DailyPicks(
 
             db.SentPicks.AddRange(news.Select(p => new SentPick
             {
-                ProfileId = profile.Id, ProductId = p.Deal.ProductId, Title = Cut(p.Deal.Title, 500), Url = Cut(p.Deal.Url, 2000),
+                ProfileId = profile.Id, ProductId = p.Deal.ProductId, VariantKey = Cut(p.Deal.VariantKey, 200), Title = Cut(p.Deal.Title, 500), Url = Cut(p.Deal.Url, 2000),
                 Price = p.Deal.Price, Currency = p.Deal.Currency, Score = p.Judgement.Score, SentOn = today,
             }));
             await db.SaveChangesAsync(cancellationToken);

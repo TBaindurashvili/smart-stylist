@@ -25,6 +25,7 @@ public sealed class PicksDbContext(DbContextOptions<PicksDbContext> options) : D
         modelBuilder.Entity<SentPick>(pick =>
         {
             pick.HasIndex(p => new { p.ProfileId, p.ProductId });
+            pick.Property(p => p.VariantKey).HasMaxLength(200);
             pick.Property(p => p.Title).HasMaxLength(500);
             pick.Property(p => p.Url).HasMaxLength(2000);
             pick.Property(p => p.Currency).HasMaxLength(3);

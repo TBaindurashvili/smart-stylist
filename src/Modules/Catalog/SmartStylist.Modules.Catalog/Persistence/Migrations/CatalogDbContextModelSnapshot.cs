@@ -219,6 +219,10 @@ namespace SmartStylist.Modules.Catalog.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
+                    b.Property<int>("SeenCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("seen_count");
+
                     b.Property<string>("SizeLabel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")

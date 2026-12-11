@@ -102,7 +102,11 @@ public class DealsReportTests
         }
 
         await Capture(75m);
+        var once = Assert.Single(await host.InScopeAsync(sp => sp.GetRequiredService<DealsReport>().BuildAsync(CancellationToken.None)));
+        Assert.Equal(DealVerdict.Unverified, once.Assessment.Verdict);
 
+        host.Time.Advance(TimeSpan.FromHours(6));
+        await Capture(75m);
         var rows = await host.InScopeAsync(sp => sp.GetRequiredService<DealsReport>().BuildAsync(CancellationToken.None));
 
         var row = Assert.Single(rows);
@@ -111,5 +115,47 @@ public class DealsReportTests
         Assert.Equal(PriceSource.Extension, row.Source);
         Assert.Equal(DealVerdict.BuyNow, row.Assessment.Verdict);
         Assert.Equal(0.25m, row.Assessment.RealDiscount);
+    }
+
+    [Fact]
+    public async Task Each_size_is_judged_on_its_own_history()
+    {
+        var shop = new ShopOptions { Key = "levis", Name = "Levi's", BaseUrl = "https://www.levi.com/US/en_US", Currency = "USD", Enabled = false };
+        await using var host = new TestHost(shop);
+        await host.InitializeAsync();
+
+        const string url = "https://www.levi.com/US/en_US/jeans/p/045415";
+        Task Capture(params (string Sku, decimal Price)[] offers) => host.InScopeAsync(sp => sp.GetRequiredService<PageCaptureService>().CaptureAsync(new PageCapture(url, $$"""
+            <link rel="canonical" href="{{url}}">
+            <script type="application/ld+json">
+            {"@type":"Product","sku":"045415","name":"541 Jeans","offers":[{{string.Join(",", offers.Select(o =>
+                $$"""{"@type":"Offer","sku":"{{o.Sku}}","price":"{{o.Price}}","priceCurrency":"USD"}"""))}}]}
+            </script>
+            """), CancellationToken.None));
+
+        // Size 30 was on clearance at 50 every day; size 32 was always 100.
+        for (var day = 0; day < DealsReport.MinHistoryDays; day++)
+        {
+            await Capture(("045415-30", 50m), ("045415-32", 100m));
+            host.Time.Advance(TimeSpan.FromDays(1));
+        }
+
+        // Size 30 sold out. Size 32 drops to 80: a new low for that size, read twice.
+        await Capture(("045415-32", 80m));
+        await Capture(("045415-32", 80m));
+
+        var row = Assert.Single(await host.InScopeAsync(sp => sp.GetRequiredService<DealsReport>().BuildAsync(CancellationToken.None)));
+        Assert.Equal("045415-32", row.VariantKey);
+        Assert.Equal(DealVerdict.BuyNow, row.Assessment.Verdict);
+        Assert.Equal(100m, row.Assessment.UsualPrice);
+    }
+
+    [Fact]
+    public void A_buy_now_read_once_is_unverified()
+    {
+        var buyNow = DealsReport.Assess(Days(20, 100m), 60m, null, "USD");
+
+        Assert.Equal(DealVerdict.Unverified, DealsReport.RequireSecondRead(buyNow, seenTwice: false).Verdict);
+        Assert.Equal(DealVerdict.BuyNow, DealsReport.RequireSecondRead(buyNow, seenTwice: true).Verdict);
     }
 }
