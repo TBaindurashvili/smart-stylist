@@ -35,8 +35,13 @@ public sealed class EgressRouter : IDisposable
             .ToList();
     }
 
-    /// <summary>The egress this page goes through, or null for straight from this machine.</summary>
-    public string? EgressFor(Uri url) => _routes.FirstOrDefault(r => r.Domains.IsShopPage(url.Host)).Egress;
+    /// <summary>
+    /// The egress this page goes through, or null for straight from this machine. A shop's egress that has no proxy
+    /// set up is skipped: the request goes direct (on a US runner that is enough), and a country redirect still shows
+    /// as "blocked by geography".
+    /// </summary>
+    public string? EgressFor(Uri url) =>
+        _routes.FirstOrDefault(r => r.Domains.IsShopPage(url.Host)).Egress is { } egress && IsConfigured(egress) ? egress : null;
 
     /// <summary>The egress to retry a geo-redirected page through, when one is set up.</summary>
     public string? GeoRetryEgress =>

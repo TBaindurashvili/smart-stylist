@@ -74,14 +74,11 @@ public class HttpPageFetcherTests
     }
 
     [Fact]
-    public async Task An_egress_without_a_proxy_says_how_to_set_it_up()
+    public async Task An_egress_without_a_proxy_goes_direct()
     {
         var fetcher = new HttpPageFetcher(new HttpClient(new Landing(null)), new EgressRouter(Options.Create(Shops("us", null))));
 
-        var error = await Assert.ThrowsAsync<EgressNotConfiguredException>(() =>
-            fetcher.GetPageAsync(new Uri("https://www.brooksbrothers.com/p/1"), CancellationToken.None));
-
-        Assert.Contains("Catalog__Egresses__us__ProxyUrl", error.Message);
+        Assert.NotNull(await fetcher.GetPageAsync(new Uri("https://www.brooksbrothers.com/p/1"), CancellationToken.None));
     }
 
     [Theory]

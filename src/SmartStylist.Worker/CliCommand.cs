@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SmartStylist.Modules.Catalog.Affiliates;
 using SmartStylist.Modules.Catalog.Collection;
+using SmartStylist.Modules.Catalog.Domain;
 using SmartStylist.Modules.Catalog.Evidence;
 using SmartStylist.Modules.Catalog.Newsletters;
 using SmartStylist.Modules.Catalog.Persistence;
@@ -95,23 +96,10 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             await provider.GetRequiredService<ShopCatalogSync>().SyncAsync(cancellationToken);
         }
 
+        var failed = false;
         if (Name == "collect")
         {
-            var db = provider.GetRequiredService<CatalogDbContext>();
-            var keys = ShopKeys.Count > 0
-                ? ShopKeys
-                : await db.Shops.Where(s => s.Enabled).OrderBy(s => s.Key).Select(s => s.Key).ToListAsync(cancellationToken);
-
-            foreach (var key in keys)
-            {
-                // A fresh scope per shop keeps each DbContext small and isolated.
-                await using var shopScope = services.CreateAsyncScope();
-                var run = await shopScope.ServiceProvider.GetRequiredService<PriceCollectionService>()
-                    .CollectAsync(key, Limit, cancellationToken);
-                var line = $"{key,-16} {run.Status,-10} {run.Strategy?.ToString() ?? "-",-14} {run.ProductsSeen,5} products {run.SnapshotsWritten,6} prices";
-                Console.WriteLine(line);
-                runLog.WriteLine(line);
-            }
+            failed = await CollectAsync(services, provider, runLog, cancellationToken);
         }
 
         if (Name == "newsletters")
@@ -167,7 +155,54 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         }
 
         Console.WriteLine($"Run log: {runLog.FilePath}");
-        return 0;
+        return failed ? 1 : 0;
+    }
+
+    /// <summary>A run in which a store read under half the products of its last good run counts as a failure.</summary>
+    private const double MinShareOfLastRun = 0.5;
+
+    /// <summary>
+    /// Collects each enabled store (or the ones named) in its own scope, so one store's failure never stops the
+    /// others. Returns true when any store failed or read far fewer products than last time, so the exit code is 1.
+    /// </summary>
+    private async Task<bool> CollectAsync(IServiceProvider services, IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
+    {
+        var db = provider.GetRequiredService<CatalogDbContext>();
+        var keys = ShopKeys.Count > 0
+            ? ShopKeys
+            : await db.Shops.Where(s => s.Enabled && !s.Dropped).OrderBy(s => s.Key).Select(s => s.Key).ToListAsync(cancellationToken);
+
+        var problems = new List<string>();
+        foreach (var key in keys)
+        {
+            // A fresh scope per shop keeps each DbContext small and isolated.
+            await using var shopScope = services.CreateAsyncScope();
+            var shopDb = shopScope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            var lastGood = await shopDb.CollectionRuns.AsNoTracking()
+                .Where(r => r.Shop.Key == key && r.Status == RunStatus.Succeeded)
+                .OrderByDescending(r => r.StartedAt).Select(r => (int?)r.ProductsSeen).FirstOrDefaultAsync(cancellationToken);
+            var run = await shopScope.ServiceProvider.GetRequiredService<PriceCollectionService>().CollectAsync(key, Limit, cancellationToken);
+            var line = $"{key,-16} {run.Status,-10} {run.Strategy?.ToString() ?? "-",-14} {run.ProductsSeen,5} products {run.SnapshotsWritten,6} prices";
+            Console.WriteLine(line);
+            runLog.WriteLine(line);
+
+            if (run.Status != RunStatus.Succeeded)
+            {
+                problems.Add($"{key}: failed ({run.Error?.Split(" | ")[0]})");
+            }
+            else if (lastGood is > 0 && run.ProductsSeen < lastGood * MinShareOfLastRun)
+            {
+                problems.Add($"{key}: read {run.ProductsSeen} products, last good run {lastGood}");
+            }
+        }
+
+        foreach (var problem in problems)
+        {
+            Console.WriteLine($"PROBLEM {problem}");
+            runLog.WriteLine($"PROBLEM {problem}");
+        }
+
+        return problems.Count > 0;
     }
 
     /// <summary>picks [person] | picks send | picks link &lt;person&gt; | picks outcomes. A person is a profile id or name.</summary>
@@ -310,7 +345,19 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         };
         foreach (var shop in shops)
         {
-            var reading = await reader.ReadAsync(shop, UseBrowser, cancellationToken);
+            StoreReading reading;
+            try
+            {
+                reading = await reader.ReadAsync(shop, UseBrowser, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // One store failing in an unexpected way is that store's row, never the end of the run.
+                var error = new MethodCheck(ReadMethod.ShopifyJson, MethodResult.None, $"error: {ex.Message.Split('\n')[0]}");
+                reading = new StoreReading(shop.Key, shop.Name, "-",
+                    [error, error with { Method = ReadMethod.JsonLd }, error with { Method = ReadMethod.Email }]);
+            }
+
             readings.Add((shop.Currency, reading));
             var line = $"{shop.Key,-16} {reading.Platform,-24} best: {reading.Best?.Method.ToString() ?? "nothing yet"}";
             Console.WriteLine(line);

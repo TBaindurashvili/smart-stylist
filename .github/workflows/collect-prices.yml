@@ -1,0 +1,68 @@
+name: Collect prices
+
+# Twice a day: restore the price database, collect every enabled store, save the database again.
+# The database lives as the "price-db" release's asset (catalog.dump), so price history survives between runs.
+# Two runs a day give every price its second read (a deal needs one). The job fails, and GitHub emails, when a store
+# failed or read under half the products of its last good run; the database is saved either way.
+on:
+  schedule:
+    - cron: "0 5,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: price-db
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stylist
+          POSTGRES_PASSWORD: stylist
+          POSTGRES_DB: smart_stylist
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U stylist" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore the price database
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          if gh release download price-db -p catalog.dump -D "$RUNNER_TEMP"; then
+            docker cp "$RUNNER_TEMP/catalog.dump" "$PG:/tmp/catalog.dump"
+            docker exec "$PG" pg_restore -U stylist -d smart_stylist --no-owner --exit-on-error /tmp/catalog.dump
+          elif gh release view price-db >/dev/null 2>&1; then
+            echo "::error::The price-db release exists but its catalog.dump could not be downloaded; not starting from empty."
+            exit 1
+          else
+            echo "No saved database yet: starting empty."
+          fi
+      - name: Collect
+        id: collect
+        continue-on-error: true
+        run: dotnet run -c Release --project src/SmartStylist.Worker -- collect
+      - name: Save the price database
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG" pg_dump -U stylist -d smart_stylist -Fc -f /tmp/catalog.dump
+          docker cp "$PG:/tmp/catalog.dump" "$RUNNER_TEMP/catalog.dump"
+          gh release view price-db >/dev/null 2>&1 || gh release create price-db --title "Price database" \
+            --notes "Saved by the Collect prices workflow after every run. Not a software release." --latest=false
+          gh release upload price-db "$RUNNER_TEMP/catalog.dump" --clobber
+          ls -lh "$RUNNER_TEMP/catalog.dump"
+      - name: Fail when a store failed
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "::error::A store failed or read far fewer products than before: see PROBLEM lines in the Collect step."
+          exit 1

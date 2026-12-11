@@ -71,9 +71,10 @@ internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             // Honour the shop's rate limit once; a second 429 means it does not want us right now.
-            var wait = RetryAfter(response) ?? TimeSpan.FromSeconds(10);
+            // A Retry-After date already past gives a negative wait: clamp it, Task.Delay refuses negative times.
+            var wait = TimeSpan.FromTicks(Math.Clamp((RetryAfter(response) ?? TimeSpan.FromSeconds(10)).Ticks, 0, MaxRetryAfter.Ticks));
             response.Dispose();
-            await Task.Delay(wait < MaxRetryAfter ? wait : MaxRetryAfter, cancellationToken);
+            await Task.Delay(wait, cancellationToken);
             response = await GetAsync(route, url, cancellationToken);
         }
 
