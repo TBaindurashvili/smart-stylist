@@ -88,6 +88,25 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_reply_that_fails_after_stop_is_confirmed_once_and_never_blocks_the_next_runs()
+    {
+        var bot = Bot();
+        var link = await bot.LinkAsync((await _wardrobe.StyleProfiles.SingleAsync()).Id, CancellationToken.None);
+        _telegram.Incoming.Add($"/start {link!.Split('=')[1]}");
+        _telegram.Incoming.Add("/stop");
+        _telegram.Blocked = true;
+
+        await Picks(bot).SendAsync(CancellationToken.None); // both replies fail
+        Assert.Empty(_telegram.Incoming);                    // but the updates were confirmed
+
+        _telegram.Blocked = false;
+        _telegram.Incoming.Add($"/start {link.Split('=')[1]}");
+        var next = await Picks(Bot()).SendAsync(CancellationToken.None);
+
+        Assert.Equal(1, Assert.Single(next).Told);
+    }
+
+    [Fact]
     public async Task Preview_explains_why_the_others_are_held_back()
     {
         var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
@@ -171,6 +190,9 @@ public sealed class DailyPicksTests : IAsyncLifetime
 
         public List<string> Sent { get; } = [];
 
+        /// <summary>Telegram refuses every sendMessage, as when the person blocked the bot.</summary>
+        public bool Blocked { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement;
@@ -183,6 +205,13 @@ public sealed class DailyPicksTests : IAsyncLifetime
                 }
 
                 result = Incoming.Select(text => new { update_id = _nextUpdate++, message = new { chat = new { id = 42L }, text } }).ToArray();
+            }
+            else if (request.RequestUri.AbsolutePath.EndsWith("/sendMessage", StringComparison.Ordinal) && Blocked)
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden)
+                {
+                    Content = new StringContent("""{"ok":false,"description":"Forbidden: bot was blocked by the user"}""", Encoding.UTF8, "application/json"),
+                };
             }
             else if (request.RequestUri.AbsolutePath.EndsWith("/sendMessage", StringComparison.Ordinal))
             {

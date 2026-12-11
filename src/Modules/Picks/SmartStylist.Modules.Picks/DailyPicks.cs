@@ -43,7 +43,16 @@ public sealed class DailyPicks(
     /// <summary>The daily run: link new Telegram chats, then message each linked person the picks not told before.</summary>
     public async Task<IReadOnlyList<PicksSent>> SendAsync(CancellationToken cancellationToken)
     {
-        await telegram.SyncLinksAsync(cancellationToken);
+        try
+        {
+            await telegram.SyncLinksAsync(cancellationToken);
+        }
+        catch (Exception ex) when (TelegramBot.IsFailure(ex))
+        {
+            // New links wait for tomorrow; people already linked still get today's picks.
+            logger.LogWarning("Telegram links not read: {Error}", ex.Message);
+        }
+
         var subscribers = await db.Subscribers.AsNoTracking().Where(s => s.TelegramChatId != null).ToListAsync(cancellationToken);
         if (subscribers.Count == 0)
         {
@@ -74,7 +83,7 @@ public sealed class DailyPicks(
             {
                 await telegram.SendAsync(subscriber.TelegramChatId!.Value, PickMessage.Telegram(profile.Name, news), cancellationToken);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
+            catch (Exception ex) when (TelegramBot.IsFailure(ex))
             {
                 logger.LogWarning("Picks for {Person} not sent: {Error}", profile.Name, ex.Message);
                 results.Add(new PicksSent(profile.Name, 0, told.Count - news.Count, ex.Message));

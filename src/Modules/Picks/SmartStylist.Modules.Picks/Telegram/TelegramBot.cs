@@ -38,6 +38,7 @@ public sealed class TelegramBot(HttpClient http, IOptions<PicksOptions> options,
     {
         var updates = await CallAsync<Update[]>("getUpdates", new { timeout = 0, allowed_updates = new[] { "message" } }, cancellationToken) ?? [];
         var changed = 0;
+        var replies = new List<(long ChatId, string Text)>();
         foreach (var message in updates.Select(u => u.Message).OfType<Message>())
         {
             var words = (message.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -48,7 +49,7 @@ public sealed class TelegramBot(HttpClient http, IOptions<PicksOptions> options,
                 subscriber.TelegramChatId = message.Chat.Id;
                 subscriber.LinkedAt = time.GetUtcNow();
                 changed++;
-                await SendAsync(message.Chat.Id, "You're in. I'll message you only when something is really worth buying for you: your style, your size, at a price near its real low.", cancellationToken);
+                replies.Add((message.Chat.Id, "You're in. I'll message you only when something is really worth buying for you: your style, your size, at a price near its real low."));
             }
             else if (command == "/stop")
             {
@@ -58,19 +59,35 @@ public sealed class TelegramBot(HttpClient http, IOptions<PicksOptions> options,
                     changed++;
                 }
 
-                await SendAsync(message.Chat.Id, "Stopped. Open your link again to get picks back.", cancellationToken);
+                replies.Add((message.Chat.Id, "Stopped. Open your link again to get picks back."));
             }
         }
 
+        // Save and confirm the updates before replying: a reply that fails (someone blocked the bot right after /stop)
+        // must not leave the update unconfirmed, or it would be read and fail again on every run.
         await db.SaveChangesAsync(cancellationToken);
         if (updates.Length > 0)
         {
-            // Confirms everything read so far, so the next call only sees new messages.
             await CallAsync<Update[]>("getUpdates", new { offset = updates.Max(u => u.UpdateId) + 1, limit = 1, timeout = 0 }, cancellationToken);
+        }
+
+        foreach (var (chatId, text) in replies)
+        {
+            try
+            {
+                await SendAsync(chatId, text, cancellationToken);
+            }
+            catch (Exception ex) when (IsFailure(ex))
+            {
+                logger.LogWarning("Telegram reply to chat {Chat} not sent: {Error}", chatId, ex.Message);
+            }
         }
 
         return changed;
     }
+
+    /// <summary>The ways a Telegram call fails that are worth logging and moving past, not crashing on.</summary>
+    public static bool IsFailure(Exception ex) => ex is InvalidOperationException or HttpRequestException or System.Text.Json.JsonException;
 
     /// <summary>Sends one message (Telegram HTML), without link previews.</summary>
     public Task SendAsync(long chatId, string html, CancellationToken cancellationToken) =>
