@@ -7,7 +7,8 @@ namespace SmartStylist.Modules.Catalog.Collection;
 /// <summary>
 /// Refuses prices no shop really charges, before they are saved from any source: Uniqlo shows $1.90 on sold-out
 /// pages, and a parser can pick up a shipping fee or a "from $5" teaser. A price is refused when it is under 15% of
-/// the SKU's usual (median) price or of its own crossed-out price, or under the floor for its category.
+/// the SKU's usual (median) price or of its own crossed-out price, over 1/0.15 (about 6.7x) its usual price, or under
+/// the floor for its category.
 /// </summary>
 public sealed class PriceSanityCheck
 {
@@ -43,6 +44,12 @@ public sealed class PriceSanityCheck
         if (usualPrice is > 0 and var usual && offer.Price < usual * minShare)
         {
             return $"{Money(offer.Price)} is under {minShare:P0} of its usual {Money(usual)}";
+        }
+
+        // The same share the other way: a price over ~6.7x the usual one is a misread, not a price rise.
+        if (usualPrice is > 0 and var typical && offer.Price > typical / minShare)
+        {
+            return $"{Money(offer.Price)} is over {1 / minShare:0.#}x its usual {Money(typical)}";
         }
 
         if (string.Equals(offer.Currency, _options.FloorCurrency, StringComparison.OrdinalIgnoreCase))

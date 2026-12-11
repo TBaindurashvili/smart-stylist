@@ -95,7 +95,12 @@ public sealed class StoreReader
         var root = new Uri(new Uri(shop.BaseUrl).GetLeftPart(UriPartial.Authority));
         var platform = await DetectPlatformAsync(shop, root, cancellationToken);
         var (shopifyCheck, sampleUrl) = await TryShopifyAsync(shop, root, platform.Platform, cancellationToken);
-        var pageCheck = await TryProductPageAsync(shop, root, sampleUrl, useBrowser, cancellationToken);
+        var (pageCheck, pageProduct) = await TryProductPageAsync(shop, root, sampleUrl, useBrowser, cancellationToken);
+        if (shopifyCheck.Result == MethodResult.Works && ShopifyCollector.CurrencyMismatch(pageProduct, shop.Currency) is { } mismatch)
+        {
+            shopifyCheck = shopifyCheck with { Result = MethodResult.None, Detail = mismatch };
+        }
+
         if (pageCheck.Result != MethodResult.Works && !useBrowser && ResultOf(platform.Evidence) == MethodResult.Blocked)
         {
             // No page address to try (robots.txt and sitemap refused too): the home page already named the wall.
@@ -167,7 +172,7 @@ public sealed class StoreReader
         }
     }
 
-    private async Task<MethodCheck> TryProductPageAsync(Shop shop, Uri root, string? sampleUrl, bool useBrowser, CancellationToken cancellationToken)
+    private async Task<(MethodCheck Check, ScrapedProduct? Product)> TryProductPageAsync(Shop shop, Uri root, string? sampleUrl, bool useBrowser, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> urls;
         try
@@ -176,13 +181,13 @@ public sealed class StoreReader
         }
         catch (Exception ex) when (IsFetchFailure(ex) && !cancellationToken.IsCancellationRequested)
         {
-            return new MethodCheck(ReadMethod.JsonLd, ResultOf(ex), $"no product page found: {SitemapReader.FirstLine(ex.Message)}");
+            return (new MethodCheck(ReadMethod.JsonLd, ResultOf(ex), $"no product page found: {SitemapReader.FirstLine(ex.Message)}"), null);
         }
 
         if (urls.Count == 0)
         {
-            return new MethodCheck(ReadMethod.JsonLd, MethodResult.NotTried,
-                "no product page address: none in the sitemap, the database or the watch list (try: read <product url>)");
+            return (new MethodCheck(ReadMethod.JsonLd, MethodResult.NotTried,
+                "no product page address: none in the sitemap, the database or the watch list (try: read <product url>)"), null);
         }
 
         var last = new MethodCheck(ReadMethod.JsonLd, MethodResult.None, "no product data on the page");
@@ -191,7 +196,7 @@ public sealed class StoreReader
             var page = await ReadPageAsync(new Uri(url), useBrowser, shop.Currency, cancellationToken);
             if (page.Product is { Offers.Count: > 0 } product)
             {
-                return new MethodCheck(ReadMethod.JsonLd, MethodResult.Works, $"{(useBrowser ? "in Chrome" : "plain HTTP")}: {Describe(product)}");
+                return (new MethodCheck(ReadMethod.JsonLd, MethodResult.Works, $"{(useBrowser ? "in Chrome" : "plain HTTP")}: {Describe(product)}"), product);
             }
 
             last = page.Html is null ? new MethodCheck(ReadMethod.JsonLd, ResultOf(page.Error), page.Error ?? "request failed") : last;
@@ -203,7 +208,7 @@ public sealed class StoreReader
             await Task.Delay(_options.Value.RequestDelayMs, cancellationToken);
         }
 
-        return last;
+        return (last, null);
     }
 
     /// <summary>A few product pages to try: the Shopify sample, watched and recently priced products, then the sitemap.</summary>

@@ -11,8 +11,8 @@ public class StoreReaderTests
 {
     private const string Root = "https://shop.example.com";
 
-    private static ShopOptions Shop(string? inbox = null) =>
-        new() { Key = "example", Name = "Example", BaseUrl = Root, Currency = "USD", ProductUrlPattern = "/p/", NewsletterInbox = inbox };
+    private static ShopOptions Shop(string? inbox = null, string currency = "USD") =>
+        new() { Key = "example", Name = "Example", BaseUrl = Root, Currency = currency, ProductUrlPattern = "/p/", NewsletterInbox = inbox };
 
     private static Task<StoreReading> ReadAsync(TestHost host) => host.InScopeAsync(async sp =>
     {
@@ -21,15 +21,22 @@ public class StoreReaderTests
         return await sp.GetRequiredService<StoreReader>().ReadAsync(shop, useBrowser: false, CancellationToken.None);
     });
 
-    [Fact]
-    public async Task A_shopify_store_is_read_from_products_json_and_its_product_page()
+    private static async Task<TestHost> ShopifyStoreAsync(string currency)
     {
-        await using var host = new TestHost(Shop());
+        // The sample product page states its prices in GEL.
+        var host = new TestHost(Shop(currency: currency));
         await host.InitializeAsync();
         host.Web.Serve($"{Root}/", "<html><script src=\"https://cdn.shopify.com/s/theme.js\"></script></html>");
         host.Web.Serve($"{Root}/products.json?limit=5", FixtureFile.Read("shopify-products.json"), "application/json");
-        var page = ShopifyFeedParser.Parse(FixtureFile.Read("shopify-products.json"), new Uri(Root), "USD")[0].Url;
+        var page = ShopifyFeedParser.Parse(FixtureFile.Read("shopify-products.json"), new Uri(Root), currency)[0].Url;
         host.Web.Serve(page, FixtureFile.Read("jsonld-product.html"));
+        return host;
+    }
+
+    [Fact]
+    public async Task A_shopify_store_is_read_from_products_json_and_its_product_page()
+    {
+        await using var host = await ShopifyStoreAsync("GEL");
 
         var reading = await ReadAsync(host);
 
@@ -38,6 +45,17 @@ public class StoreReaderTests
         Assert.Equal(MethodResult.Works, reading.Check(ReadMethod.JsonLd).Result);
         Assert.Equal(MethodResult.NotTried, reading.Check(ReadMethod.Email).Result);
         Assert.Equal(ReadMethod.ShopifyJson, reading.Best?.Method);
+    }
+
+    [Fact]
+    public async Task A_shopify_feed_is_refused_when_the_page_shows_another_currency()
+    {
+        await using var host = await ShopifyStoreAsync("USD");
+
+        var reading = await ReadAsync(host);
+
+        Assert.Equal(MethodResult.None, reading.Check(ReadMethod.ShopifyJson).Result);
+        Assert.Contains("currency mismatch", reading.Check(ReadMethod.ShopifyJson).Detail);
     }
 
     [Fact]

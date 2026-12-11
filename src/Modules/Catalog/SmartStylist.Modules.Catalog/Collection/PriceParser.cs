@@ -1,13 +1,16 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SmartStylist.Modules.Catalog.Collection;
 
-internal static class PriceParser
+internal static partial class PriceParser
 {
     /// <summary>
     /// Parses prices as shops write them: 59.4, "59.40", "1,299.00", "59,40", "1.299,00", "$59.40".
-    /// Returns null for anything that is not a positive amount.
+    /// Returns null for anything that is not one clear positive amount: two numbers ("Was $79 Now $59", "2 for $30")
+    /// and a lone dot before three digits ("1.299": 1299 or 1.299?) are refused, because a wrong price is worse
+    /// than none.
     /// </summary>
     public static decimal? Parse(string? raw)
     {
@@ -16,8 +19,14 @@ internal static class PriceParser
             return null;
         }
 
-        var text = new string(raw.Where(c => char.IsDigit(c) || c is '.' or ',').ToArray());
-        if (text.Length == 0)
+        var numbers = NumberRegex().Matches(raw);
+        if (numbers.Count != 1)
+        {
+            return null;
+        }
+
+        var text = numbers[0].Value;
+        if (AmbiguousDotRegex().IsMatch(text))
         {
             return null;
         }
@@ -53,4 +62,11 @@ internal static class PriceParser
         JsonValueKind.String => Parse(element.GetString()),
         _ => null,
     };
+
+    [GeneratedRegex(@"\d(?:[\d.,]*\d)?")]
+    private static partial Regex NumberRegex();
+
+    /// <summary>"1.299" or "12.345": one dot and exactly three digits after it, no comma.</summary>
+    [GeneratedRegex(@"^\d{1,3}\.\d{3}$")]
+    private static partial Regex AmbiguousDotRegex();
 }

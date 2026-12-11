@@ -42,4 +42,14 @@ public class ShopifyFeedParserTests
     [Fact]
     public void Rejects_json_that_is_not_a_feed() =>
         Assert.Throws<FormatException>(() => ShopifyFeedParser.Parse("{\"error\":\"nope\"}", Root, "USD"));
+
+    [Fact]
+    public void A_product_page_in_another_currency_refuses_the_feed()
+    {
+        var page = new ScrapedProduct("1", "https://x.example/products/a", "Shirt", null, null, [new ScrapedOffer("1", "M", 193m, null, "USD", true)]);
+
+        Assert.Equal("currency mismatch: the feed is read as GBP, but the product page says USD", ShopifyCollector.CurrencyMismatch(page, "GBP"));
+        Assert.Null(ShopifyCollector.CurrencyMismatch(page, "USD"));
+        Assert.Null(ShopifyCollector.CurrencyMismatch(null, "GBP"));
+    }
 }

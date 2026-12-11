@@ -30,6 +30,10 @@ public class PriceSanityCheckTests
         Assert.Contains("usual 98.00", Check.Reject(Offer(12m), "Midweight Terry Crewneck", usualPrice: 98m));
 
     [Fact]
+    public void Refuses_a_price_far_over_the_usual_one() =>
+        Assert.Contains("over 6.7x its usual 79.00", Check.Reject(Offer(7959m), "Slim jeans", usualPrice: 79m));
+
+    [Fact]
     public void Refuses_a_price_under_15_percent_of_its_own_crossed_out_price() =>
         Assert.Contains("crossed-out", Check.Reject(Offer(9m, list: 98m), "Midweight Terry Crewneck", usualPrice: null));
 

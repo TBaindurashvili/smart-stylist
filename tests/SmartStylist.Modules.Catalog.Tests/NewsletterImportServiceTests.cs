@@ -172,4 +172,20 @@ public class NewsletterImportServiceTests
         Assert.Equal(NewsletterStatus.NoPrices, result.Processed.Single().Status);
         Assert.Empty(await SnapshotsAsync(host));
     }
+
+    [Fact]
+    public async Task Email_prices_go_through_the_sanity_check()
+    {
+        await using var host = new TestHost(JCrew);
+        await host.InitializeAsync();
+        host.Extractor.Respond = _ => new NewsletterExtraction(true, null, null,
+            [new ExtractedProduct("Oxford shirt", null, "$1.90", "$59.40", "USD")]); // printed, but a teaser: 3% of its was price
+
+        var email = Assert.Single((await ImportAsync(host, new InboxMessage(
+            "<9@e.jcrew.com>", "jcrew@e.jcrew.com", "Sale", Received, "Oxford shirt <s>$59.40</s> $1.90", null))).Processed);
+
+        Assert.Equal(NewsletterStatus.NoPrices, email.Status);
+        Assert.Equal(1, email.ProductsRejected);
+        Assert.Empty(await SnapshotsAsync(host));
+    }
 }
