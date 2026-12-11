@@ -33,6 +33,27 @@ public class HttpPageFetcherTests
     };
 
     [Fact]
+    public async Task A_challenge_page_served_with_200_is_reported_as_blocked()
+    {
+        var wall = new Landing(null, "<html><body><div id=\"px-captcha\"></div><script src=\"/_px2/init.js\"></script></body></html>");
+        var fetcher = new HttpPageFetcher(new HttpClient(wall), NoEgress, TestRobots.None);
+
+        var error = await Assert.ThrowsAsync<BlockedByBotWallException>(() =>
+            fetcher.GetPageAsync(new Uri("https://shop.test/p/1"), CancellationToken.None));
+
+        Assert.Contains("PerimeterX", error.Message);
+    }
+
+    [Fact]
+    public async Task An_ordinary_page_carrying_a_bot_script_is_still_read()
+    {
+        var page = new Landing(null, "<html><script src=\"/cdn-cgi/challenge-platform/scripts/jsd/main.js\"></script><script>window._pxAppId='PX1';</script>Oxford shirt</html>");
+        var fetcher = new HttpPageFetcher(new HttpClient(page), NoEgress, TestRobots.None);
+
+        Assert.Contains("Oxford shirt", await fetcher.GetPageAsync(new Uri("https://shop.test/p/1"), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task A_redirect_to_the_country_site_is_reported_as_geo_blocking()
     {
         var direct = new Landing("https://www.brooksbrothers.eu/?utm_source=brooksbrothers.com&utm_medium=redirect");

@@ -66,6 +66,20 @@ public static partial class BotWall
         return null;
     }
 
+    /// <summary>
+    /// The vendor behind a challenge page served with status 200, or null. Only signs that appear on the challenge page itself count:
+    /// Cloudflare and PerimeterX also put their scripts on ordinary pages, so those scripts prove nothing here.
+    /// </summary>
+    public static string? ChallengePage(string html)
+    {
+        var body = html.Length > 200_000 ? html[..200_000] : html;
+        return body.Contains("captcha-delivery.com", StringComparison.OrdinalIgnoreCase) ? "DataDome"
+            : body.Contains("px-captcha", StringComparison.OrdinalIgnoreCase) ? "PerimeterX (HUMAN)"
+            : body.Contains("<title>Just a moment...</title>", StringComparison.OrdinalIgnoreCase) ? "Cloudflare"
+            : body.Contains("Pardon Our Interruption", StringComparison.OrdinalIgnoreCase) ? "F5 Shape / Distil"
+            : null;
+    }
+
     [GeneratedRegex(@"_pxAppId|perimeterx|px-cdn\.net|/_px\d?/", RegexOptions.IgnoreCase)]
     private static partial Regex PerimeterX();
 

@@ -3,8 +3,9 @@ name: Read stores
 # Daily check of how each store can be read (Shopify .json, page JSON-LD). Runs from a US data centre, so stores
 # that block cloud addresses show as blocked and Georgia-only redirects do not show. The table is committed to
 # docs/stores-read.md only when it changes. Sale emails show as "not tried": the mailbox is not read here.
-# Health check: the run lists every store with no working method, and FAILS (GitHub emails Temo) when a store that
-# had a working method yesterday has none today.
+# Health check: the run lists every store with no working method, and FAILS (GitHub emails Temo) when any method that
+# worked in the last committed table (Shopify .json or page JSON-LD) no longer works. A store that stays broken is
+# reported daily by "Collect prices", which fails for every switched-on store it cannot read.
 on:
   schedule:
     - cron: "0 4 * * *"
@@ -40,12 +41,14 @@ jobs:
           git show HEAD:docs/stores-read.md > /tmp/before.md 2>/dev/null || : > /tmp/before.md
           python3 - <<'PY'
           import os
-          def best(path):
+          def table(path):
               rows = [l.split("|") for l in open(path, encoding="utf-8") if l.startswith("| ") and not l.startswith(("| Store", "| ---"))]
-              return {r[1].strip(): r[6].strip() for r in rows if len(r) > 6}
-          before, now = best("/tmp/before.md"), best("docs/stores-read.md")
-          broken = [s for s, b in now.items() if b == "-" and before.get(s, "-") != "-"]
-          unread = [s for s, b in now.items() if b == "-"]
+              return {r[1].strip(): r for r in rows if len(r) > 6}
+          before, now = table("/tmp/before.md"), table("docs/stores-read.md")
+          methods = {3: "Shopify .json", 4: "page JSON-LD"}
+          broken = [f"{s} ({name})" for s, r in now.items() for col, name in methods.items()
+                    if s in before and before[s][col].strip().startswith("Works") and not r[col].strip().startswith("Works")]
+          unread = [s for s, r in now.items() if r[6].strip() == "-"]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write(f"Read: {len(now) - len(unread)} of {len(now)} stores.\n\n")
               out.write("Broke since the last run: " + (", ".join(broken) or "none") + "\n\n")

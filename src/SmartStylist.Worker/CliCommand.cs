@@ -190,6 +190,10 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             {
                 problems.Add($"{key}: failed ({run.Error?.Split(" | ")[0]})");
             }
+            else if (run.PagesFailed > run.ProductsSeen)
+            {
+                problems.Add($"{key}: {run.PagesFailed} pages failed, only {run.ProductsSeen} products read");
+            }
             else if (lastGood is > 0 && run.ProductsSeen < lastGood * MinShareOfLastRun)
             {
                 problems.Add($"{key}: read {run.ProductsSeen} products, last good run {lastGood}");
@@ -369,7 +373,12 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
                 runLog.WriteLine(detail);
             }
 
-            string Cell(ReadMethod method) => reading.Check(method) is var c ? $"{c.Result}: {c.Detail.Replace("|", "/")}" : "";
+            // A working method shows only "Works": the sample product changes daily and would make a commit every day.
+            string Cell(ReadMethod method) => reading.Check(method) switch
+            {
+                { Result: MethodResult.Works } => "Works",
+                var c => $"{c.Result}: {c.Detail.Replace("|", "/")}",
+            };
             rows.Add($"| {shop.Name} | {reading.Platform} | {Cell(ReadMethod.ShopifyJson)} | {Cell(ReadMethod.JsonLd)} | {Cell(ReadMethod.Email)} | {reading.Best?.Method.ToString() ?? "-"} |");
         }
 

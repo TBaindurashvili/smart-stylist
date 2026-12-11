@@ -16,7 +16,15 @@ internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress
     public async Task<string> GetPageAsync(Uri url, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(url, cancellationToken);
-        return await response.Content.ReadAsStringAsync(cancellationToken);
+        var page = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        // Some walls answer 200 with a challenge page: name them instead of parsing the challenge as a product page.
+        if (BotWall.ChallengePage(page) is { } vendor)
+        {
+            throw new BlockedByBotWallException(vendor, (int)response.StatusCode, url);
+        }
+
+        return page;
     }
 
     public async Task<byte[]> GetFileAsync(Uri url, CancellationToken cancellationToken)
