@@ -128,7 +128,7 @@ public sealed class StoreReader
         {
             html = await Fetcher(useBrowser).GetPageAsync(url, cancellationToken);
         }
-        catch (Exception ex) when (IsFetchFailure(ex))
+        catch (Exception ex) when (IsFetchFailure(ex) && !cancellationToken.IsCancellationRequested)
         {
             return new PageReading(null, null, ex.Message.FirstLine());
         }
