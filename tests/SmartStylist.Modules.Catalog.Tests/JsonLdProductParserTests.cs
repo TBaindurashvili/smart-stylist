@@ -103,4 +103,19 @@ public class JsonLdProductParserTests
         Assert.Equal("GEL", offer.Currency);
         Assert.True(offer.InStock);
     }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("https://evil.example/p/1")]
+    public void A_canonical_link_off_the_shop_or_not_http_is_ignored(string canonical)
+    {
+        var html = $$$"""
+            <link rel="canonical" href="{{{canonical}}}">
+            <script type="application/ld+json">{"@type":"Product","sku":"1","name":"Shirt","offers":{"price":"50","priceCurrency":"USD"}}</script>
+            """;
+
+        var product = JsonLdProductParser.Parse(html, new Uri("https://www.shop.example/p/1"), "USD");
+
+        Assert.Equal("https://www.shop.example/p/1", product!.Url);
+    }
 }

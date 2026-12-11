@@ -8,6 +8,7 @@ using SmartStylist.Modules.Picks;
 using SmartStylist.Modules.Wardrobe;
 using SmartStylist.Modules.Catalog.Collection;
 using SmartStylist.Modules.Catalog.Reporting;
+using SmartStylist.Web;
 using SmartStylist.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -53,8 +54,10 @@ app.UseAntiforgery();
 app.MapHangfireDashboard("/hangfire");
 
 // Called by the browser extension. No CORS policy on purpose: only the extension's host permission lets a page reach this.
+// A saved price becomes history and deals, so the extension must send the shared key (Captures:ApiKey in user-secrets).
 app.MapPost("/api/captures", (PageCapture capture, PageCaptureService service, CancellationToken cancellationToken) =>
-    service.CaptureAsync(capture, cancellationToken));
+        service.CaptureAsync(capture, cancellationToken))
+    .AddEndpointFilter(new CaptureKeyFilter(builder.Configuration["Captures:ApiKey"]));
 
 // Price-history API for the stylist layer.
 app.MapGet("/api/products/{id:long}/history", async (long id, string? colour, string? size, PriceHistoryService history, TimeProvider time, CancellationToken cancellationToken) =>

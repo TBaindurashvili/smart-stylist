@@ -15,7 +15,12 @@ internal static class JsonLdProductParser
     {
         var document = HtmlParser.ParseDocument(html);
         var canonical = document.QuerySelector("link[rel=canonical]")?.GetAttribute("href");
-        var productUrl = Uri.TryCreate(pageUrl, canonical, out var canonicalUri) ? canonicalUri : pageUrl;
+        // The canonical address becomes a link people click: only http(s) on the page's own host, never javascript: or elsewhere.
+        var productUrl = Uri.TryCreate(pageUrl, canonical, out var canonicalUri)
+                         && canonicalUri.Scheme is "http" or "https"
+                         && new Newsletters.ShopDomains("", pageUrl.ToString(), []).IsShopPage(canonicalUri.Host)
+            ? canonicalUri
+            : pageUrl;
 
         foreach (var script in document.QuerySelectorAll("script[type='application/ld+json']"))
         {

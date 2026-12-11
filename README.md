@@ -194,6 +194,13 @@ with `Source = Extension`. The popup shows the price, sizes in stock and the low
 To use it, start the web app, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick
 the `extension` folder. Nothing is saved while the app is off; the toolbar icon then shows a red `!`.
 
+Saves need a shared key, so no other program can write prices. Pick any long random text, set it in the app and paste
+the same text in the extension popup's "App key" field:
+
+```bash
+dotnet user-secrets set "Captures:ApiKey" "<long random text>" --project src/SmartStylist.Web
+```
+
 A new shop has to be added both to `catalogue.json` and to `matches` in `extension/manifest.json`; a test fails when one is missing.
 
 ## Outside evidence: history before two weeks

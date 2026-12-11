@@ -8,14 +8,23 @@ const BADGES = {
 };
 
 async function save(url, html) {
+  const { captureKey } = await chrome.storage.local.get('captureKey');
+  if (!captureKey) {
+    return { status: 'Offline', detail: 'Set the app key in this popup first (the Captures:ApiKey you set in the app).' };
+  }
+
   try {
     const response = await fetch(API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Capture-Key': captureKey },
       body: JSON.stringify({ url, html }),
     });
     if (response.ok) {
       return await response.json();
+    }
+
+    if (response.status === 401) {
+      return { status: 'Offline', detail: 'The app refused the key: check it matches Captures:ApiKey.' };
     }
 
     return { status: 'Offline', detail: `The app answered ${response.status}.` };

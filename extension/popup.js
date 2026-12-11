@@ -114,3 +114,8 @@ saveButton.addEventListener('click', async () => {
 
 chrome.storage.session.onChanged.addListener(refresh);
 refresh();
+
+// The shared key the app checks on every save (Captures:ApiKey); kept only in this browser.
+const keyInput = document.getElementById('key');
+chrome.storage.local.get('captureKey').then(({ captureKey }) => { keyInput.value = captureKey ?? ''; });
+keyInput.addEventListener('change', () => chrome.storage.local.set({ captureKey: keyInput.value.trim() }));
