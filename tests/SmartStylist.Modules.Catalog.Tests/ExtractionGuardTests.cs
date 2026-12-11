@@ -49,6 +49,20 @@ public class ExtractionGuardTests
     }
 
     [Fact]
+    public void Rejects_a_price_printed_only_under_another_product()
+    {
+        var filler = string.Concat(Enumerable.Repeat("Soft cotton, made to last. ", 20));
+        var email = Email($"Chino $50.00 {filler} Jacket $90.00");
+
+        var (kept, rejected) = ExtractionGuard.Check(
+            With(new ExtractedProduct("Chino", null, "$90.00", null, "USD"), new ExtractedProduct("Jacket", null, "$50.00", null, "USD")),
+            email, "USD");
+
+        Assert.Empty(kept);
+        Assert.Equal(2, rejected);
+    }
+
+    [Fact]
     public void Drops_a_list_price_that_is_not_higher_or_not_printed()
     {
         var email = Email("Tee $20.00 Hoodie $40.00");
