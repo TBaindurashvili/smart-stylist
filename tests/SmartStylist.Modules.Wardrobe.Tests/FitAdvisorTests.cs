@@ -76,6 +76,28 @@ public class FitAdvisorTests
     }
 
     [Theory]
+    [InlineData("The Short Sleeve Newton Sweater Polo", "M")]
+    [InlineData("Bootcut Jeans", "32")]
+    [InlineData("Pantone Tee", "M")]
+    [InlineData("Field Shorts", "32")]
+    [InlineData("Suede Chukka Boots", "43")]
+    public void The_usual_size_follows_the_kind_of_item_by_whole_words(string title, string size)
+    {
+        var profile = new StyleProfile { Name = "Temo", TopSize = "M", BottomSize = "32", ShoeSize = "43" };
+
+        Assert.Equal(size, FitAdvisor.Suggest([], "Todd Snyder", null, title, profile).Size);
+    }
+
+    [Fact]
+    public void A_brands_jeans_record_says_nothing_about_its_jackets()
+    {
+        List<FitEntry> ledger = [Fit("Levi's", "32x32", FitVerdict.Perfect, category: "jeans")];
+
+        Assert.Null(FitAdvisor.Suggest(ledger, "Levi's", null, "Trucker Jacket").Size);
+        Assert.Equal("32x32", FitAdvisor.Suggest(ledger, "Levi's", null, "501 Original Jeans").Size);
+    }
+
+    [Theory]
     [InlineData("Levi's", "LEVIS")]
     [InlineData("Levi’s", "levis")]
     [InlineData("J.Crew", "jcrew")]

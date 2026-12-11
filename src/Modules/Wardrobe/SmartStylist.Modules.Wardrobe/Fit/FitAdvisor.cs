@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SmartStylist.Modules.Wardrobe.Domain;
 using SmartStylist.Modules.Wardrobe.Persistence;
@@ -28,11 +29,13 @@ public sealed record SizeAdvice(string? Size, FitConfidence Confidence, string R
 /// Suggests a size for one person from their fit ledger: the same model first, then the same kind of item, then the
 /// brand. With no records for the brand, falls back to their usual size from the style quiz.
 /// </summary>
-public sealed class FitAdvisor(WardrobeDbContext db)
+public sealed partial class FitAdvisor(WardrobeDbContext db)
 {
     private static readonly string[] LetterSizes = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
     private static readonly string[] ShoeWords = ["shoe", "sneaker", "trainer", "boot", "loafer", "sandal", "heel"];
-    private static readonly string[] BottomWords = ["jean", "denim", "trouser", "chino", "pant", "short", "skirt", "legging", "jogger"];
+    private static readonly string[] BottomWords = ["jean", "trouser", "chino", "pant", "short", "skirt", "legging", "jogger"];
+
+    private enum ItemKind { Top, Bottom, Shoe }
 
     public async Task<SizeAdvice> SuggestAsync(long profileId, string brand, string? model, string? category, CancellationToken cancellationToken)
     {
@@ -74,9 +77,17 @@ public sealed class FitAdvisor(WardrobeDbContext db)
 
         var byModel = string.IsNullOrWhiteSpace(model) ? [] : brandEntries.Where(e => Same(e.Model, model)).ToList();
         var byCategory = string.IsNullOrWhiteSpace(category) ? [] : brandEntries.Where(e => Same(e.Category, category)).ToList();
-        var (scope, evidence, best) = byModel.Count > 0 ? ("this model", byModel, FitConfidence.High)
-            : byCategory.Count > 0 ? ($"{brand} {category}", byCategory, FitConfidence.Medium)
-            : ($"{brand}", brandEntries.ToList(), FitConfidence.Medium);
+
+        // A brand's jeans size says nothing about its jackets: with a known kind of item, only records of that kind count.
+        var sameKind = string.IsNullOrWhiteSpace(category) ? brandEntries.ToList()
+            : brandEntries.Where(e => KindOf(e.Category ?? e.Model) == KindOf(category)).ToList();
+        var (evidence, best) = byModel.Count > 0 ? (byModel, FitConfidence.High)
+            : byCategory.Count > 0 ? (byCategory, FitConfidence.Medium)
+            : (sameKind, FitConfidence.Medium);
+        if (evidence.Count == 0)
+        {
+            return UsualSize(profile, category) is { } usual ? SizeAdvice.Usual(brand, usual.Size, usual.Kind) : SizeAdvice.Unknown(brand);
+        }
 
         var newest = evidence.OrderByDescending(e => e.RecordedOn).ThenByDescending(e => e.Id).ToList();
 
@@ -109,12 +120,32 @@ public sealed class FitAdvisor(WardrobeDbContext db)
             return null;
         }
 
-        var c = category.ToLowerInvariant();
-        var (size, kind) = ShoeWords.Any(c.Contains) ? (profile.ShoeSize, "shoe")
-            : BottomWords.Any(c.Contains) ? (profile.BottomSize, "bottoms")
-            : (profile.TopSize, "tops");
+        var (size, kind) = KindOf(category) switch
+        {
+            ItemKind.Shoe => (profile.ShoeSize, "shoe"),
+            ItemKind.Bottom => (profile.BottomSize, "bottoms"),
+            _ => (profile.TopSize, "tops"),
+        };
         return size is null ? null : (size, kind);
     }
+
+    /// <summary>
+    /// The kind of item a title or category names, by whole words: "Pantone Tee" is a top and "Bootcut Jeans" are bottoms.
+    /// Bottoms are checked first, and "short" only counts when "sleeve" does not follow it.
+    /// </summary>
+    private static ItemKind KindOf(string? text)
+    {
+        var words = WordRegex().Matches((text ?? "").ToLowerInvariant()).Select(m => m.Value).ToList();
+        bool Is(string word, string stem) => word == stem || word == stem + "s" || word == stem + "es";
+        var bottom = words.Where((w, i) => BottomWords.Any(b => Is(w, b))
+            && !(Is(w, "short") && i + 1 < words.Count && words[i + 1].StartsWith("sleeve", StringComparison.Ordinal)));
+        return bottom.Any() ? ItemKind.Bottom
+            : words.Any(w => ShoeWords.Any(s => Is(w, s))) ? ItemKind.Shoe
+            : ItemKind.Top;
+    }
+
+    [GeneratedRegex(@"\p{L}+")]
+    private static partial Regex WordRegex();
 
     private static FitConfidence Lower(FitConfidence confidence) => confidence == FitConfidence.High ? FitConfidence.Medium : FitConfidence.Low;
 
