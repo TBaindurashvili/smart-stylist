@@ -1,0 +1,107 @@
+[
+  {
+    "Shop": "apc",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "arcteryx",
+    "Currency": "USD",
+    "PageUrl": "https://arcteryx.com/ca/en/shop/pro-backpack-lid-replacement-1030",
+    "PageTitle": "PRO Backpack Lid Replacement",
+    "PageCurrency": "CAD"
+  },
+  {
+    "Shop": "barbour",
+    "Currency": "USD",
+    "PageUrl": "https://www.barbour.com/us/vintage-winter-plaid-scarf-LSC0109PI33.html",
+    "PageTitle": "Vintage Winter Plaid Scarf",
+    "PageCurrency": "USD"
+  },
+  {
+    "Shop": "everlane",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "gant",
+    "Currency": "AUD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "hilditchkey",
+    "Currency": "GBP",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "quince",
+    "Currency": "USD",
+    "PageUrl": "https://www.quince.com/ca/home/giza-cotton-sateen-sham-set",
+    "PageTitle": "Giza Cotton Sateen Sham Set",
+    "PageCurrency": "CAD"
+  },
+  {
+    "Shop": "redwing",
+    "Currency": "USD",
+    "PageUrl": "https://www.redwingshoes.com/mens/waterproof-hunting-boots/",
+    "PageTitle": "Wingshooter",
+    "PageCurrency": "USD"
+  },
+  {
+    "Shop": "reebok",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "reigningchamp",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "ssense",
+    "Currency": "USD",
+    "PageUrl": "https://www.ssense.com/en-us/men/product/numbering/5116-earrings/19611411",
+    "PageTitle": "#5116 Earrings",
+    "PageCurrency": "USD"
+  },
+  {
+    "Shop": "sunspel",
+    "Currency": "GBP",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "taylorstitch",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "thursdayboots",
+    "Currency": "USD",
+    "PageUrl": null,
+    "PageTitle": null,
+    "PageCurrency": null
+  },
+  {
+    "Shop": "vince",
+    "Currency": "USD",
+    "PageUrl": "https://www.vince.com/product/demma-nappa-leather-half-moon-cardholder-337243.html",
+    "PageTitle": "Demma Nappa Leather Half-Moon Cardholder",
+    "PageCurrency": "USD"
+  }
+]
