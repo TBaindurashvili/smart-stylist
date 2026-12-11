@@ -50,6 +50,7 @@ jobs:
       - name: Collect
         id: collect
         continue-on-error: true
+        timeout-minutes: 90 # leaves time to save the database even when a store hangs
         run: dotnet run -c Release --project src/SmartStylist.Worker -- collect
       - name: Save the price database
         env:
