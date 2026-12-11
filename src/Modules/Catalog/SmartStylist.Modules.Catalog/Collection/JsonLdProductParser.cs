@@ -229,7 +229,7 @@ internal static class JsonLdProductParser
                 if (low is not null)
                 {
                     into.Add(new ScrapedOffer(variantKey ?? "", size, low.Value, null,
-                        Text(offer, "priceCurrency") ?? fallbackCurrency, Availability(offer)));
+                        (Text(offer, "priceCurrency") ?? fallbackCurrency).ToUpperInvariant(), Availability(offer)));
                 }
 
                 continue;
@@ -247,6 +247,12 @@ internal static class JsonLdProductParser
             {
                 offerSize ??= SizeText(itemOffered);
                 offerKey ??= Text(itemOffered, "sku");
+            }
+
+            if (offerKey is not null && into.Any(o => o.VariantKey == offerKey))
+            {
+                // Offers without their own SKU inherit the product's: keep each size instead of only the first.
+                offerKey = offerSize is not null && into.All(o => o.VariantKey != $"{offerKey}#{offerSize}") ? $"{offerKey}#{offerSize}" : $"{offerKey}#{into.Count}";
             }
 
             into.Add(new ScrapedOffer(

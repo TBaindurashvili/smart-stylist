@@ -22,6 +22,24 @@ public class JsonLdProductParserTests
     }
 
     [Fact]
+    public void Offers_sharing_the_product_sku_are_all_kept()
+    {
+        const string html = """
+            <script type="application/ld+json">
+            {"@type":"Product","name":"Field Jacket","sku":"FJ-1","offers":[
+              {"@type":"Offer","price":"80.00","priceCurrency":"usd"},
+              {"@type":"Offer","price":"40.00","priceCurrency":"usd"}]}
+            </script>
+            """;
+
+        var product = JsonLdProductParser.Parse(html, PageUrl, "USD");
+
+        Assert.Equal([80.00m, 40.00m], product!.Offers.Select(o => o.Price));
+        Assert.Equal(["FJ-1", "FJ-1#1"], product.Offers.Select(o => o.VariantKey));
+        Assert.All(product.Offers, o => Assert.Equal("USD", o.Currency));
+    }
+
+    [Fact]
     public void Reads_product_with_offer_per_size_and_strikethrough_price()
     {
         var product = JsonLdProductParser.Parse(FixtureFile.Read("jsonld-product.html"), PageUrl, "USD");
