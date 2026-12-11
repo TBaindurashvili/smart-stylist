@@ -19,7 +19,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
     string? Date = null, string? Size = null)
 {
     private static readonly string[] Commands =
-        ["collect", "report", "migrate", "install-browser", "probe", "newsletters", "awin", "awin-feeds", "detect", "wayback", "import-prices", "watch", "catalogue", "picks"];
+        ["collect", "report", "migrate", "install-browser", "read", "newsletters", "awin", "awin-feeds", "wayback", "import-prices", "watch", "catalogue", "picks"];
 
     public static CliCommand? Parse(string[] args)
     {
@@ -77,12 +77,12 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         var provider = scope.ServiceProvider;
         var runLog = provider.GetRequiredService<RunLogFile>();
 
-        if (Name == "probe")
+        if (Name == "read" && ShopKeys.Count > 0 && ShopKeys[0].StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
-            return await ProbeAsync(provider.GetRequiredService<ProductPageProbe>(), cancellationToken);
+            return await ReadPageAsync(provider.GetRequiredService<StoreReader>(), cancellationToken);
         }
 
-        if (Name is "migrate" or "collect" or "newsletters" or "awin" or "detect" or "wayback" or "import-prices" or "watch" or "catalogue" or "picks")
+        if (Name is "migrate" or "collect" or "newsletters" or "awin" or "read" or "wayback" or "import-prices" or "watch" or "catalogue" or "picks")
         {
             await provider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(cancellationToken);
             await provider.GetRequiredService<WardrobeDbContext>().Database.MigrateAsync(cancellationToken);
@@ -114,9 +114,9 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             await ImportNewslettersAsync(provider, runLog, cancellationToken);
         }
 
-        if (Name == "detect")
+        if (Name == "read")
         {
-            await DetectAsync(provider, runLog, cancellationToken);
+            await ReadStoresAsync(provider, runLog, cancellationToken);
         }
 
         if (Name == "wayback")
@@ -285,33 +285,43 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         Console.WriteLine($"{result.Processed.Count} emails read, {result.AlreadyRead} skipped as already read.");
     }
 
-    /// <summary>Finds each shop's platform (Shopify, Salesforce, Magento, Next.js...) and saves it.</summary>
-    private async Task DetectAsync(IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
+    /// <summary>
+    /// Checks how each store can be read (Shopify products.json, Product data on a page, sale emails) and writes the
+    /// table to stores-read.md for docs/STORES.md. No shop keys = every shop that is not dropped.
+    /// </summary>
+    private async Task ReadStoresAsync(IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
     {
         var db = provider.GetRequiredService<CatalogDbContext>();
-        var detector = provider.GetRequiredService<PlatformDetector>();
-        var shops = await db.Shops.Where(s => ShopKeys.Count == 0 || ShopKeys.Contains(s.Key)).OrderBy(s => s.Key).ToListAsync(cancellationToken);
+        var reader = provider.GetRequiredService<StoreReader>();
+        var shops = await db.Shops.Where(s => (ShopKeys.Count == 0 && !s.Dropped) || ShopKeys.Contains(s.Key))
+            .OrderBy(s => s.Key).ToListAsync(cancellationToken);
+        var rows = new List<string>
+        {
+            $"Checked {DateTime.UtcNow:yyyy-MM-dd}{(UseBrowser ? ", product pages in Chrome" : ", plain HTTP")}.",
+            "",
+            "| Store | Platform | Shopify .json | Page JSON-LD | Sale emails | Best |",
+            "| --- | --- | --- | --- | --- | --- |",
+        };
         foreach (var shop in shops)
         {
-            PlatformDetection detection;
-            try
-            {
-                detection = await detector.DetectAsync(new Uri(shop.BaseUrl), cancellationToken);
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-            {
-                detection = new PlatformDetection(Modules.Catalog.Domain.ShopPlatform.Unknown, $"request failed: {ex.Message}");
-            }
-
-            shop.Platform = detection.Platform;
-            shop.PlatformEvidence = detection.Evidence.Length > 200 ? detection.Evidence[..200] : detection.Evidence;
-            shop.PlatformCheckedAt = DateTimeOffset.UtcNow;
-            var line = $"{shop.Key,-16} {detection.Platform,-24} {detection.Evidence}";
+            var reading = await reader.ReadAsync(shop, UseBrowser, cancellationToken);
+            var line = $"{shop.Key,-16} {reading.Platform,-24} best: {reading.Best?.Method.ToString() ?? "nothing yet"}";
             Console.WriteLine(line);
             runLog.WriteLine(line);
+            foreach (var check in reading.Checks)
+            {
+                var detail = $"{"",18}{check.Method,-12} {check.Result,-9} {check.Detail}";
+                Console.WriteLine(detail);
+                runLog.WriteLine(detail);
+            }
+
+            string Cell(ReadMethod method) => reading.Check(method) is var c ? $"{c.Result}: {c.Detail.Replace("|", "/")}" : "";
+            rows.Add($"| {shop.Name} | {reading.Platform} | {Cell(ReadMethod.ShopifyJson)} | {Cell(ReadMethod.JsonLd)} | {Cell(ReadMethod.Email)} | {reading.Best?.Method.ToString() ?? "-"} |");
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        var file = Path.GetFullPath("stores-read.md");
+        await File.WriteAllLinesAsync(file, rows, cancellationToken);
+        Console.WriteLine($"Table saved to {file}: paste it into docs/STORES.md.");
     }
 
     /// <summary>
@@ -475,26 +485,20 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         }
     }
 
-    // Arguments are product URLs here, not shop keys.
-    private async Task<int> ProbeAsync(ProductPageProbe probe, CancellationToken cancellationToken)
+    // read <product url> [--browser]: what the parser reads from one page; saves the HTML for tuning.
+    private async Task<int> ReadPageAsync(StoreReader reader, CancellationToken cancellationToken)
     {
-        if (ShopKeys.Count == 0)
-        {
-            Console.WriteLine("Usage: probe <product url> [--browser]");
-            return 1;
-        }
-
         var url = new Uri(ShopKeys[0]);
-        var result = await probe.ProbeAsync(url, UseBrowser, "USD", cancellationToken);
+        var result = await reader.ReadPageAsync(url, UseBrowser, "USD", cancellationToken);
 
         if (result.Html is not null)
         {
-            var file = Path.GetFullPath($"probe-{url.Host}.html");
+            var file = Path.GetFullPath($"read-{url.Host}.html");
             await File.WriteAllTextAsync(file, result.Html, cancellationToken);
             Console.WriteLine($"Saved the page to {file}");
         }
 
-        if (result.Product is not { } product)
+        if (result.Product is not { } product || result.Error is not null)
         {
             Console.WriteLine($"No price found: {result.Error}");
             return 1;

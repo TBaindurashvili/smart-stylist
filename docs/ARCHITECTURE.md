@@ -59,7 +59,12 @@ The first four share **`PriceWriter`**: it matches a product by id or page addre
 their own writers because they are dated in the past and must never overwrite a price the app saw itself.
 
 Page parsing is shared too: `JsonLdProductParser` reads JSON-LD, microdata, embedded app state
-(`EmbeddedStateParser`) and Open Graph tags for the crawl, the extension, the watch and `probe`.
+(`EmbeddedStateParser`) and Open Graph tags for the crawl, the extension, the watch and `read`.
+
+**`Collection/StoreReader`** answers "how can we read this store?" with the three methods that need no affiliate
+feed: Shopify `products.json`, Product data on a product page, and the store's sale emails (read by a small model
+into fixed fields, `NewsletterExtraction`). It reads a handful of products, names a bot wall when it meets one and
+saves the platform on the shop. The `read` CLI runs it per store and writes the table kept in [STORES.md](STORES.md).
 
 `Catalogue/QualityCatalogue` holds the curated brands: which shops sell each one, which price route works for it
 (feed, page data, sale email, extension; best first) and `FindBrand` to tell whether a product is a catalogue brand.

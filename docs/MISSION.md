@@ -97,14 +97,10 @@ Each item is one worker thread. When one is done, tick it, add what was learned,
 list at 3-5 items. Plan set by Temo on 2026-12-11: affiliate networks are not accepting the
 applications, so the app must read product data itself. Do these in order.
 
-1. **Store reader.** One layer that gets product data without affiliate feeds, by three methods:
-   JSON-LD Product data on product pages, Shopify's `products.json` for Shopify stores, and sale
-   emails read by a small model into fixed fields. Test it on the stores the Personal Stylist job
-   already watches and record which method works per store ([STORES.md](STORES.md)).
-2. **Daily pipeline.** Save prices to the database every day for a price history, decide with
+1. **Daily pipeline.** Save prices to the database every day for a price history, decide with
    simple rules when a price is a real low, and use a small model only to write the post text.
-3. **Telegram bot and channel**, once there are deals to post.
-4. **Domain and site, last**, once the rest runs properly. Temo already owns temodev.org; buy
+2. **Telegram bot and channel**, once there are deals to post.
+3. **Domain and site, last**, once the rest runs properly. Temo already owns temodev.org; buy
    nothing before then.
 
 Later: shared brand inbox (one app Gmail subscribed to every catalogue shop), first outside user
@@ -113,6 +109,14 @@ per size, close the catalogue's gaps, landed cost in GEL, forwarder declarations
 phone app, Armenia.
 
 ## Done
+
+- **Store reader** (2026-12-11). `Collection/StoreReader` + the `read` CLI (replaces `detect` and `probe`): for each
+  store it tries Shopify `products.json`, then the Product data on a product page (plain HTTP, or Chrome with
+  `--browser`), and counts what its sale emails gave; it names a bot wall when it meets one. Results per store in
+  [STORES.md](STORES.md). Learned: 6 more catalogue stores are Shopify (Todd Snyder, Everlane, Hilditch & Key,
+  Sunspel, GANT Australia, A.P.C.), now switched on, so 11 stores have a full feed; 27 rely on sale emails only and
+  10 have nothing yet (mostly women's: Theory, Vince, Madewell, Aritzia, Sezane, & Other Stories, Quince). Page
+  JSON-LD for the untried stores needs Temo's `read` run: the cloud cannot reach shop sites.
 
 - **Networks research** (2026-11-25). [NETWORKS.md](NETWORKS.md): every fashion affiliate network and aggregator,
   what a small Georgian publisher needs, how it pays, its feed or API, which catalogue brands it carries, an apply

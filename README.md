@@ -43,8 +43,8 @@ Other commands:
 ```bash
 dotnet run --project src/SmartStylist.Worker -- collect levis uniqlo   # only some shops (full 300 products)
 dotnet run --project src/SmartStylist.Worker -- report                 # print the report again
-dotnet run --project src/SmartStylist.Worker -- detect [shop ...]                 # find each shop's platform (Shopify, Salesforce, Magento, Next.js...)
-dotnet run --project src/SmartStylist.Worker -- probe <product url> [--browser]   # what the parser reads from one page; saves the HTML
+dotnet run --project src/SmartStylist.Worker -- read [shop ...] [--browser]       # how each store can be read; writes stores-read.md (docs/STORES.md)
+dotnet run --project src/SmartStylist.Worker -- read <product url> [--browser]    # what the parser reads from one page; saves the HTML
 dotnet run --project src/SmartStylist.Worker -- newsletters [--folder <dir>]           # price new sale emails (mailbox, or saved .eml files)
 dotnet run --project src/SmartStylist.Worker                           # leave running: collects every shop daily at 05:00 UTC
 dotnet run --project src/SmartStylist.Web                              # http://localhost:5227 (/deals, report, /hangfire jobs, browser extension)
@@ -72,7 +72,7 @@ its category (tees $5, outerwear $20, footwear $15..., matched on title words; f
 
 Kohl's, Levi's and brooksbrothers.com load from a US address but block (Akamai 403) or redirect (to
 brooksbrothers.eu) visitors from Georgia. That is geography, not a bot check. Their shops name an egress
-(`"Egress": "us"`), and their plain HTTP requests (collect, probe, detect, sitemaps) go out through it, at most
+(`"Egress": "us"`), and their plain HTTP requests (collect, read, sitemaps) go out through it, at most
 one request per `MinIntervalMs` (5 s) across those shops. No other shop uses it. Any other shop that redirects to
 its country site is retried once through `Catalog:GeoRetryEgress`, or reported as "blocked by geography".
 
@@ -102,7 +102,7 @@ products are left off /deals. adidas is never crawled; its prices come from emai
 
 ### Blocked shops and a real Chrome window
 
-When a shop answers with a bot-protection page, the collectors, `probe` and `detect` say who blocked it
+When a shop answers with a bot-protection page, the collectors and `read` say who blocked it
 (Akamai, Cloudflare, PerimeterX, DataDome, Imperva, Kasada...) and stop. The app never solves a challenge or
 CAPTCHA, never logs in and never checks out. To try a shop the way a person would, from the home connection,
 drive the installed Google Chrome in a visible window with a profile kept between runs, at a slow pace:
@@ -112,7 +112,7 @@ dotnet user-secrets set "Catalog:Browser:Channel" "chrome" --project src/SmartSt
 dotnet user-secrets set "Catalog:Browser:Headless" "false" --project src/SmartStylist.Worker
 dotnet user-secrets set "Catalog:Browser:UserDataDir" "$HOME/.smart-stylist-chrome" --project src/SmartStylist.Worker
 dotnet user-secrets set "Catalog:RequestDelayMs" "6000" --project src/SmartStylist.Worker
-dotnet run --project src/SmartStylist.Worker -- probe "https://www.levi.com/US/en_US/.../p/045415" --browser
+dotnet run --project src/SmartStylist.Worker -- read "https://www.levi.com/US/en_US/.../p/045415" --browser
 ```
 
 Use a separate profile folder, not your everyday Chrome profile: Chrome locks a profile while it is open.
@@ -162,7 +162,7 @@ The same view is on the web app at `/catalogue`. The command also lists what is 
 egress) and the shops nobody has tried yet.
 
 Shop fields that matter here: `"Enabled": false` with `"BlockedBy"` (who blocks the crawl) for blocked shops; `false`
-without it for shops added but not tried yet (run `detect` and `probe`, then turn them on). Blocked and untried shops
+without it for shops added but not tried yet (run `read`, then turn them on). Blocked and untried shops
 stay listed so their sale emails, Awin feed and extension prices still match them. A brand's Awin applications sit on
 the brand (`"Awin": [{"Programme": "Lacoste UK", "Status": "Pending"}]`), because they are often a country store.
 
@@ -172,7 +172,7 @@ extension until the brands it carries are added.
 
 The `ProductUrlPattern` values are educated guesses at each shop's product URL shape. If a shop fails with "no
 product URLs in the sitemap", open its sitemap in a browser and fix the pattern, or set `SitemapUrl` directly. If
-pages load but give no price, run `probe` on one product URL and look at the saved HTML.
+pages load but give no price, run `read <product url>` and look at the saved HTML.
 
 ### Adding or tuning a shop
 

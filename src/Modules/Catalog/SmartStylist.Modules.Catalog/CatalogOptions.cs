@@ -180,7 +180,7 @@ public sealed class ShopOptions
 
     /// <summary>
     /// What stops the daily crawl, e.g. "Akamai" or "no price data on pages", for a shop with Enabled = false.
-    /// A shop that is off without it is simply not tried yet (run detect and probe, then turn it on).
+    /// A shop that is off without it is simply not tried yet (run read, then turn it on).
     /// </summary>
     public string? BlockedBy { get; set; }
 

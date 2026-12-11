@@ -67,7 +67,7 @@ internal static class ReportPrinter
             .ToList();
         if (untried.Count > 0)
         {
-            output.WriteLine($"Shops to try (detect, probe, sign up to the newsletter or save a page with the extension): {string.Join(", ", untried)}");
+            output.WriteLine($"Shops to try (read, sign up to the newsletter or save a page with the extension): {string.Join(", ", untried)}");
         }
     }
 
