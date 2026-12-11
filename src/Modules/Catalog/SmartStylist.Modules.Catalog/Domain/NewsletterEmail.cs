@@ -35,6 +35,12 @@ public sealed class NewsletterEmail
 
     public string? Error { get; set; }
 
+    /// <summary>Most times an email is read; one that failed this often stays failed.</summary>
+    public const int MaxAttempts = 3;
+
+    /// <summary>How many times the email was read. A failed one is tried again until <see cref="MaxAttempts"/>.</summary>
+    public int Attempts { get; set; }
+
     public DateTimeOffset ProcessedAt { get; set; }
 }
 

@@ -125,6 +125,21 @@ public class NewsletterImportServiceTests
     }
 
     [Fact]
+    public async Task An_email_that_keeps_failing_is_tried_three_times_only()
+    {
+        await using var host = new TestHost(JCrew);
+        await host.InitializeAsync();
+        host.Extractor.Respond = _ => throw new InvalidOperationException("The email listed more products than fit in one answer.");
+
+        for (var run = 0; run < 5; run++)
+        {
+            await ImportAsync(host, Sale());
+        }
+
+        Assert.Equal(NewsletterEmail.MaxAttempts, host.Extractor.Inputs.Count);
+    }
+
+    [Fact]
     public async Task Emails_from_unknown_senders_are_not_sent_to_the_model()
     {
         await using var host = new TestHost(JCrew);

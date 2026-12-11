@@ -123,4 +123,39 @@ public class HttpPageFetcherTests
         await Assert.ThrowsAsync<HttpRequestException>(() => fetcher.GetPageAsync(new Uri("https://shop.example.com/p/1"), CancellationToken.None));
         Assert.Equal(2, handler.Calls);
     }
+
+    private sealed class Flaky(params HttpStatusCode?[] answers) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var answer = answers[Math.Min(Calls++, answers.Length - 1)];
+            return answer is { } status
+                ? Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent("page"), RequestMessage = request })
+                : throw new HttpRequestException("Connection reset");
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task A_passing_network_fault_is_tried_once_more(HttpStatusCode? first)
+    {
+        var web = new Flaky(first, HttpStatusCode.OK);
+        var fetcher = new HttpPageFetcher(new HttpClient(web), NoEgress, TestRobots.None);
+
+        Assert.Equal("page", await fetcher.GetPageAsync(new Uri("https://shop.example.com/p/1"), CancellationToken.None));
+        Assert.Equal(2, web.Calls);
+    }
+
+    [Fact]
+    public async Task A_fault_that_stays_is_reported_after_two_tries()
+    {
+        var web = new Flaky(null, null, HttpStatusCode.OK);
+        var fetcher = new HttpPageFetcher(new HttpClient(web), NoEgress, TestRobots.None);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => fetcher.GetPageAsync(new Uri("https://shop.example.com/p/1"), CancellationToken.None));
+        Assert.Equal(2, web.Calls);
+    }
 }

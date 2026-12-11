@@ -86,8 +86,34 @@ internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress
         return response;
     }
 
-    private Task<HttpResponseMessage> GetAsync(string? route, Uri url, CancellationToken cancellationToken) =>
-        route is null ? httpClient.GetAsync(url, cancellationToken) : egress.GetAsync(route, url, cancellationToken);
+    /// <summary>Two tries in all for a passing network fault: no answer, a timeout, or a 502/504 from a gateway.</summary>
+    private const int MaxAttempts = 2;
+
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
+
+    private async Task<HttpResponseMessage> GetAsync(string? route, Uri url, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var response = route is null ? await httpClient.GetAsync(url, cancellationToken) : await egress.GetAsync(route, url, cancellationToken);
+                if (attempt == MaxAttempts || response.StatusCode is not (HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout))
+                {
+                    return response;
+                }
+
+                response.Dispose();
+            }
+            catch (Exception ex) when (attempt < MaxAttempts && !cancellationToken.IsCancellationRequested
+                                       && ex is HttpRequestException { StatusCode: null } or TaskCanceledException)
+            {
+                // Falls through to the retry below.
+            }
+
+            await Task.Delay(RetryDelay, cancellationToken);
+        }
+    }
 
     private static Dictionary<string, string> Headers(HttpResponseMessage response) =>
         response.Headers.Concat(response.Content.Headers)

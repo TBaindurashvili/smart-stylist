@@ -59,7 +59,8 @@ public sealed partial class NewsletterImportService
         await foreach (var message in source.ReadAsync(since, cancellationToken))
         {
             var email = await _db.NewsletterEmails.SingleOrDefaultAsync(e => e.MessageId == message.MessageId, cancellationToken);
-            if (email is { Status: not NewsletterStatus.Failed })
+            // A failed email is tried again on later runs, but only MaxAttempts times: each try is a paid model call.
+            if (email is { Status: not NewsletterStatus.Failed } or { Attempts: >= NewsletterEmail.MaxAttempts })
             {
                 alreadyRead++;
                 continue;
@@ -78,6 +79,7 @@ public sealed partial class NewsletterImportService
 
             email.ReceivedAt = message.ReceivedAt;
             email.Error = null;
+            email.Attempts++;
             var match = shops.FirstOrDefault(s => s.Domains.MatchesSender(message.FromAddress));
             email.Shop = match.Shop;
 
