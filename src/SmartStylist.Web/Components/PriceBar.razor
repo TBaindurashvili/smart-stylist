@@ -1,0 +1,18 @@
+@* From the lowest price seen (left) to the usual price (right), with a mark at today's price (docs/DESIGN.md). *@
+@if (Usual > Low)
+{
+    <div class="pricebar" role="img" aria-label="Today @MoneyText.Short(Price, Currency), lowest @MoneyText.Short(Low, Currency), usual @MoneyText.Short(Usual, Currency)">
+        <div class="track"><span class="mark" style="left: @Position%"></span></div>
+        <div class="ends"><span>low @MoneyText.Short(Low, Currency)</span><span>usual @MoneyText.Short(Usual, Currency)</span></div>
+    </div>
+}
+
+@code {
+    [Parameter] public decimal Price { get; set; }
+    [Parameter] public decimal Low { get; set; }
+    [Parameter] public decimal Usual { get; set; }
+    [Parameter] public required string Currency { get; set; }
+
+    private string Position => Math.Clamp((Price - Low) / (Usual - Low) * 100m, 0m, 100m)
+        .ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

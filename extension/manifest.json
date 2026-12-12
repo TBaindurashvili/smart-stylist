@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Smart Stylist price saver",
-  "version": "0.2.0",
-  "description": "Saves the price of product pages you open on your shops to your own Smart Stylist app.",
+  "name": "Wearworth",
+  "version": "0.3.0",
+  "description": "Saves the price of product pages you open on your shops to your own Wearworth app and says whether the price is a real low.",
   "permissions": ["storage"],
   "host_permissions": ["http://localhost:5227/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup.html", "default_title": "Smart Stylist" },
+  "action": { "default_popup": "popup.html", "default_title": "Wearworth" },
   "content_scripts": [
     {
       "matches": [

@@ -1,0 +1,120 @@
+@page "/"
+@page "/picks"
+@rendermode InteractiveServer
+@using System.Globalization
+@inject DailyPicks Daily
+@inject PickOutcomes Outcomes
+@inject SmartStylist.Modules.Picks.Telegram.TelegramBot Bot
+@inject TimeProvider Time
+
+<PageTitle>Today · Wearworth</PageTitle>
+
+<div class="page-head">
+    <div>
+        <p class="eyebrow">@Time.GetLocalNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture)</p>
+        <h1>Worth buying today</h1>
+        @if (_picks is not null)
+        {
+            <p class="lead">@Summary</p>
+        }
+    </div>
+    <PersonPicker OnPicked="LoadAsync" />
+</div>
+
+@if (_picks is null)
+{
+    <p class="muted">Loading…</p>
+}
+else
+{
+    @if (Told.Count == 0)
+    {
+        <div class="empty">
+            <h2>Nothing is worth buying today</h2>
+            <p>That's the point: you only hear from us when something in your style, in your size, is at a price it rarely reaches.</p>
+        </div>
+    }
+    else
+    {
+        <div class="cards">
+            @foreach (var pick in Told)
+            {
+                <DealCard Deal="pick.Deal" Brand="@pick.Brand" Size="@pick.Size.Size" SizeReason="@pick.Size.Reason" />
+            }
+        </div>
+    }
+
+    @if (Waiting.Count > 0)
+    {
+        <section class="section">
+            <h2>Worth waiting for</h2>
+            <p class="lead">On sale, but they have been cheaper. We'll tell you if they get there.</p>
+            <div class="rows">
+                @foreach (var pick in Waiting)
+                {
+                    <a class="row" href="@DealCard.ItemLink(pick.Deal)">
+                        <VerdictTag Verdict="pick.Deal.Assessment.Verdict" />
+                        <span class="what"><strong>@pick.Deal.Title</strong> <span class="muted">· @pick.Brand</span></span>
+                        <span class="why">@DealHeadline.Line(pick.Deal.Assessment, pick.Deal.Price, pick.Deal.Currency)</span>
+                        <span class="price">@MoneyText.Short(pick.Deal.Price, pick.Deal.Currency)</span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="section">
+        <h2>Get these on Telegram</h2>
+        @if (_link is null)
+        {
+            <p class="lead">The Telegram bot isn't set up yet.</p>
+        }
+        else
+        {
+            <p class="lead">Open <a href="@_link" target="_blank" rel="noopener">this link</a> on the phone and press Start once. Picks then arrive each morning, one photo per item.</p>
+        }
+        @if (_outcome is not null)
+        {
+            <p class="muted">@_outcome</p>
+        }
+        @if (Held.Count > 0)
+        {
+            <details>
+                <summary class="muted">Why @Held.Count other deals were not picked</summary>
+                <ul class="muted">
+                    @foreach (var pick in Held)
+                    {
+                        <li>@pick.Deal.Title (@pick.Brand): @pick.Judgement.HeldBack</li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+}
+
+@code {
+    private const int MaxWaiting = 6;
+
+    private IReadOnlyList<Pick>? _picks;
+    private string? _link;
+    private string? _outcome;
+
+    private List<Pick> Told => _picks!.Where(p => p.Judgement.Tell).ToList();
+    private List<Pick> Waiting => _picks!.Where(p => !p.Judgement.Tell && p.Deal.Assessment.Verdict == DealVerdict.Wait).Take(MaxWaiting).ToList();
+    private List<Pick> Held => _picks!.Where(p => !p.Judgement.Tell).ToList();
+
+    private string Summary => Told.Count switch
+    {
+        0 => "Nothing passed all three checks today: price, style and size.",
+        1 => "One item in your style, in your size, is at a price it rarely reaches.",
+        var n => $"{n} items in your style, in your size, are at a price they rarely reach.",
+    };
+
+    private async Task LoadAsync(SmartStylist.Modules.Wardrobe.Domain.StyleProfile person)
+    {
+        _picks = await Daily.PreviewAsync(person.Id, CancellationToken.None);
+        _link = await Bot.LinkAsync(person.Id, CancellationToken.None);
+        var outcome = await Outcomes.SummarizeAsync(person.Id, CancellationToken.None);
+        _outcome = outcome.Sent == 0 ? null : outcome.Describe();
+    }
+}

@@ -1,15 +1,12 @@
 @inherits LayoutComponentBase
 
 <header class="topbar">
-    <a href="" class="brand">Smart Stylist</a>
-    <nav>
-        <a href="style">Style</a>
-        <a href="catalogue">Catalogue</a>
-        <a href="picks">Picks</a>
-        <a href="deals">Deals</a>
-        <a href="fit">Fit</a>
-        <a href="">Data quality</a>
-        <a href="hangfire" target="_blank">Jobs</a>
+    <a href="" class="logo">Wearworth</a>
+    <nav class="nav" aria-label="Main">
+        <NavLink href="" Match="NavLinkMatch.All">Today</NavLink>
+        <NavLink href="deals">Deals</NavLink>
+        <NavLink href="style">My style</NavLink>
+        <NavLink href="fit">My sizes</NavLink>
     </nav>
 </header>
 
@@ -17,8 +14,13 @@
     @Body
 </main>
 
+<footer class="footer">
+    <span>Prices are checked twice and judged against each item's own history.</span>
+    <a href="admin">Admin</a>
+</footer>
+
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
+    Something went wrong on this page.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss" aria-label="Dismiss">✕</span>
 </div>

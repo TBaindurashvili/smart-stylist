@@ -3,94 +3,61 @@
 @inject DealsReport Report
 @inject SmartStylist.Modules.Wardrobe.Fit.FitAdvisor Advisor
 
-<PageTitle>Deals · Smart Stylist</PageTitle>
+<PageTitle>Deals · Wearworth</PageTitle>
 
-<h1>Buy now or wait?</h1>
-<PersonPicker OnPicked="SizesForAsync" />
-<p class="lead">
-    Prices from the last @DealsReport.RecentDays days that are on sale or below their usual price, from sale emails,
-    the browser extension, Awin product feeds and the daily collector. Each is judged by the product's own price history,
-    not by the percentage the shop advertises. A verdict needs @DealsReport.MinHistoryDays days of history.
-</p>
+<div class="page-head">
+    <div>
+        <h1>Deals</h1>
+        <p class="lead">Everything on sale in the last @DealsReport.RecentDays days, judged against each item's own price history, not the shop's percentage.</p>
+    </div>
+    <PersonPicker OnPicked="SizesForAsync" />
+</div>
 
 @if (_rows is null)
 {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
 }
 else if (_rows.Count == 0)
 {
-    <p>No deals yet. Save a product page with the browser extension, or run <code>newsletters</code> in the worker.</p>
+    <div class="empty"><h2>No deals yet</h2><p>Prices arrive from the daily store read, sale emails and the browser extension.</p></div>
 }
 else
 {
-    <div class="summary">
-        @foreach (var verdict in new[] { DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.Unverified, DealVerdict.StillLearning, DealVerdict.FakeSale })
+    <div class="tabs" role="tablist" aria-label="Verdict">
+        @foreach (var verdict in Verdicts)
         {
-            <button class="pill verdict-@Css(verdict) @(_filter == verdict ? "selected" : "")" @onclick="() => Toggle(verdict)">
-                @Label(verdict): @_rows.Count(r => r.Assessment.Verdict == verdict)
+            var count = _rows.Count(r => r.Assessment.Verdict == verdict);
+            <button role="tab" aria-selected="@(_filter == verdict)" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => _filter = verdict">
+                @DealHeadline.Tag(verdict) · @count
             </button>
         }
     </div>
+    <p class="muted">@Explain(_filter)</p>
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Product</th><th>Verdict</th><th class="num">Price</th><th class="num">Shop says</th>
-                    <th class="num">Usual</th><th class="num">Real discount</th><th class="num">Days</th><th>Seen</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in _rows.Where(r => _filter is null || r.Assessment.Verdict == _filter))
-                {
-                    var a = row.Assessment;
-                    <tr>
-                        <td>
-                            <a href="@row.Url" target="_blank" rel="noopener">@row.Title</a>
-                            <div class="muted">@row.ShopName@(row.Brand is null ? "" : $" · {row.Brand}")</div>
-                            @if (row.Brand is not null && _sizes.TryGetValue(row.Brand, out var advice) && advice.Size is not null)
-                            {
-                                <div class="size-hint" title="@advice.Reason">Your size: <strong>@advice.Size</strong></div>
-                            }
-                        </td>
-                        <td>
-                            <span class="pill verdict-@Css(a.Verdict)">@Label(a.Verdict)</span>
-                            <div class="reason">@a.Reason@if (a.LowConfidence) {<span class="confidence low" title="Judged partly from archived pages or notes, not two weeks of own prices"> less certain</span>}</div>
-                        </td>
-                        <td class="num">@MoneyText.Format(row.Price, row.Currency)</td>
-                        <td class="num">
-                            @if (a.ClaimedDiscount is { } claimed)
-                            {
-                                <span>@claimed.ToString("P0") off</span>
-                                <div class="muted"><s>@MoneyText.Format(row.ListPrice!.Value, row.Currency)</s></div>
-                            }
-                        </td>
-                        <td class="num">@(a.UsualPrice is null ? "–" : MoneyText.Format(a.UsualPrice.Value, row.Currency))</td>
-                        <td class="num">@(a.RealDiscount is null ? "–" : a.RealDiscount.Value.ToString("P0"))</td>
-                        <td class="num">@a.Days</td>
-                        <td>@row.ObservedOn.ToString("MMM d")<div class="muted">@Source(row.Source)</div></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="cards" style="margin-top: 24px">
+        @foreach (var row in _rows.Where(r => r.Assessment.Verdict == _filter))
+        {
+            var advice = row.Brand is not null && _sizes.TryGetValue(row.Brand, out var a) ? a : null;
+            <DealCard Deal="row" Size="@advice?.Size" SizeReason="@advice?.Reason" />
+        }
     </div>
-
-    <p class="muted">
-        <strong>Buy now</strong>: never been cheaper, or a rare sale on an item that is usually full price.
-        <strong>Wait</strong>: below its usual price, but it has been cheaper, so that price is likely to come back.
-        <strong>Fake sale</strong>: the shop shows a crossed-out price, but this is about what it usually costs.
-        <strong>Still learning</strong>: fewer than @DealsReport.MinHistoryDays earlier days of prices, so only the shop's claim is shown.
-    </p>
 }
 
 @code {
-    private IReadOnlyList<DealRow>? _rows;
-    private DealVerdict? _filter;
-    private IReadOnlyDictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice> _sizes = new Dictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice>();
+    private static readonly DealVerdict[] Verdicts =
+        [DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.Unverified, DealVerdict.StillLearning, DealVerdict.FakeSale];
 
+    private IReadOnlyList<DealRow>? _rows;
+    private DealVerdict _filter = DealVerdict.BuyNow;
+    private IReadOnlyDictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice> _sizes = new Dictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice>();
     private Task<IReadOnlyList<DealRow>>? _loading;
 
-    protected override async Task OnInitializedAsync() => _rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
+    protected override async Task OnInitializedAsync()
+    {
+        _rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
+        // Open on the first verdict that has anything, Buy now when it does.
+        _filter = Verdicts.FirstOrDefault(v => _rows.Any(r => r.Assessment.Verdict == v), DealVerdict.BuyNow);
+    }
 
     /// <summary>Sizes are personal: shown for the person picked at the top.</summary>
     private async Task SizesForAsync(SmartStylist.Modules.Wardrobe.Domain.StyleProfile person)
@@ -99,28 +66,12 @@ else
         _sizes = await Advisor.SuggestForBrandsAsync(person.Id, rows.Select(r => r.Brand), CancellationToken.None);
     }
 
-    private void Toggle(DealVerdict verdict) => _filter = _filter == verdict ? null : verdict;
-
-    private static string Label(DealVerdict verdict) => verdict switch
+    private static string Explain(DealVerdict verdict) => verdict switch
     {
-        DealVerdict.BuyNow => "Buy now",
-        DealVerdict.Wait => "Wait",
-        DealVerdict.Unverified => "Seen once",
-        DealVerdict.StillLearning => "Still learning",
-        DealVerdict.FakeSale => "Fake sale",
-        _ => "Usual price",
+        DealVerdict.BuyNow => "Never been cheaper, or a rare sale on an item that is usually full price.",
+        DealVerdict.Wait => "Below the usual price, but it has been cheaper, so that price is likely to come back.",
+        DealVerdict.Unverified => "Would be Buy now, but the price was read only once. It counts after a second read.",
+        DealVerdict.StillLearning => $"Fewer than {DealsReport.MinHistoryDays} days of prices, so it's too early to say whether the sale is real.",
+        _ => "The shop shows a crossed-out price, but this is about what the item usually costs.",
     };
-
-    private static string Css(DealVerdict verdict) => verdict.ToString().ToLowerInvariant();
-
-    private static string Source(PriceSource source) => source switch
-    {
-        PriceSource.Newsletter => "sale email",
-        PriceSource.Extension => "saved in browser",
-        PriceSource.AffiliateFeed => "Awin feed",
-        PriceSource.Archive => "archived page",
-        PriceSource.ManualHistory => "your notes",
-        _ => "collector",
-    };
-
 }

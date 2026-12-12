@@ -80,8 +80,8 @@ picture: the tile shows the brand's initial on `--tile`.
 (right); a dark mark shows today's price. Under it: "low $X" and "usual $Y". Used on the item page and in the
 extension. Shown only once there are at least two days of prices.
 
-**Price chart** (from direction B). The daily lowest price as one dark line over the last 90 days, a dashed line at
-the usual price, and a dot on today. Dates at the ends only. Plain SVG drawn on the server, no chart library.
+**Price chart** (from direction B). The daily lowest price as one dark step line over the last 90 days and a green
+dot on today. Dates at the ends only; the usual price is on the price bar above it. Plain SVG drawn on the server, no chart library.
 
 **Verdict tag.** A rounded label: soft background, dark text of the same hue, one word or two.
 
@@ -104,7 +104,7 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
 ## Extension popup
 
 360 px wide. The verdict comes first: tag and headline ("Wait: it was $24.90 on Nov 20"), then the name and price,
-the price bar, the sizes with the person's size outlined, and "Open in Wearworth". Saving is automatic; the app key
+the price bar, the sizes (sold-out ones struck through), and "Open in Wearworth". Saving is automatic; the app key
 lives behind a "Settings" link, not in the popup. Same tokens and fonts as the site (system fallbacks if offline).
 
 ## Telegram pick

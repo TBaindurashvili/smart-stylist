@@ -75,7 +75,8 @@ public sealed class DailyPicksTests : IAsyncLifetime
         Assert.Equal(1, sent.Told);
         var message = _telegram.Sent.Last();
         Assert.Contains("Extra Fine Merino", message);
-        Assert.Contains("Size: M is their usual tops size", message);
+        Assert.Contains("Your size: M.", message);
+        Assert.Contains("Good morning Temo. 1 thing is worth buying today.", _telegram.Sent[^2]);
         Assert.DoesNotContain("Supima", message);
         Assert.DoesNotContain("Logo Hoodie", message);
 

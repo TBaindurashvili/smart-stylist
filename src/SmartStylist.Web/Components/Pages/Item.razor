@@ -1,0 +1,82 @@
+@page "/items/{Id:long}"
+@inject DealsReport Report
+@inject PriceHistoryService History
+@inject TimeProvider Time
+
+<PageTitle>@(_history?.Title ?? "Item") · Wearworth</PageTitle>
+
+<a class="back" href="deals">← Deals</a>
+
+@if (_history is null)
+{
+    <p class="muted">@(_missing ? "No such item." : "Loading…")</p>
+}
+else
+{
+    var currency = _history.Currency;
+    var price = _deal?.Price ?? _history.Current ?? 0m;
+    var usual = _deal?.Assessment.UsualPrice ?? _history.Median;
+    var low = _history.Daily.Count == 0 ? price : _history.Daily.Min(d => d.Price);
+    <div class="item">
+        <ProductTile Title="@_history.Title" Brand="@_history.Brand" ImageUrl="@_history.ImageUrl" />
+        <div>
+            <span class="brand">@(_history.Brand ?? _history.ShopName)</span>
+            <h1>@_history.Title</h1>
+            <div class="price-row">
+                <span class="price">@MoneyText.Short(price, currency)</span>
+                @if (_deal?.ListPrice is { } was && was > price)
+                {
+                    <s class="was">@MoneyText.Short(was, currency)</s>
+                }
+            </div>
+            <p class="muted">At @_history.ShopName@(_deal?.SizeLabel is { } size ? $", size {size}" : ""). Price before delivery and import fees.</p>
+
+            @if (_deal is not null)
+            {
+                <div class="verdict">
+                    <VerdictTag Verdict="_deal.Assessment.Verdict" />
+                    <p><strong class="say-@_deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(_deal.Assessment, price, currency).</strong></p>
+                    @if (_deal.Assessment.LowConfidence)
+                    {
+                        <p class="muted">Less certain: part of this history comes from archived pages or written-down prices.</p>
+                    }
+                </div>
+            }
+
+            @if (usual is { } u)
+            {
+                <PriceBar Price="price" Low="low" Usual="u" Currency="@currency" />
+            }
+            <PriceChart Points="Recent" Currency="@currency" />
+
+            <dl class="facts">
+                <div><dt>Lowest</dt><dd>@MoneyText.Short(low, currency)</dd></div>
+                <div><dt>Usual</dt><dd>@(usual is { } us ? MoneyText.Short(us, currency) : "–")</dd></div>
+                <div><dt>Watched</dt><dd>@_history.Days days</dd></div>
+            </dl>
+
+            <a class="button" href="@_history.Url" target="_blank" rel="noopener">View at shop</a>
+        </div>
+    </div>
+}
+
+@code {
+    private const int ChartDays = 90;
+
+    [Parameter] public long Id { get; set; }
+
+    private DealRow? _deal;
+    private PriceHistory? _history;
+    private bool _missing;
+
+    private IReadOnlyList<PricePoint> Recent =>
+        _history!.Daily.Where(d => d.Day >= _history.Daily[^1].Day.AddDays(-ChartDays)).ToList();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The same verdict as on the Deals page: the product's best variant, judged on its own history.
+        _deal = (await Report.BuildAsync(CancellationToken.None)).FirstOrDefault(r => r.ProductId == Id);
+        _history = await History.GetHistoryAsync(Id, _deal?.Colour, _deal?.SizeLabel, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime), CancellationToken.None);
+        _missing = _history is null;
+    }
+}

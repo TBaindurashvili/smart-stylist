@@ -6,18 +6,19 @@
 @inject FitLedger Ledger
 @inject FitAdvisor Advisor
 
-<PageTitle>Fit ledger · Smart Stylist</PageTitle>
+<PageTitle>My sizes · Wearworth</PageTitle>
 
-<h1>What size fits you?</h1>
-<PersonPicker OnPicked="LoadAsync" />
-<p class="lead">
-    Record how each item fitted after delivery. Size advice comes from these records first: the same model,
-    then the same kind of item, then the brand. Your fit beats any size chart.
-</p>
+<div class="page-head">
+    <div>
+        <h1>My sizes</h1>
+        <p class="lead">How each item fitted after delivery. Size advice reads these first: the same model, then the same kind of item, then the brand. Your fit beats any size chart.</p>
+    </div>
+    <PersonPicker OnPicked="LoadAsync" />
+</div>
 
 @if (_person is not null)
 {
-<section class="card">
+<section class="panel">
     <h2>Which size should I buy?</h2>
     <div class="form-row">
         <input placeholder="Brand, e.g. Uniqlo" @bind="_askBrand" @bind:event="oninput" />
@@ -28,13 +29,13 @@
     @if (_advice is not null)
     {
         <p class="advice">
-            @if (_advice.Size is not null) { <strong>@_advice.Size</strong> <span class="pill confidence-@_advice.Confidence.ToString().ToLowerInvariant()">@_advice.Confidence confidence</span> }
+            @if (_advice.Size is not null) { <strong>@_advice.Size</strong> <span class="tag confidence-@_advice.Confidence.ToString().ToLowerInvariant()">@_advice.Confidence confidence</span> }
             <span>@_advice.Reason</span>
         </p>
     }
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>Add a fit</h2>
     <div class="form-row">
         <input placeholder="Brand *" @bind="_brand" @bind:event="oninput" />
@@ -65,7 +66,7 @@ else if (_entries is null)
 }
 else if (_entries.Count == 0)
 {
-    <p class="muted">No fits recorded yet.</p>
+    <div class="empty"><h2>No fits yet</h2><p>Add how something fitted, and size advice gets better with every item.</p></div>
 }
 else
 {
@@ -82,7 +83,7 @@ else
                         <td>@e.Model</td>
                         <td>@e.Category</td>
                         <td><strong>@e.Size</strong></td>
-                        <td><span class="pill fit-@e.Verdict.ToString().ToLowerInvariant()">@Label(e.Verdict)</span>@if (!e.Kept) { <div class="muted">returned</div> }</td>
+                        <td><span class="tag fit-@e.Verdict.ToString().ToLowerInvariant()">@Label(e.Verdict)</span>@if (!e.Kept) { <div class="muted">returned</div> }</td>
                         <td>@e.Note</td>
                         <td>@e.RecordedOn.ToString("MMM d, yyyy")</td>
                         <td><button class="link" @onclick="() => RemoveAsync(e.Id)">Remove</button></td>

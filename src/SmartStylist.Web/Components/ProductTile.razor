@@ -1,0 +1,22 @@
+@* The product picture on a quiet ground; the brand's initial when there is no picture. *@
+<div class="tile">
+    @if (string.IsNullOrWhiteSpace(ImageUrl))
+    {
+        <span class="initial" aria-hidden="true">@((Brand ?? Title).Trim().FirstOrDefault())</span>
+    }
+    else
+    {
+        <img src="@ImageUrl" alt="@Title" loading="lazy" />
+    }
+    @if (Verdict is { } verdict)
+    {
+        <VerdictTag Verdict="verdict" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string Title { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? ImageUrl { get; set; }
+    [Parameter] public DealVerdict? Verdict { get; set; }
+}

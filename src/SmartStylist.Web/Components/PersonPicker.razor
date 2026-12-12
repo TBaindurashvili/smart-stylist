@@ -6,11 +6,11 @@
 @* Whose page this is. No sign-in yet, so the person is chosen here and kept in the address (?person=ID). *@
 @if (_people is { Count: 0 })
 {
-    <p class="card">Nobody has a style profile yet. <a href="style/new">Take the style quiz</a> first.</p>
+    <div class="empty"><h2>Who are we dressing?</h2><p>Nobody has a style profile yet. <a href="style/new">Take the style quiz</a> first.</p></div>
 }
-else if (_people is not null)
+else if (_people is { Count: > 1 })
 {
-    <div class="form-row person-picker">
+    <div class="person-picker">
         <label class="muted" for="person">For</label>
         <select id="person" value="@Selected?.Id" @onchange="Pick">
             @foreach (var p in _people)

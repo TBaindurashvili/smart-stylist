@@ -118,6 +118,14 @@ phone app, Armenia.
 
 ## Done
 
+- **Redesign** (2026-12-12). [UX-REVIEW.md](UX-REVIEW.md) listed what was confusing, ugly or slow; Temo picked the calm
+  stylist look with a price bar and chart, written down in [DESIGN.md](DESIGN.md). Built: a Today home (`/`) with the day's
+  picks as picture cards, Deals as cards with verdict tabs, an item page with the price bar and a 90-day chart, admin
+  pages moved under `/admin`, Telegram as a greeting plus one photo per pick with a "View at shop" button, and an
+  extension popup that leads with the verdict. Learned: a deal's price is the cheapest size of the day, so the pick now
+  says when that is not the person's size; most quiz and form pages only got the new look, not a rethink. Temo may
+  still rebase the look on a ready-made template.
+
 - **Store reader** (2026-12-11). `Collection/StoreReader` + the `read` CLI (replaces `detect` and `probe`): for each
   store it tries Shopify `products.json`, then the Product data on a product page (plain HTTP, or Chrome with
   `--browser`), and counts what its sale emails gave; it names a bot wall when it meets one. Results per store in
