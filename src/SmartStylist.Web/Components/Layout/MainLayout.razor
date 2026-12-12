@@ -1,22 +1,53 @@
 @inherits LayoutComponentBase
+@* Header, phone menu and footer ported from the Atelier Kō template (MIT, see THIRD-PARTY-NOTICES.md). *@
 
-<header class="topbar">
-    <a href="" class="logo">Wearworth</a>
-    <nav class="nav" aria-label="Main">
-        <NavLink href="" Match="NavLinkMatch.All">Today</NavLink>
-        <NavLink href="deals">Deals</NavLink>
-        <NavLink href="style">My style</NavLink>
-        <NavLink href="fit">My sizes</NavLink>
+<header class="site-header">
+    <nav class="shell site-nav" aria-label="Main">
+        <a href="" class="logo" aria-label="Wearworth, today">Wearworth</a>
+
+        <ul class="nav">
+            @foreach (var (href, label, _) in Links)
+            {
+                <li><NavLink class="nav-link" href="@href" Match="@(href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@label</NavLink></li>
+            }
+        </ul>
+
+        @* A plain <details>: opens without JavaScript, and closes on navigation because the server markup has no "open". *@
+        <details class="menu">
+            <summary aria-label="Menu"><span class="bars" aria-hidden="true"><span></span><span></span></span></summary>
+            <div class="menu-panel" role="dialog" aria-label="Site menu">
+                <ul>
+                    @foreach (var (href, label, number) in Links)
+                    {
+                        <li><NavLink href="@href" Match="@(href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)"><span class="num">@number</span><span>@label</span></NavLink></li>
+                    }
+                </ul>
+            </div>
+        </details>
     </nav>
 </header>
 
-<main class="page">
+<main class="shell page">
     @Body
 </main>
 
-<footer class="footer">
-    <span>Prices are checked twice and judged against each item's own history.</span>
-    <a href="admin">Admin</a>
+<footer class="site-footer">
+    <div class="shell footer-grid">
+        <div>
+            <p class="logo">Wearworth</p>
+            <p class="footer-blurb">Prices are checked twice and judged against each item's own history, never the shop's percentage.</p>
+        </div>
+        <nav aria-label="More">
+            <p class="label">More</p>
+            <ul>
+                <li><a class="link" href="admin">Admin</a></li>
+                <li><a class="link" href="fit">My sizes</a></li>
+            </ul>
+        </nav>
+    </div>
+    <div class="shell footer-base">
+        <p class="label">Prices before delivery and import fees</p>
+    </div>
 </footer>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -24,3 +55,13 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss" aria-label="Dismiss">✕</span>
 </div>
+
+@code {
+    private static readonly (string Href, string Label, string Number)[] Links =
+    [
+        ("", "Today", "01"),
+        ("deals", "Deals", "02"),
+        ("style", "My style", "03"),
+        ("fit", "My sizes", "04"),
+    ];
+}

@@ -5,7 +5,9 @@
 
 <PageTitle>@(_history?.Title ?? "Item") · Wearworth</PageTitle>
 
-<a class="back" href="deals">← Deals</a>
+<nav class="crumbs" aria-label="Breadcrumb">
+    <a class="link" href="deals">Deals</a><span aria-hidden="true">/</span><span aria-current="page">@(_history?.Title ?? "Item")</span>
+</nav>
 
 @if (_history is null)
 {
@@ -17,11 +19,14 @@ else
     var price = _deal?.Price ?? _history.Current ?? 0m;
     var usual = _deal?.Assessment.UsualPrice ?? _history.Median;
     var low = _history.Daily.Count == 0 ? price : _history.Daily.Min(d => d.Price);
+    @* Layout from the Atelier Kō product page (MIT): picture on the left, a sticky column on the right. *@
     <div class="item">
-        <ProductTile Title="@_history.Title" Brand="@_history.Brand" ImageUrl="@_history.ImageUrl" />
-        <div>
-            <span class="brand">@(_history.Brand ?? _history.ShopName)</span>
-            <h1>@_history.Title</h1>
+        <div class="item-picture">
+            <ProductTile Title="@_history.Title" Brand="@_history.Brand" ImageUrl="@_history.ImageUrl" />
+        </div>
+        <div class="item-buy">
+            <p class="label">@(_history.Brand ?? _history.ShopName)</p>
+            <h1 class="type-h2">@_history.Title</h1>
             <div class="price-row">
                 <span class="price">@MoneyText.Short(price, currency)</span>
                 @if (_deal?.ListPrice is { } was && was > price)
@@ -29,13 +34,12 @@ else
                     <s class="was">@MoneyText.Short(was, currency)</s>
                 }
             </div>
-            <p class="muted">At @_history.ShopName@(_deal?.SizeLabel is { } size ? $", size {size}" : ""). Price before delivery and import fees.</p>
 
             @if (_deal is not null)
             {
                 <div class="verdict">
                     <VerdictTag Verdict="_deal.Assessment.Verdict" />
-                    <p><strong class="say-@_deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(_deal.Assessment, price, currency).</strong></p>
+                    <p class="say say-@_deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(_deal.Assessment, price, currency).</p>
                     @if (_deal.Assessment.LowConfidence)
                     {
                         <p class="muted">Less certain: part of this history comes from archived pages or written-down prices.</p>
@@ -49,13 +53,19 @@ else
             }
             <PriceChart Points="Recent" Currency="@currency" />
 
-            <dl class="facts">
-                <div><dt>Lowest</dt><dd>@MoneyText.Short(low, currency)</dd></div>
+            <dl class="specs">
+                <div><dt>Shop</dt><dd>@_history.ShopName</dd></div>
+                @if (_deal?.SizeLabel is { } size)
+                {
+                    <div><dt>Size at this price</dt><dd>@size</dd></div>
+                }
+                <div><dt>Lowest seen</dt><dd>@MoneyText.Short(low, currency)</dd></div>
                 <div><dt>Usual</dt><dd>@(usual is { } us ? MoneyText.Short(us, currency) : "–")</dd></div>
                 <div><dt>Watched</dt><dd>@_history.Days days</dd></div>
             </dl>
 
-            <a class="button" href="@_history.Url" target="_blank" rel="noopener">View at shop</a>
+            <a class="button wide" href="@_history.Url" target="_blank" rel="noopener">View at shop</a>
+            <p class="label note">Price before delivery and import fees</p>
         </div>
     </div>
 }

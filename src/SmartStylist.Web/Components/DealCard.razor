@@ -1,15 +1,20 @@
-@* One deal: picture, brand, name, price, one reason and the person's size (docs/DESIGN.md, Deal card). *@
+@* One deal: picture, brand, name, price, one reason and the person's size (docs/DESIGN.md, Deal card).
+   Shape from the Atelier Kō product card (MIT): 4:5 picture, a hairline that turns green on hover, price on the right. *@
 <article class="deal">
     <a class="deal-link" href="@ItemLink(Deal)">
         <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="Deal.Assessment.Verdict" />
-        <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
-        <span class="name">@Deal.Title</span>
-        <span class="price-row">
-            <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
-            @if (Usual is { } usual && usual > Deal.Price)
-            {
-                <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
-            }
+        <span class="deal-meta">
+            <span class="deal-what">
+                <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
+                <span class="name">@Deal.Title</span>
+            </span>
+            <span class="deal-price">
+                <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
+                @if (Usual is { } usual && usual > Deal.Price)
+                {
+                    <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
+                }
+            </span>
         </span>
     </a>
     <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency)</span>
@@ -17,7 +22,7 @@
     {
         <span class="size" title="@SizeReason">Your size: <strong>@Size</strong></span>
     }
-    <span class="actions"><a class="button quiet" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a></span>
+    <a class="link link-small actions" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a>
 </article>
 
 @code {

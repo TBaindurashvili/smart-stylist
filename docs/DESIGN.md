@@ -4,6 +4,12 @@ How Wearworth looks and reads, on the website, in the browser extension and in T
 file. Chosen by Temo on 2026-12-12 from the [UX review](UX-REVIEW.md): the calm stylist look (direction A) with the
 price bar and price chart from direction B.
 
+**Base template.** The web app is built on [Atelier Kō](https://github.com/xocothemes/atelier-ko) (MIT, notice in
+`THIRD-PARTY-NOTICES.md`): its shell, sticky header with a numbered phone menu, small-capital labels, ink buttons
+with a green wipe, square chips, 4:5 product cards with a hairline that turns green, hairline spec rows and the
+picture-left, sticky-column product page. Its Tailwind classes were translated by hand into `app.css` (no Node
+build), and its fonts and colours replaced by the ones below.
+
 ## The idea
 
 A stylist, not a spreadsheet. Each screen answers one question, in this order: **what is it, should I buy it, and
@@ -54,8 +60,8 @@ Prices use tabular figures.
 **Spacing.** An 8 px grid: every margin, padding and gap is 4, 8, 16, 24, 32, 48 or 64 px. Page side padding is
 24 px on phones and 40 px from 768 px up; content is at most 1200 px wide. Cards in a grid are 24 px apart.
 
-**Shape.** Radius 12 px on panels and pictures, 8 px on buttons and inputs, full round on tags. No shadows, no
-gradients, no coloured left borders.
+**Shape.** Square corners everywhere (`--radius: 0`, from the template); sections are separated by 1 px hairlines,
+not boxes. No shadows, no coloured left borders. Content is up to 1280 px wide with a 24/40 px gutter.
 
 **Touch.** Every button and link that acts is at least 44 px tall.
 
