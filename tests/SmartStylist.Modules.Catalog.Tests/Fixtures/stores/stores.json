@@ -42,17 +42,10 @@
     "PageCurrency": "GBP"
   },
   {
-    "Shop": "quince",
-    "Currency": "USD",
-    "PageUrl": "https://www.quince.com/women/extended-sizes-100-european-linen-long-sleeve-shirt",
-    "PageTitle": "Extended Sizes 100% European Linen Long Sleeve Shirt - Plus Size",
-    "PageCurrency": "USD"
-  },
-  {
     "Shop": "redwing",
     "Currency": "USD",
-    "PageUrl": "https://www.redwingshoes.com/mens/waterproof-hunting-boots/",
-    "PageTitle": "Wingshooter",
+    "PageUrl": "https://www.redwingshoes.com/mens/heritage/postman-chukka-09196.html",
+    "PageTitle": "Postman\u00AE Chukka",
     "PageCurrency": "USD"
   },
   {
