@@ -26,4 +26,9 @@ that combines it with what was checked elsewhere.
   Uniqlo pages, & Other Stories, The North Face), Cloudflare (Aritzia, Clarks, Huckberry, Todd Snyder), DataDome
   (Sezane), PerimeterX (Salomon), others 403/429 (ECCO, Lacoste, Massimo Dutti, Mr Porter, Steep & Cheap).
 - **Load but no product data:** Charles Tyrwhitt, Spier & Mackay, Patagonia, Dressup.ge, Veja (no sitemap).
+- **Currency from Georgia (2026-12-12):** Shopify Markets prices by the visitor's country, so from Georgia Everlane,
+  Thursday Boots and Vince showed lari. Shopify reads now ask for the country of the store's currency
+  (`?country=US`, `GB` for Hilditch & Key, now read in its own GBP, `AU` for GANT). A page in another currency is still
+  refused. Quince, Red Wing and Vince are not Shopify, so they are set to page JSON-LD only; their pages can't be asked
+  for a country, so from Georgia they may still be refused (Quince showed CAD, Vince GEL). The daily runs are in the US.
 - Everything not read here relies on **sale emails** (27 stores send them to Temo's Gmail).

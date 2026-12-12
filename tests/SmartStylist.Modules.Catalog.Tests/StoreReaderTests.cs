@@ -27,9 +27,10 @@ public class StoreReaderTests
         var host = new TestHost(Shop(currency: currency));
         await host.InitializeAsync();
         host.Web.Serve($"{Root}/", "<html><script src=\"https://cdn.shopify.com/s/theme.js\"></script></html>");
-        host.Web.Serve($"{Root}/products.json?limit=5", FixtureFile.Read("shopify-products.json"), "application/json");
+        // Both requests ask for the currency's country (country=US for USD; none for GEL).
+        host.Web.Serve(ShopifyMarket.Localized(new Uri($"{Root}/products.json?limit=5"), currency).ToString(), FixtureFile.Read("shopify-products.json"), "application/json");
         var page = ShopifyFeedParser.Parse(FixtureFile.Read("shopify-products.json"), new Uri(Root), currency)[0].Url;
-        host.Web.Serve(page, FixtureFile.Read("jsonld-product.html"));
+        host.Web.Serve(ShopifyMarket.Localized(new Uri(page), currency).ToString(), FixtureFile.Read("jsonld-product.html"));
         return host;
     }
 
@@ -65,7 +66,7 @@ public class StoreReaderTests
         await host.InitializeAsync();
         const string denied = "<H1>Access Denied</H1> Reference #18.1";
         host.Web.Serve($"{Root}/", HttpStatusCode.Forbidden, denied, ("Server", "AkamaiGHost"));
-        host.Web.Serve($"{Root}/products.json?limit=5", HttpStatusCode.Forbidden, denied, ("Server", "AkamaiGHost"));
+        host.Web.Serve($"{Root}/products.json?limit=5&country=US", HttpStatusCode.Forbidden, denied, ("Server", "AkamaiGHost"));
         host.Web.Serve($"{Root}/robots.txt", HttpStatusCode.Forbidden, denied, ("Server", "AkamaiGHost"));
         await host.InScopeAsync(async sp =>
         {
@@ -108,7 +109,7 @@ public class StoreReaderTests
         var reading = await ReadAsync(host);
 
         Assert.Equal(MethodResult.None, reading.Check(ReadMethod.ShopifyJson).Result);
-        Assert.DoesNotContain($"{Root}/products.json?limit=5", host.Web.Requested);
+        Assert.DoesNotContain($"{Root}/products.json?limit=5&country=US", host.Web.Requested);
         Assert.Equal(MethodResult.Works, reading.Check(ReadMethod.JsonLd).Result);
         Assert.Equal(ReadMethod.JsonLd, reading.Best?.Method);
         Assert.Equal(ShopPlatform.Nuxt, await host.InScopeAsync(async sp => (await sp.GetRequiredService<CatalogDbContext>().Shops.SingleAsync()).Platform));

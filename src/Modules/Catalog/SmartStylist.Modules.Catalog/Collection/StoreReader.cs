@@ -98,7 +98,7 @@ public sealed class StoreReader
         var root = new Uri(new Uri(shop.BaseUrl).GetLeftPart(UriPartial.Authority));
         var platform = await DetectPlatformAsync(shop, root, cancellationToken);
         var (shopifyCheck, sampleUrl, feedJson) = await TryShopifyAsync(shop, root, platform.Platform, cancellationToken);
-        var (pageCheck, pageProduct, pageHtml) = await TryProductPageAsync(shop, root, sampleUrl, useBrowser, cancellationToken);
+        var (pageCheck, pageProduct, pageHtml) = await TryProductPageAsync(shop, root, sampleUrl, platform.Platform == ShopPlatform.Shopify, useBrowser, cancellationToken);
         if (shopifyCheck.Result == MethodResult.Works && ShopifyCollector.CurrencyMismatch(pageProduct, shop.Currency) is { } mismatch)
         {
             shopifyCheck = shopifyCheck with { Result = MethodResult.None, Detail = mismatch };
@@ -121,12 +121,12 @@ public sealed class StoreReader
     }
 
     /// <summary>Reads one product page and shows what the parser finds: for tuning a new or failing store.</summary>
-    public async Task<PageReading> ReadPageAsync(Uri url, bool useBrowser, string currency, CancellationToken cancellationToken)
+    public async Task<PageReading> ReadPageAsync(Uri url, bool useBrowser, string currency, CancellationToken cancellationToken, bool shopify = false)
     {
         string html;
         try
         {
-            html = await Fetcher(useBrowser).GetPageAsync(url, cancellationToken);
+            html = await Fetcher(useBrowser).GetPageAsync(shopify ? ShopifyMarket.Localized(url, currency) : url, cancellationToken);
         }
         catch (Exception ex) when (IsFetchFailure(ex) && !cancellationToken.IsCancellationRequested)
         {
@@ -163,7 +163,7 @@ public sealed class StoreReader
             return (new MethodCheck(ReadMethod.ShopifyJson, MethodResult.None, $"not a Shopify store ({platform})"), null, null);
         }
 
-        var feed = new Uri(root, "/products.json?limit=5");
+        var feed = ShopifyMarket.Localized(new Uri(root, "/products.json?limit=5"), shop.Currency);
         try
         {
             var json = await _http.GetPageAsync(feed, cancellationToken);
@@ -182,7 +182,7 @@ public sealed class StoreReader
         }
     }
 
-    private async Task<(MethodCheck Check, ScrapedProduct? Product, string? Html)> TryProductPageAsync(Shop shop, Uri root, string? sampleUrl, bool useBrowser, CancellationToken cancellationToken)
+    private async Task<(MethodCheck Check, ScrapedProduct? Product, string? Html)> TryProductPageAsync(Shop shop, Uri root, string? sampleUrl, bool shopify, bool useBrowser, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> urls;
         try
@@ -203,7 +203,8 @@ public sealed class StoreReader
         var last = new MethodCheck(ReadMethod.JsonLd, MethodResult.None, "no product data on the page");
         foreach (var url in urls)
         {
-            var page = await ReadPageAsync(new Uri(url), useBrowser, shop.Currency, cancellationToken);
+            // A Shopify page asks for the store currency's country, as the feed does.
+            var page = await ReadPageAsync(new Uri(url), useBrowser, shop.Currency, cancellationToken, shopify);
             if (page.Product is { Offers.Count: > 0 } priced && JsonLdCollector.OtherCurrency(priced, shop.Currency) is { } other)
             {
                 // Kept as the product so a Shopify feed read in the store's currency is refused too.

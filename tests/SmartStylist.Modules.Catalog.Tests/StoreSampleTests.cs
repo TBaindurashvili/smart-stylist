@@ -67,7 +67,7 @@ public class StoreSampleTests
         var crawled = catalogue.RootElement.GetProperty("Catalog").GetProperty("Shops").EnumerateArray()
             .Where(s => !(s.TryGetProperty("Enabled", out var enabled) && !enabled.GetBoolean()))
             .Where(s => !(s.TryGetProperty("Dropped", out var dropped) && dropped.GetBoolean()))
-            .Where(s => !s.TryGetProperty("Strategy", out _)) // own API collectors (Uniqlo) have their own tests
+            .Where(s => !(s.TryGetProperty("Strategy", out var strategy) && strategy.GetString() == "UniqloApi")) // own tests
             .Where(s => !s.TryGetProperty("Egress", out _))   // geo shops: blocked from the runner, prices from emails
             .Select(s => s.GetProperty("Key").GetString()!)
             .ToList();

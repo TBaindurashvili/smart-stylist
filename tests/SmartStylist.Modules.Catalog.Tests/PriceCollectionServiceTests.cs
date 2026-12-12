@@ -11,12 +11,12 @@ public class PriceCollectionServiceTests
 {
     private const string Root = "https://shop.example.com";
 
-    private static ShopOptions Shop(string? pattern = null) => new()
+    private static ShopOptions Shop(string? pattern = null, string currency = "USD") => new()
     {
         Key = "example",
         Name = "Example",
         BaseUrl = Root + "/en",
-        Currency = "USD",
+        Currency = currency,
         ProductUrlPattern = pattern,
     };
 
@@ -65,7 +65,7 @@ public class PriceCollectionServiceTests
         Assert.Equal(CollectorStrategy.SitemapJsonLd, run.Strategy);
         Assert.Equal(3, run.ProductsSeen);
         Assert.Equal(3, run.SnapshotsWritten);
-        Assert.Contains($"{Root}/products.json?limit=250&page=1", host.Web.Requested);
+        Assert.Contains($"{Root}/products.json?limit=250&page=1&country=US", host.Web.Requested);
         Assert.DoesNotContain($"{Root}/sitemap-pages.xml", host.Web.Requested);
         Assert.DoesNotContain($"{Root}/about", host.Web.Requested);
 
@@ -98,7 +98,7 @@ public class PriceCollectionServiceTests
 
         Assert.Equal(CollectorStrategy.SitemapJsonLd, secondDay.Strategy);
         // Day two tries the remembered strategy first, so no Shopify probe.
-        Assert.Single(host.Web.Requested, $"{Root}/products.json?limit=250&page=1".Equals);
+        Assert.Single(host.Web.Requested, $"{Root}/products.json?limit=250&page=1&country=US".Equals);
 
         var (snapshots, report) = await host.InScopeAsync(async sp =>
             (await sp.GetRequiredService<CatalogDbContext>().PriceSnapshots.CountAsync(),
@@ -120,8 +120,8 @@ public class PriceCollectionServiceTests
     {
         await using var host = new TestHost(Shop());
         await host.InitializeAsync();
-        host.Web.Serve($"{Root}/products.json?limit=250&page=1", FixtureFile.Read("shopify-products.json"), "application/json");
-        host.Web.Serve($"{Root}/products.json?limit=250&page=2", """{"products":[]}""", "application/json");
+        host.Web.Serve($"{Root}/products.json?limit=250&page=1&country=US", FixtureFile.Read("shopify-products.json"), "application/json");
+        host.Web.Serve($"{Root}/products.json?limit=250&page=2&country=US", """{"products":[]}""", "application/json");
 
         var run = await CollectAsync(host);
 
@@ -129,6 +129,50 @@ public class PriceCollectionServiceTests
         Assert.Equal(2, run.ProductsSeen);
         Assert.Equal(3, run.SnapshotsWritten);
     }
+
+    [Fact]
+    public async Task A_shopify_markets_store_is_asked_for_its_own_currencys_country()
+    {
+        // From Georgia a Shopify Markets store prices in GEL unless asked for a country: here only the
+        // country=GB answers give GBP, as Hilditch & Key's do.
+        await using var host = new TestHost(Shop(currency: "GBP"));
+        await host.InitializeAsync();
+        host.Web.Serve($"{Root}/products.json?limit=250&page=1&country=GB", FixtureFile.Read("shopify-products.json"), "application/json");
+        host.Web.Serve($"{Root}/products.json?limit=250&page=2&country=GB", """{"products":[]}""", "application/json");
+        host.Web.Serve($"{Root}/products/slim-chino", Page("SKU1", 99m).Replace("USD", "GEL"));
+        host.Web.Serve($"{Root}/products/slim-chino?country=GB", Page("SKU1", 49m).Replace("USD", "GBP"));
+
+        var run = await CollectAsync(host);
+
+        Assert.Equal(RunStatus.Succeeded, run.Status);
+        Assert.Equal(CollectorStrategy.Shopify, run.Strategy);
+        Assert.DoesNotContain($"{Root}/products/slim-chino", host.Web.Requested);
+        var currencies = await host.InScopeAsync(sp => sp.GetRequiredService<CatalogDbContext>().PriceSnapshots.Select(p => p.Currency).Distinct().ToListAsync());
+        Assert.Equal(["GBP"], currencies);
+    }
+
+    [Fact]
+    public async Task A_shopify_feed_is_refused_when_the_store_ignores_the_country_and_shows_lari()
+    {
+        await using var host = new TestHost(Shop());
+        await host.InitializeAsync();
+        host.Web.Serve($"{Root}/products.json?limit=250&page=1&country=US", FixtureFile.Read("shopify-products.json"), "application/json");
+        host.Web.Serve($"{Root}/products/slim-chino?country=US", Page("SKU1", 99m).Replace("USD", "GEL"));
+
+        var run = await CollectAsync(host);
+
+        Assert.Equal(RunStatus.Failed, run.Status);
+        Assert.Contains("currency mismatch", run.Error);
+        Assert.Equal(0, await host.InScopeAsync(sp => sp.GetRequiredService<CatalogDbContext>().PriceSnapshots.CountAsync()));
+    }
+
+    [Theory]
+    [InlineData("https://shop.example.com/products.json?limit=5", "USD", "https://shop.example.com/products.json?limit=5&country=US")]
+    [InlineData("https://shop.example.com/products/cap", "GBP", "https://shop.example.com/products/cap?country=GB")]
+    [InlineData("https://shop.example.com/products/cap", "AUD", "https://shop.example.com/products/cap?country=AU")]
+    [InlineData("https://shop.example.com/products/cap", "EUR", "https://shop.example.com/products/cap")]
+    public void Asks_shopify_for_the_country_of_the_store_currency(string url, string currency, string expected) =>
+        Assert.Equal(expected, ShopifyMarket.Localized(new Uri(url), currency).ToString());
 
     [Fact]
     public async Task Gives_up_early_when_pages_have_no_price_and_reports_failure()

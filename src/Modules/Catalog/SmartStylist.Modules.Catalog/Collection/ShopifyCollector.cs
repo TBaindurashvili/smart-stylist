@@ -9,6 +9,7 @@ namespace SmartStylist.Modules.Catalog.Collection;
 /// Reads Shopify's public /products.json feed: every product and size with price and "compare at" price. The feed
 /// states no currency, so the first product's own page is read once per run: when its Product data names another
 /// currency than the shop's (Shopify Markets prices by visitor country), the feed is refused rather than mislabelled.
+/// Both requests ask for the store currency's country (<see cref="ShopifyMarket"/>), so a run from Georgia reads USD too.
 /// </summary>
 internal sealed class ShopifyCollector(HttpPageFetcher fetcher, IOptions<CatalogOptions> options, ILogger<ShopifyCollector> logger) : IShopCollector
 {
@@ -21,7 +22,7 @@ internal sealed class ShopifyCollector(HttpPageFetcher fetcher, IOptions<Catalog
         var products = new List<ScrapedProduct>();
         for (var page = 1; products.Count < request.MaxProducts; page++)
         {
-            var url = new Uri(request.ShopRoot, $"/products.json?limit={PageSize}&page={page}");
+            var url = ShopifyMarket.Localized(new Uri(request.ShopRoot, $"/products.json?limit={PageSize}&page={page}"), request.Currency);
             IReadOnlyList<ScrapedProduct> batch;
             try
             {
@@ -62,7 +63,8 @@ internal sealed class ShopifyCollector(HttpPageFetcher fetcher, IOptions<Catalog
     {
         try
         {
-            var page = JsonLdProductParser.Parse(await fetcher.GetPageAsync(new Uri(productUrl), cancellationToken), new Uri(productUrl), currency);
+            var url = new Uri(productUrl);
+            var page = JsonLdProductParser.Parse(await fetcher.GetPageAsync(ShopifyMarket.Localized(url, currency), cancellationToken), url, currency);
             return CurrencyMismatch(page, currency);
         }
         catch (HttpRequestException ex)
