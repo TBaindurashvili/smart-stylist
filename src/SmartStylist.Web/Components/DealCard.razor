@@ -1,0 +1,36 @@
+@* One deal: picture, brand, name, price, one reason and the person's size (docs/DESIGN.md, Deal card). *@
+<article class="deal">
+    <a class="deal-link" href="@ItemLink(Deal)">
+        <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="Deal.Assessment.Verdict" />
+        <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
+        <span class="name">@Deal.Title</span>
+        <span class="price-row">
+            <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
+            @if (Usual is { } usual && usual > Deal.Price)
+            {
+                <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
+            }
+        </span>
+    </a>
+    <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency)</span>
+    @if (Size is not null)
+    {
+        <span class="size" title="@SizeReason">Your size: <strong>@Size</strong></span>
+    }
+    <span class="actions"><a class="button quiet" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a></span>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required DealRow Deal { get; set; }
+
+    /// <summary>The catalogue's brand name, when the deal's own brand field is missing or spelled differently.</summary>
+    [Parameter] public string? Brand { get; set; }
+
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? SizeReason { get; set; }
+
+    /// <summary>The usual price from the history, else the shop's crossed-out price.</summary>
+    private decimal? Usual => Deal.Assessment.UsualPrice ?? Deal.ListPrice;
+
+    public static string ItemLink(DealRow deal) => $"items/{deal.ProductId}";
+}

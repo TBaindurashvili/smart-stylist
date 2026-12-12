@@ -27,7 +27,8 @@ public sealed record PriceHistory(
     decimal? Median,
     int Days,
     IReadOnlyList<PriceLevel> Levels,
-    IReadOnlyList<PricePoint> Daily);
+    IReadOnlyList<PricePoint> Daily,
+    string? ImageUrl = null);
 
 public enum DropKind
 {
@@ -51,7 +52,7 @@ public sealed class PriceHistoryService(CatalogDbContext db)
     {
         var product = await db.Products.AsNoTracking()
             .Where(p => p.Id == productId)
-            .Select(p => new { p.Id, p.Title, p.Brand, ShopName = p.Shop.Name, p.Url })
+            .Select(p => new { p.Id, p.Title, p.Brand, ShopName = p.Shop.Name, p.Url, p.ImageUrl })
             .SingleOrDefaultAsync(cancellationToken);
         if (product is null)
         {
@@ -75,7 +76,7 @@ public sealed class PriceHistoryService(CatalogDbContext db)
         if (snapshots.Count == 0)
         {
             return new PriceHistory(product.Id, product.Title, product.Brand, product.ShopName, product.Url, colour, size, "", null, null, null,
-                null, null, null, null, null, 0, [], []);
+                null, null, null, null, null, 0, [], [], product.ImageUrl);
         }
 
         var lastDay = snapshots.Max(s => s.ObservedOn);
@@ -95,7 +96,8 @@ public sealed class PriceHistoryService(CatalogDbContext db)
             recent.Count == 0 ? null : recent.Min(d => d.Price),
             daily.Select(d => d.Price).Median(), daily.Count,
             daily.GroupBy(d => d.Price).Select(g => new PriceLevel(g.Key, g.Count())).OrderBy(l => l.Price).ToList(),
-            daily);
+            daily,
+            product.ImageUrl);
     }
 
     /// <summary>Every price of these products from <paramref name="from"/> on, e.g. to see whether a pick got cheaper later.</summary>

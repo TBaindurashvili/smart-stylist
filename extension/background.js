@@ -1,16 +1,16 @@
 const API = 'http://localhost:5227/api/captures';
 
 const BADGES = {
-  Saved: { text: '✓', color: '#1a7f37' },
+  Saved: { text: '✓', color: '#176B4D' },
   NoPrice: { text: '', color: '#000000' },
   UnknownShop: { text: '', color: '#000000' },
-  Offline: { text: '!', color: '#cf222e' },
+  Offline: { text: '!', color: '#9C2F27' },
 };
 
 async function save(url, html) {
   const { captureKey } = await chrome.storage.local.get('captureKey');
   if (!captureKey) {
-    return { status: 'Offline', detail: 'Set the app key in this popup first (the Captures:ApiKey you set in the app).' };
+    return { status: 'Offline', detail: 'Set the app key under Settings in this popup first (the Captures:ApiKey you set in the app).' };
   }
 
   try {

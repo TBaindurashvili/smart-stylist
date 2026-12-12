@@ -1,0 +1,40 @@
+@using System.Globalization
+@* The daily lowest price as one line, a dot on the last day. Plain SVG, no library. *@
+@if (Points.Count >= 2)
+{
+    var (first, last) = (Points[0].Day, Points[^1].Day);
+    <figure class="chart">
+        <svg viewBox="0 0 @Width @Height" role="img" aria-label="Price over @Points.Count days, from @MoneyText.Short(Points[0].Price, Currency) to @MoneyText.Short(Points[^1].Price, Currency)">
+            <polyline points="@Line" fill="none" stroke="#191B1A" stroke-width="2.5" stroke-linejoin="round" />
+            <circle cx="@X(last)" cy="@Y(Points[^1].Price)" r="6" fill="#176B4D" />
+        </svg>
+        <figcaption class="ends"><span>@first.ToString("MMM d", CultureInfo.InvariantCulture)</span><span>@last.ToString("MMM d", CultureInfo.InvariantCulture)</span></figcaption>
+    </figure>
+}
+
+@code {
+    private const int Width = 600;
+    private const int Height = 200;
+    private const int Pad = 12;
+
+    [Parameter, EditorRequired] public required IReadOnlyList<PricePoint> Points { get; set; }
+    [Parameter] public required string Currency { get; set; }
+
+    private decimal Min => Points.Min(p => p.Price);
+    private decimal Max => Points.Max(p => p.Price);
+
+    private string X(DateOnly day)
+    {
+        var span = Math.Max(1, Points[^1].Day.DayNumber - Points[0].Day.DayNumber);
+        return Number((day.DayNumber - Points[0].Day.DayNumber) * (decimal)Width / span);
+    }
+
+    private string Y(decimal price) =>
+        Number(Max == Min ? Height / 2m : Pad + (Max - price) / (Max - Min) * (Height - 2 * Pad));
+
+    // A step line: a price holds until the next day's price.
+    private string Line => string.Join(' ', Points.Select((p, i) =>
+        i == 0 ? $"{X(p.Day)},{Y(p.Price)}" : $"{X(p.Day)},{Y(Points[i - 1].Price)} {X(p.Day)},{Y(p.Price)}"));
+
+    private static string Number(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+}

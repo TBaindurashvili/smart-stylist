@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartStylist.Modules.Catalog.Domain;
 using SmartStylist.Modules.Catalog.Newsletters;
 using SmartStylist.Modules.Catalog.Persistence;
+using SmartStylist.Modules.Catalog.Reporting;
 
 namespace SmartStylist.Modules.Catalog.Collection;
 
@@ -20,7 +21,10 @@ public enum PageCaptureStatus
 
 public sealed record CapturedSize(string Label, decimal Price, bool? InStock);
 
-/// <summary>What the browser extension shows for a page. LowestPrice and DaysTracked cover every source of prices.</summary>
+/// <summary>
+/// What the browser extension shows for a page. LowestPrice and DaysTracked cover every source of prices; Verdict,
+/// Headline and UsualPrice are the same judgement the Deals page makes, on the product's daily lowest price.
+/// </summary>
 public sealed record PageCaptureResult(
     PageCaptureStatus Status,
     string? Shop = null,
@@ -30,7 +34,11 @@ public sealed record PageCaptureResult(
     string? Currency = null,
     decimal? LowestPrice = null,
     int DaysTracked = 0,
-    IReadOnlyList<CapturedSize>? Sizes = null);
+    IReadOnlyList<CapturedSize>? Sizes = null,
+    long? ProductId = null,
+    DealVerdict? Verdict = null,
+    string? Headline = null,
+    decimal? UsualPrice = null);
 
 /// <summary>
 /// Stores the price of a product page the user opened. The shop sees a normal visitor, so this also works
@@ -72,8 +80,14 @@ public sealed class PageCaptureService(CatalogDbContext db, PriceWriter writer)
         var daily = await db.PriceSnapshots
             .Where(s => s.ProductId == product.Id && s.Currency == cheapest.Currency)
             .GroupBy(s => s.ObservedOn)
-            .Select(g => g.Min(s => s.Price))
+            .Select(g => new { Day = g.Key, Price = g.Min(s => s.Price), OnSale = g.Any(s => s.ListPrice > s.Price), Seen = g.Max(s => s.SeenCount) })
+            .OrderBy(d => d.Day)
             .ToListAsync(cancellationToken);
+
+        var today = daily[^1];
+        var earlier = daily.Take(daily.Count - 1).Select(d => new PricePoint(d.Day, d.Price, d.OnSale)).ToList();
+        var seenTwice = today.Seen >= 2 || (daily.Count > 1 && daily[^2].Day == today.Day.AddDays(-1) && daily[^2].Price == cheapest.Price);
+        var assessment = DealsReport.RequireSecondRead(DealsReport.Assess(earlier, cheapest.Price, cheapest.ListPrice, cheapest.Currency), seenTwice);
 
         return new PageCaptureResult(
             PageCaptureStatus.Saved,
@@ -82,8 +96,12 @@ public sealed class PageCaptureService(CatalogDbContext db, PriceWriter writer)
             cheapest.Price,
             cheapest.ListPrice,
             cheapest.Currency,
-            daily.Min(),
+            daily.Min(d => d.Price),
             daily.Count,
-            kept.Where(o => o.SizeLabel is not null).Select(o => new CapturedSize(o.SizeLabel!, o.Price, o.InStock)).ToList());
+            kept.Where(o => o.SizeLabel is not null).Select(o => new CapturedSize(o.SizeLabel!, o.Price, o.InStock)).ToList(),
+            product.Id,
+            assessment.Verdict,
+            DealHeadline.Line(assessment, cheapest.Price, cheapest.Currency),
+            assessment.UsualPrice);
     }
 }

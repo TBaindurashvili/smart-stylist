@@ -13,7 +13,7 @@ a browser extension, judges whether a sale is real, keeps a fit ledger, and send
 | `src/Modules/Wardrobe` | The Wardrobe module: each person's style profile, fit ledger and size advice. |
 | `src/Modules/Picks` | The Picks module: smart picks per person, the Telegram bot, and the "buy now" outcome check. |
 | `src/SmartStylist.Worker` | Background host. Runs Hangfire and one daily price job per shop. Also a small CLI (`collect`, `report`). |
-| `src/SmartStylist.Web` | Blazor web app: data quality (`/`), the quality catalogue (`/catalogue`), style profiles and quiz (`/style`), picks (`/picks`), deals (`/deals`), fit ledger (`/fit`), the extension and price-history APIs, the Hangfire dashboard. |
+| `src/SmartStylist.Web` | Blazor web app, styled per [docs/DESIGN.md](docs/DESIGN.md): today's picks (`/`), deals as cards (`/deals`), an item's price history (`/items/{id}`), style profiles and quiz (`/style`), sizes (`/fit`); admin pages for data quality (`/admin`) and the quality catalogue (`/catalogue`); the extension and price-history APIs, the Hangfire dashboard. |
 | `tests/` | Parser tests with fixture pages, end-to-end tests against in-memory SQLite, and a few on real Postgres (need Docker). |
 
 It is a modular monolith: each business area becomes a module under `src/Modules` with its own
@@ -280,11 +280,11 @@ person about. It is told only when all three say yes, with no percentage or scor
 - **Size**: the fit ledger or their usual size from the quiz names a size to buy.
 
 Each pick also gets a score out of 10 (price 0-4, style 0-3, size 0-3) that only orders them. Nothing worth it means
-no message. Telegram gets each item once, and again only if it gets cheaper. **Picks** (`/picks`) shows a person's
-picks and why the rest were held back.
+no message. Telegram gets a short greeting and then one photo per pick (at most 5 a day) with a "View at shop" button;
+each item once, and again only if it gets cheaper. **Today** (`/`) shows a person's picks and why the rest were held back.
 
 "Buy now must be right 8 of 10 times": every pick sent is kept, and 30 days later it counts as **right** when the app
-saw no lower price for it, **wrong** when it did (`picks outcomes`, also on `/picks`).
+saw no lower price for it, **wrong** when it did (`picks outcomes`, also on `/`).
 
 ### Setup (once)
 
@@ -296,7 +296,7 @@ dotnet user-secrets set "Picks:Telegram:BotToken" "<token from BotFather>" --pro
 dotnet user-secrets set "Picks:Telegram:BotName" "<bot username, without @>" --project src/SmartStylist.Worker
 ```
 
-3. Give each person their link (also shown on `/picks`), and have them open it and press **Start**:
+3. Give each person their link (also shown on `/`), and have them open it and press **Start**:
 
 ```bash
 cd src/SmartStylist.Worker

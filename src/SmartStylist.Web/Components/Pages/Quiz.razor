@@ -8,7 +8,7 @@
 @inject QualityCatalogue Catalogue
 @inject NavigationManager Nav
 
-<PageTitle>Style quiz · Smart Stylist</PageTitle>
+<PageTitle>Style quiz · Wearworth</PageTitle>
 
 @if (_p is null)
 {
@@ -17,9 +17,9 @@
 }
 
 <h1>@(_p.Id == 0 ? "Style quiz" : $"{_p.Name}'s style")</h1>
-<p class="lead">Five short steps. Everything can be changed later: retake it whenever your style moves.</p>
+<p class="lead" style="margin-bottom: 32px">Five short steps. Everything can be changed later.</p>
 
-<section class="card">
+<section class="panel">
     <h2>1. Who is it for?</h2>
     <div class="form-row">
         <input placeholder="Name *" @bind="_p.Name" @bind:event="oninput" />
@@ -34,7 +34,7 @@
     </div>
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>2. Which brands feel like you?</h2>
     <p class="muted">Love the ones you would wear, mark the ones that are not you, skip the rest. The style words below are read from your answers.</p>
     <div class="brand-grid">
@@ -45,35 +45,35 @@
                 <strong>@b.Name</strong>
                 <div class="muted">@string.Join(", ", b.Styles)</div>
                 <div class="muted">@string.Join(", ", b.Categories)</div>
-                <div class="form-row">
-                    <button class="pill @(state == "like" ? "selected like" : "")" @onclick="() => Rate(b.Name, true)">Love</button>
-                    <button class="pill @(state == "avoid" ? "selected avoid" : "")" @onclick="() => Rate(b.Name, false)">Not me</button>
+                <div class="chips">
+                    <button class="chip @(state == "like" ? "selected like" : "")" @onclick="() => Rate(b.Name, true)">Love</button>
+                    <button class="chip @(state == "avoid" ? "selected avoid" : "")" @onclick="() => Rate(b.Name, false)">Not me</button>
                 </div>
             </div>
         }
     </div>
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>3. Your style words</h2>
     <p class="muted">Tap to cycle: like → not me → neutral. Changing brands above sets these again.</p>
-    <div class="summary">
+    <div class="chips">
         @foreach (var w in StyleWords)
         {
             var state = Has(_p.LikedStyles, w) ? "like" : Has(_p.AvoidedStyles, w) ? "avoid" : "";
-            <button class="pill chip @state" @onclick="() => Cycle(w, _p.LikedStyles, _p.AvoidedStyles)">@w</button>
+            <button class="chip @state" @onclick="() => Cycle(w, _p.LikedStyles, _p.AvoidedStyles)">@w</button>
         }
     </div>
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>4. What to buy, and what never</h2>
     <p class="muted">Tap to cycle: want → never → neutral. "Never" items are not suggested at all.</p>
-    <div class="summary">
+    <div class="chips">
         @foreach (var c in CategoryWords)
         {
             var state = Has(_p.WantedCategories, c) ? "like" : Has(_p.NoGo, c) ? "avoid" : "";
-            <button class="pill chip @state" @onclick="() => Cycle(c, _p.WantedCategories, _p.NoGo)">@c</button>
+            <button class="chip @state" @onclick="() => Cycle(c, _p.WantedCategories, _p.NoGo)">@c</button>
         }
     </div>
     <div class="form-row">
@@ -81,7 +81,7 @@
     </div>
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>5. Your usual sizes</h2>
     <p class="muted">Used until the <a href="fit?person=@_p.Id">fit ledger</a> knows how a brand fits you.</p>
     <div class="form-row">
@@ -95,7 +95,7 @@
     </div>
 </section>
 
-<section class="card">
+<section class="panel">
     <h2>Catalogue brands that fit @(string.IsNullOrWhiteSpace(_p.Name) ? "you" : _p.Name)</h2>
     @{ var matches = Brands.Select(b => (Brand: b, Match: StyleQuiz.Match(_p, b))).Where(m => !m.Match.Excluded && m.Match.Score > 0).OrderByDescending(m => m.Match.Score).ThenBy(m => m.Brand.Name).Take(10).ToList(); }
     @if (matches.Count == 0)

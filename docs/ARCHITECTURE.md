@@ -13,7 +13,7 @@ src/
   Modules/Wardrobe    each person: style profile + quiz matching, fit ledger, size advice (schema: wardrobe)
   Modules/Picks       smart picks per person, Telegram bot, buy-now outcomes; reads Catalog + Wardrobe (schema: picks)
   SmartStylist.Worker Hangfire jobs + the CLI (collect, newsletters, awin, wayback, watch...)
-  SmartStylist.Web    Blazor pages (/, /style, /picks, /deals, /fit, /shops/{key}), the extension and price-history APIs
+  SmartStylist.Web    Blazor pages (/ today, /deals, /items/{id}, /style, /fit; admin: /admin, /catalogue, /shops/{key}), the extension and price-history APIs
 extension/            Chrome extension: sends the structured data of a shop page you open to the web app
 tests/                xUnit per module; SQLite in memory, plus a few Postgres tests via Testcontainers (need Docker)
 ```

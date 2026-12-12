@@ -99,6 +99,38 @@ public sealed class TelegramBot(HttpClient http, IOptions<PicksOptions> options,
             link_preview_options = new { is_disabled = true },
         }, cancellationToken);
 
+    /// <summary>
+    /// Sends one pick: its photo with the caption and a "View at shop" button, or the caption alone when there is no
+    /// photo or Telegram can't fetch it.
+    /// </summary>
+    public async Task SendPickAsync(long chatId, string caption, string? imageUrl, string shopUrl, CancellationToken cancellationToken)
+    {
+        var buttons = new { inline_keyboard = new[] { new[] { new { text = "View at shop", url = shopUrl } } } };
+        if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var photo) && photo.Scheme is "http" or "https")
+        {
+            try
+            {
+                await CallAsync<Message>("sendPhoto", new { chat_id = chatId, photo = photo.ToString(), caption, parse_mode = "HTML", reply_markup = buttons },
+                    cancellationToken);
+                return;
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Most often the shop's image server refused Telegram; the words still go out.
+                logger.LogWarning("Telegram photo not sent, sending the text instead: {Error}", ex.Message);
+            }
+        }
+
+        await CallAsync<Message>("sendMessage", new
+        {
+            chat_id = chatId,
+            text = caption,
+            parse_mode = "HTML",
+            link_preview_options = new { is_disabled = true },
+            reply_markup = buttons,
+        }, cancellationToken);
+    }
+
     private async Task<T?> CallAsync<T>(string method, object body, CancellationToken cancellationToken)
     {
         if (!IsConfigured)

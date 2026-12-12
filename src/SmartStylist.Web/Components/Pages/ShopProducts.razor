@@ -1,9 +1,10 @@
 @page "/shops/{Key}"
 @inject CatalogDbContext Db
 
-<PageTitle>@(_shop?.Name ?? Key) · Smart Stylist</PageTitle>
+<PageTitle>@(_shop?.Name ?? Key) · Wearworth</PageTitle>
 
-<p><a href="">← All shops</a></p>
+<AdminNav />
+<a class="back" href="admin">← All shops</a>
 
 @if (_shop is null)
 {

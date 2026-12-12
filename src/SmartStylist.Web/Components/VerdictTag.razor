@@ -1,0 +1,6 @@
+@* A verdict as a rounded label: soft colour plus the word (docs/DESIGN.md, Verdict tag). *@
+<span class="tag tag-@Verdict.ToString().ToLowerInvariant()">@DealHeadline.Tag(Verdict)</span>
+
+@code {
+    [Parameter, EditorRequired] public DealVerdict Verdict { get; set; }
+}

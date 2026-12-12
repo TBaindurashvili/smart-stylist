@@ -80,24 +80,32 @@ public sealed class DailyPicks(
                 continue;
             }
 
+            var chat = subscriber.TelegramChatId!.Value;
+            var sent = new List<Pick>();
+            string? error = null;
             try
             {
-                await telegram.SendAsync(subscriber.TelegramChatId!.Value, PickMessage.Telegram(profile.Name, news), cancellationToken);
+                await telegram.SendAsync(chat, PickMessage.Intro(profile.Name, news.Count), cancellationToken);
+                foreach (var pick in news.Take(PickMessage.MaxPerDay))
+                {
+                    await telegram.SendPickAsync(chat, PickMessage.Caption(pick), pick.Deal.ImageUrl, pick.Deal.Url, cancellationToken);
+                    sent.Add(pick);
+                }
             }
             catch (Exception ex) when (TelegramBot.IsFailure(ex))
             {
-                logger.LogWarning("Picks for {Person} not sent: {Error}", profile.Name, ex.Message);
-                results.Add(new PicksSent(profile.Name, 0, told.Count - news.Count, ex.Message));
-                continue;
+                logger.LogWarning("Picks for {Person} not all sent ({Sent} of {Count}): {Error}", profile.Name, sent.Count, news.Count, ex.Message);
+                error = ex.Message;
             }
 
-            db.SentPicks.AddRange(news.Select(p => new SentPick
+            // Only what reached them counts as told; the rest are tried again tomorrow.
+            db.SentPicks.AddRange(sent.Select(p => new SentPick
             {
                 ProfileId = profile.Id, ProductId = p.Deal.ProductId, VariantKey = p.Deal.VariantKey.Truncate(200), Title = p.Deal.Title.Truncate(500), Url = p.Deal.Url.Truncate(2000),
                 Price = p.Deal.Price, Currency = p.Deal.Currency, Score = p.Judgement.Score, SentOn = today,
             }));
             await db.SaveChangesAsync(cancellationToken);
-            results.Add(new PicksSent(profile.Name, news.Count, told.Count - news.Count));
+            results.Add(new PicksSent(profile.Name, sent.Count, told.Count - news.Count, error));
         }
 
         return results;

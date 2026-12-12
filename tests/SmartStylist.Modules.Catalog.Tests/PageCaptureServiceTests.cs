@@ -1,3 +1,4 @@
+using SmartStylist.Modules.Catalog.Reporting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartStylist.Modules.Catalog.Collection;
@@ -37,6 +38,8 @@ public class PageCaptureServiceTests
         Assert.Equal("Levi's", result.Shop);
         Assert.Equal(59.40m, result.Price);
         Assert.Equal(1, result.DaysTracked);
+        Assert.Equal(DealVerdict.StillLearning, result.Verdict);
+        Assert.Equal("Watching the price: day 1 of 14", result.Headline);
 
         var snapshot = Assert.Single(await SnapshotsAsync(host));
         Assert.Equal(PriceSource.Extension, snapshot.Source);
