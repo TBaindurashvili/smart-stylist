@@ -561,7 +561,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
 
         if (result.Html is not null)
         {
-            var name = Folder is null ? $"read-{url.Host}" : $"{url.Host.Replace("www.", "")}-{Path.GetFileNameWithoutExtension(url.AbsolutePath.TrimEnd('/'))}";
+            var name = Folder is null ? $"read-{url.Host}" : $"{url.Host.Replace("www.", "")}-{Path.GetFileNameWithoutExtension(url.AbsolutePath.TrimEnd('/'))}{System.Text.RegularExpressions.Regex.Replace(url.Query, "[^A-Za-z0-9]+", "-").TrimEnd('-')}";
             var file = Path.GetFullPath(Path.Combine(Folder ?? ".", $"{name}.html"));
             await File.WriteAllTextAsync(file, result.Html, cancellationToken);
             Console.WriteLine($"Saved the page to {file}");
