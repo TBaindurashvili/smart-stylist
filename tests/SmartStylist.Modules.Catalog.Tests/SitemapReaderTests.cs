@@ -4,6 +4,35 @@ namespace SmartStylist.Modules.Catalog.Tests;
 
 public class SitemapReaderTests
 {
+    private sealed class FilePages(Dictionary<string, string> pages) : IPageFetcher
+    {
+        public Task<string> GetPageAsync(Uri url, CancellationToken cancellationToken) =>
+            pages.TryGetValue(url.ToString(), out var page) ? Task.FromResult(page) : throw new HttpRequestException("404 (Not Found)");
+
+        public Task<byte[]> GetFileAsync(Uri url, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Reads_product_links_from_a_real_red_wing_category_page()
+    {
+        // Red Wing's sitemap has no product pages; its category pages link them (Fixtures/pages, saved from the site).
+        using var gzip = new System.IO.Compression.GZipStream(
+            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "pages", "redwingshoes.com-classic-moc-currency-USD.html.gz")),
+            System.IO.Compression.CompressionMode.Decompress);
+        var root = new Uri("https://www.redwingshoes.com");
+        var pages = new FilePages(new() { ["https://www.redwingshoes.com/heritage/classic-moc/?currency=USD"] = new StreamReader(gzip).ReadToEnd() });
+        var pattern = new System.Text.RegularExpressions.Regex(@"/heritage/[^?]*-\d{5}\.html");
+
+        var result = await new SitemapReader(Microsoft.Extensions.Logging.Abstractions.NullLogger<SitemapReader>.Instance).GetListedProductUrlsAsync(
+            pages, root, ["/heritage/classic-moc/?currency=USD", "/heritage/gone/"], pattern, 10, CancellationToken.None);
+
+        Assert.Equal(10, result.Urls.Count);
+        Assert.Equal("https://www.redwingshoes.com/mens/heritage/classic-moc/classic-moc-08809.html?currency=USD", result.Urls[0]);
+        Assert.All(result.Urls, u => Assert.Matches(pattern, u));
+        Assert.Equal(result.Urls.Count, result.Urls.Distinct().Count());
+        Assert.Null(result.LastError);
+    }
+
     [Fact]
     public void Reads_sitemap_lines_from_robots_txt()
     {

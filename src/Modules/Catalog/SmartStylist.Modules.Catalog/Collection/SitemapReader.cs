@@ -90,6 +90,43 @@ internal sealed partial class SitemapReader(ILogger<SitemapReader> logger)
         return new SitemapResult(urls, lastError);
     }
 
+    /// <summary>
+    /// Product links on listing pages (category pages), in page order: the links that match the pattern, on the shop's
+    /// own host. A listing that fails to load is skipped; the error is returned when none gave a link.
+    /// </summary>
+    public async Task<SitemapResult> GetListedProductUrlsAsync(
+        IPageFetcher fetcher, Uri shopRoot, IReadOnlyList<string> listingUrls, Regex productUrlPattern, int wanted, CancellationToken cancellationToken)
+    {
+        var shop = new Newsletters.ShopDomains("", shopRoot.ToString(), []);
+        var urls = new List<string>();
+        string? lastError = null;
+        foreach (var listing in listingUrls)
+        {
+            if (urls.Count >= wanted)
+            {
+                break;
+            }
+
+            var listingUri = new Uri(shopRoot, listing);
+            try
+            {
+                var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(await fetcher.GetPageAsync(listingUri, cancellationToken));
+                var links = document.QuerySelectorAll("a[href]")
+                    .Select(a => Uri.TryCreate(listingUri, a.GetAttribute("href"), out var link) ? link : null)
+                    .Where(link => link is not null && link.Scheme is "http" or "https" && shop.IsShopPage(link.Host) && productUrlPattern.IsMatch(link.ToString()))
+                    .Select(link => link!.ToString());
+                urls.AddRange(links.Where(link => !urls.Contains(link, StringComparer.OrdinalIgnoreCase)));
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TimeoutException && !cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning("Could not read listing {Listing}: {Error}", listingUri, ex.Message.FirstLine());
+                lastError = $"listing {listingUri}: {ex.Message.FirstLine()}";
+            }
+        }
+
+        return new SitemapResult(urls.Take(wanted).ToList(), urls.Count == 0 ? lastError : null);
+    }
+
     internal static IEnumerable<string> PreferProductSitemaps(IReadOnlyList<string> locs)
     {
         var productSitemaps = locs.Where(l => l.Contains("product", StringComparison.OrdinalIgnoreCase)).ToList();

@@ -139,6 +139,12 @@ public sealed class ShopOptions
     /// <summary>Sitemap to start from. When empty, the Sitemap lines in robots.txt are used.</summary>
     public string? SitemapUrl { get; set; }
 
+    /// <summary>
+    /// Pages that list products (category pages), read before the sitemap for links that match ProductUrlPattern.
+    /// For shops whose sitemap has no product pages (Red Wing).
+    /// </summary>
+    public List<string> ListingUrls { get; set; } = [];
+
     /// <summary>Regex a product URL must match, e.g. to keep one locale or the men's section.</summary>
     public string? ProductUrlPattern { get; set; }
 
