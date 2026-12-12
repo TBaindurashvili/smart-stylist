@@ -175,6 +175,33 @@ public class PriceCollectionServiceTests
         Assert.Equal(expected, ShopifyMarket.Localized(new Uri(url), currency).ToString());
 
     [Fact]
+    public async Task Earlier_product_addresses_the_pattern_now_skips_are_not_tried_again()
+    {
+        await using var host = new TestHost(Shop(pattern: "/p/"));
+        await host.InitializeAsync();
+        ServeSitemapShop(host.Web, products: 3, price: i => 40m + i);
+        await host.InScopeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<CatalogDbContext>();
+            var shop = await db.Shops.SingleAsync();
+            for (var i = 1; i <= 5; i++)
+            {
+                var url = $"{Root}/fr-ca/item-{i}";   // priced before the pattern skipped it
+                db.Products.Add(new Product { ShopId = shop.Id, ExternalId = url, Url = url, Title = "Old", FirstSeenAt = host.Time.GetUtcNow(), LastSeenAt = host.Time.GetUtcNow() });
+            }
+
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        var run = await CollectAsync(host);
+
+        Assert.Equal(RunStatus.Succeeded, run.Status);
+        Assert.Equal(3, run.ProductsSeen);
+        Assert.DoesNotContain(host.Web.Requested, u => u.Contains("/fr-ca/", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Gives_up_early_when_pages_have_no_price_and_reports_failure()
     {
         await using var host = new TestHost(Shop(pattern: "/p/"));

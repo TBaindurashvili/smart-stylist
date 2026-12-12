@@ -26,7 +26,9 @@ internal abstract class JsonLdCollector(
             ? null
             : new Regex(request.ProductUrlPattern, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
-        var urls = request.KnownProductUrls.Take(request.MaxProducts).ToList();
+        // Earlier runs' addresses obey today's pattern too: a page the pattern now skips (Quince's /fr-ca/ CAD pages)
+        // would otherwise be tried first every run, and five of them fail the whole store.
+        var urls = request.KnownProductUrls.Where(u => pattern?.IsMatch(u) ?? true).Take(request.MaxProducts).ToList();
         string? sitemapError = null;
         if (urls.Count < request.MaxProducts && pattern is not null && request.ListingUrls.Count > 0)
         {
