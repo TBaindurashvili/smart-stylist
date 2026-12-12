@@ -8,14 +8,19 @@ namespace SmartStylist.Worker;
 /// <summary>
 /// Saves what each working store returned (its products.json and one product page, gzipped) plus stores.json with
 /// what the parsers read from them. The Catalog tests read these back, so a parser change that breaks a real store
-/// fails a test. Written by `read --samples --folder <dir>` (the "Refresh store samples" workflow).
+/// fails a test. Written by `read --samples --folder <dir>` (the "Refresh store samples" workflow). A page not read
+/// this time (a shop rate-limiting the runner) keeps its earlier sample instead of losing it.
 /// </summary>
 internal static class StoreSamples
 {
     public static async Task SaveAsync(string folder, IReadOnlyList<(string Currency, StoreReading Reading)> readings, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(folder);
-        var manifest = new List<object>();
+        var manifestPath = Path.Combine(folder, "stores.json");
+        var earlier = File.Exists(manifestPath)
+            ? JsonSerializer.Deserialize<List<Entry>>(await File.ReadAllTextAsync(manifestPath, cancellationToken))!.ToDictionary(e => e.Shop)
+            : [];
+        var manifest = new List<Entry>();
         foreach (var (currency, reading) in readings)
         {
             if (reading.Sample is not { } sample || (sample.FeedJson is null && sample.PageHtml is null))
@@ -33,20 +38,20 @@ internal static class StoreSamples
                 await WriteGzipAsync(Path.Combine(folder, $"{reading.ShopKey}.html.gz"), sample.PageHtml, cancellationToken);
             }
 
-            manifest.Add(new
-            {
-                Shop = reading.ShopKey,
-                Currency = currency,
-                PageUrl = sample.PageHtml is null ? null : sample.PageUrl,
-                PageTitle = sample.PageHtml is null ? null : sample.PageTitle,
-                PageCurrency = sample.PageHtml is null ? null : sample.PageCurrency,
-            });
+            manifest.Add(sample.PageHtml is not null
+                ? new Entry(reading.ShopKey, currency, sample.PageUrl, sample.PageTitle, sample.PageCurrency)
+                : earlier.GetValueOrDefault(reading.ShopKey) is { PageUrl: not null } kept && kept.Currency == currency
+                  && File.Exists(Path.Combine(folder, $"{reading.ShopKey}.html.gz"))
+                    ? kept
+                    : new Entry(reading.ShopKey, currency, null, null, null));
         }
 
-        await File.WriteAllTextAsync(Path.Combine(folder, "stores.json"),
+        await File.WriteAllTextAsync(manifestPath,
             JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
         Console.WriteLine($"Saved samples of {manifest.Count} stores to {folder}");
     }
+
+    private sealed record Entry(string Shop, string Currency, string? PageUrl, string? PageTitle, string? PageCurrency);
 
     private static async Task WriteGzipAsync(string path, string text, CancellationToken cancellationToken)
     {
