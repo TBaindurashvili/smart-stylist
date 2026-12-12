@@ -78,7 +78,7 @@ not boxes. No shadows, no coloured left borders. Content is up to 1280 px wide w
 ## Pieces
 
 **Deal card.** Picture tile (4:5) with the verdict tag in its top-left corner; under it the brand in small caps,
-the name in Fraunces, the price with "usually X" beside it, one reason line (the verdict's headline, in the verdict
+the name in Fraunces, the price with "usually X" and "save Y" beside it (a saving only against the item's own usual price), one reason line (the verdict's headline, in the verdict
 colour), and the person's size. The whole card links to the item page; "View at shop" is the only button. No
 picture: the tile shows the brand's initial on `--tile`.
 
@@ -97,9 +97,11 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
 
 ## Screens
 
-- **Today** (`/`): "Worth buying today" for the chosen person: the picks that passed price, style and size, as deal
-  cards. If there are none, say so plainly (that is the point) and show nothing else above the fold. Below: "Worth
-  waiting for" as a short list, then the Telegram link.
+- **Today** (`/`): three states. **No profile yet:** a short welcome that says what Wearworth does, one "Take the
+  style quiz" button, then "Today's best deals". **Profile, no picks today:** "Worth buying today" with one plain line
+  saying nothing matched, then "Today's best deals". **Picks:** the picks that passed price, style and size, as deal
+  cards. Below, for a person: "Worth waiting for" as a short list, then the Telegram link. "Today's best deals" are for
+  anyone: up to 6 verified "buy now" deals (read twice, judged on our own history) on catalogue brands, biggest saving first.
 - **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
   verdicts under the tabs.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three

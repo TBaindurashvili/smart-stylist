@@ -118,6 +118,14 @@ phone app, Armenia.
 
 ## Done
 
+- **Today page for a first visit** (2026-12-12). A visitor with no style profile used to get a blank, forever
+  "Loading…" home page. Now `/` has three states (`DailyPicks.TodayAsync`, a test for each): a welcome with one
+  "Take the style quiz" button and today's best deals; for a person with no picks, a plain line saying so and the best
+  deals; otherwise the picks as before. Best deals = "buy now" read twice, judged on our own history (no outside
+  evidence), quality brands only. Cards now show "save $X" against the usual price. Learned: the price database has
+  only two days of history (Dec 11-12), so no real "buy now" exists yet and the best-deals block honestly says "No deal
+  passed our checks today" until about two weeks of daily prices build up.
+
 - **Redesign** (2026-12-12). [UX-REVIEW.md](UX-REVIEW.md) listed what was confusing, ugly or slow; Temo picked the calm
   stylist look with a price bar and chart, written down in [DESIGN.md](DESIGN.md). Built: a Today home (`/`) with the day's
   picks as picture cards, Deals as cards with verdict tabs, an item page with the price bar and a 90-day chart, admin

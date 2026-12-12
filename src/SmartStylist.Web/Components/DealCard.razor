@@ -13,6 +13,11 @@
                 @if (Usual is { } usual && usual > Deal.Price)
                 {
                     <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
+                    @* A saving only against the item's own usual price, never the shop's crossed-out one. *@
+                    @if (Deal.Assessment.UsualPrice is not null)
+                    {
+                        <span class="save">save @MoneyText.Short(usual - Deal.Price, Deal.Currency)</span>
+                    }
                 }
             </span>
         </span>

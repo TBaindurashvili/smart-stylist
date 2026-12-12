@@ -120,6 +120,56 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Today_without_a_profile_welcomes_and_shows_the_best_real_deals()
+    {
+        var today = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
+
+        Assert.Equal(TodayState.Welcome, today.State);
+        Assert.Empty(today.Picks);
+        var best = Assert.Single(today.BestDeals); // not the wait, not the unknown brand
+        Assert.Equal("Extra Fine Merino Crew Neck Sweater", best.Deal.Title);
+        Assert.Equal("Uniqlo", best.Brand);
+    }
+
+    [Fact]
+    public async Task Today_with_no_match_says_so_and_shows_the_best_real_deals()
+    {
+        var profile = await _wardrobe.StyleProfiles.SingleAsync();
+        profile.NoGo = ["sweater"]; // the only buy now is something they never want
+        await _wardrobe.SaveChangesAsync();
+
+        var today = await Picks(Bot()).TodayAsync(profile.Id, CancellationToken.None);
+
+        Assert.Equal(TodayState.NoMatches, today.State);
+        Assert.DoesNotContain(today.Picks, p => p.Judgement.Tell);
+        Assert.Equal("Extra Fine Merino Crew Neck Sweater", Assert.Single(today.BestDeals).Deal.Title);
+    }
+
+    [Fact]
+    public async Task Today_with_a_match_shows_the_picks_and_no_general_deals()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+
+        var today = await Picks(Bot()).TodayAsync(profileId, CancellationToken.None);
+
+        Assert.Equal(TodayState.Picks, today.State);
+        Assert.Equal("Extra Fine Merino Crew Neck Sweater", today.Picks.Single(p => p.Judgement.Tell).Deal.Title);
+        Assert.Empty(today.BestDeals);
+    }
+
+    [Fact]
+    public async Task Best_deals_leave_out_a_price_read_only_once()
+    {
+        var sweater = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweater.SeenCount = 1;
+        await _catalog.SaveChangesAsync();
+
+        var today = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
+
+        Assert.Empty(today.BestDeals);
+    }
+
+    [Fact]
     public async Task Buy_now_is_right_when_the_price_did_not_go_lower_within_30_days()
     {
         var products = await _catalog.Products.ToDictionaryAsync(p => p.Title, p => p.Id);

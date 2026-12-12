@@ -4,7 +4,7 @@
 @inject NavigationManager Nav
 
 @* Whose page this is. No sign-in yet, so the person is chosen here and kept in the address (?person=ID). *@
-@if (_people is { Count: 0 })
+@if (_people is { Count: 0 } && !OnNobody.HasDelegate)
 {
     <div class="empty"><h2>Who are we dressing?</h2><p>Nobody has a style profile yet. <a href="style/new">Take the style quiz</a> first.</p></div>
 }
@@ -23,6 +23,7 @@ else if (_people is { Count: > 1 })
 
 @code {
     private List<StyleProfile>? _people;
+    private bool _toldNobody;
 
     [SupplyParameterFromQuery(Name = "person")]
     private long? PersonId { get; set; }
@@ -30,12 +31,28 @@ else if (_people is { Count: > 1 })
     [Parameter]
     public EventCallback<StyleProfile> OnPicked { get; set; }
 
+    /// <summary>Called when nobody has a profile yet. A page that handles it shows its own welcome instead of the quiz prompt.</summary>
+    [Parameter]
+    public EventCallback OnNobody { get; set; }
+
     public StyleProfile? Selected { get; private set; }
 
     protected override async Task OnParametersSetAsync()
     {
         _people ??= await Profiles.ListAsync(CancellationToken.None);
-        var picked = _people.FirstOrDefault(p => p.Id == PersonId) ?? _people.FirstOrDefault();
+        if (_people.Count == 0)
+        {
+            // Once: the page's render after the callback sets these parameters again.
+            if (!_toldNobody)
+            {
+                _toldNobody = true;
+                await OnNobody.InvokeAsync();
+            }
+
+            return;
+        }
+
+        var picked = _people.FirstOrDefault(p => p.Id == PersonId) ?? _people[0];
         if (picked is not null && picked.Id != Selected?.Id)
         {
             Selected = picked;

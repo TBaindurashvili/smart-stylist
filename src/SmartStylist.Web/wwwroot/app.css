@@ -102,6 +102,8 @@ a.logo:hover { color: var(--accent); }
 .section { margin-top: 96px; padding-top: 32px; border-top: 1px solid var(--line); }
 .section > h2 { margin-bottom: 0; }
 .section > .lead { margin: 16px 0 32px; font-size: 17px; }
+.page-head + .section { margin-top: 0; padding-top: 0; border-top: 0; }
+.page-head .start { margin-top: 32px; }
 @media (prefers-reduced-motion: no-preference) {
     .page-head > div:first-child, .item { animation: rise-in 950ms var(--ease-out-expo) both; }
     @keyframes rise-in { from { opacity: 0; transform: translate3d(0, 24px, 0); } }
@@ -146,6 +148,7 @@ a.logo:hover { color: var(--accent); }
 .price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-top: 16px; }
 .price { font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .was { color: var(--muted); font-size: 13px; line-height: 20px; }
+.save { color: var(--accent-dark); font-size: 13px; line-height: 20px; font-weight: 500; }
 .say { font-size: 14px; line-height: 20px; font-weight: 500; }
 .size { font-size: 13px; line-height: 20px; color: var(--muted); }
 .size strong { color: var(--ink); font-weight: 600; }
@@ -267,7 +270,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     .cards { gap: 40px 16px; }
     .name { font-size: 17px; line-height: 22px; }
     .deal-meta { flex-direction: column; gap: 4px; }
-    .deal-price { flex-direction: row; align-items: baseline; gap: 8px; }
+    .deal-price { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
     .price { font-size: 15px; }
     .tile .tag { top: 8px; left: 8px; padding: 4px 6px; font-size: 10px; }
     .deal .actions { display: none; }

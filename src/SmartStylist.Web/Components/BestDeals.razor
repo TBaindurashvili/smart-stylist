@@ -1,0 +1,22 @@
+@* Today's best real deals for anyone, on the Today page when there are no picks (docs/DESIGN.md, Today). *@
+<section class="section">
+    <h2>Today's best deals</h2>
+    @if (Deals.Count == 0)
+    {
+        <p class="lead">No deal passed our checks today. Prices are read again every morning.</p>
+    }
+    else
+    {
+        <p class="lead">For anyone: each is at a real low against its own price history, and the price was checked twice.</p>
+        <div class="cards">
+            @foreach (var best in Deals)
+            {
+                <DealCard Deal="best.Deal" Brand="@best.Brand" />
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<BestDeal> Deals { get; set; }
+}

@@ -15,6 +15,25 @@ namespace SmartStylist.Modules.Picks;
 /// <summary>A deal on a quality brand, judged for one person.</summary>
 public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement);
 
+/// <summary>A deal good enough to show anyone, with the catalogue's brand name.</summary>
+public sealed record BestDeal(DealRow Deal, string Brand);
+
+/// <summary>Which Today page a visitor sees.</summary>
+public enum TodayState
+{
+    /// <summary>No style profile yet: what Wearworth does, the quiz, and today's best deals.</summary>
+    Welcome,
+
+    /// <summary>A profile, but nothing passed price, style and size today: say so, then today's best deals.</summary>
+    NoMatches,
+
+    /// <summary>At least one pick to tell.</summary>
+    Picks,
+}
+
+/// <summary>Everything the Today page shows. <see cref="BestDeals"/> is empty when there are picks.</summary>
+public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals);
+
 /// <summary>What the daily run did for one person.</summary>
 public sealed record PicksSent(string Person, int Told, int AlreadyTold, string? Error = null);
 
@@ -35,11 +54,30 @@ public sealed class DailyPicks(
     /// <summary>Only prices seen this recently become picks; an older sale may have ended.</summary>
     public const int FreshDays = 3;
 
+    /// <summary>How many of today's best deals the Today page shows when it has no picks.</summary>
+    public const int BestDealsShown = 6;
+
     /// <summary>Every fresh deal judged for one person: picks to tell first, best score first.</summary>
     public async Task<IReadOnlyList<Pick>> PreviewAsync(long profileId, CancellationToken cancellationToken) =>
         await profiles.GetAsync(profileId, cancellationToken) is { } profile
             ? await JudgeAsync(profile, await FreshDealsAsync(cancellationToken), cancellationToken)
             : [];
+
+    /// <summary>The Today page for a person, or for a visitor with no profile yet (<paramref name="profileId"/> null).</summary>
+    public async Task<TodayView> TodayAsync(long? profileId, CancellationToken cancellationToken)
+    {
+        var fresh = await FreshDealsAsync(cancellationToken);
+        var profile = profileId is { } id ? await profiles.GetAsync(id, cancellationToken) : null;
+        if (profile is null)
+        {
+            return new TodayView(TodayState.Welcome, [], BestDeals(fresh));
+        }
+
+        var picks = await JudgeAsync(profile, fresh, cancellationToken);
+        return picks.Any(p => p.Judgement.Tell)
+            ? new TodayView(TodayState.Picks, picks, [])
+            : new TodayView(TodayState.NoMatches, picks, BestDeals(fresh));
+    }
 
     /// <summary>The daily run: link new Telegram chats, then message each linked person the picks not told before.</summary>
     public async Task<IReadOnlyList<PicksSent>> SendAsync(CancellationToken cancellationToken)
@@ -134,6 +172,18 @@ public sealed class DailyPicks(
             .ThenByDescending(p => p.Deal.Assessment.RealDiscount ?? 0)
             .ToList();
     }
+
+    /// <summary>
+    /// Today's best real deals for anyone: a "buy now" that was read twice, judged on the app's own price history
+    /// (not outside evidence), on a quality-catalogue brand. Biggest saving against the usual price first.
+    /// </summary>
+    private List<BestDeal> BestDeals(IReadOnlyList<DealRow> fresh) => fresh
+        .Where(d => d.Assessment is { Verdict: DealVerdict.BuyNow, LowConfidence: false })
+        .Select(d => catalogue.FindBrand(d.Brand, d.Title) is { } brand ? new BestDeal(d, brand.Name) : null)
+        .OfType<BestDeal>()
+        .OrderByDescending(b => b.Deal.Assessment.RealDiscount ?? 0)
+        .Take(BestDealsShown)
+        .ToList();
 
     private async Task<IReadOnlyList<DealRow>> FreshDealsAsync(CancellationToken cancellationToken)
     {

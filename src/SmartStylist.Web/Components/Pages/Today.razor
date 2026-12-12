@@ -10,29 +10,42 @@
 <PageTitle>Today · Wearworth</PageTitle>
 
 <div class="page-head">
-    <div>
-        <p class="eyebrow">@Time.GetLocalNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture)</p>
-        <h1>Worth buying today</h1>
-        @if (_picks is not null)
-        {
-            <p class="lead">@Summary</p>
-        }
-    </div>
-    <PersonPicker OnPicked="LoadAsync" />
+    @if (_view?.State == TodayState.Welcome)
+    {
+        <div>
+            <p class="eyebrow">Welcome to Wearworth</p>
+            <h1>Good clothes, at a price they rarely reach</h1>
+            <p class="lead">Wearworth watches quality shops every day and tells you when something in your style and your size is at a real low, not just marked down. Start with your style and sizes; it takes a few minutes.</p>
+            <a class="button start" href="style/new">Take the style quiz</a>
+        </div>
+    }
+    else
+    {
+        <div>
+            <p class="eyebrow">@Time.GetLocalNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture)</p>
+            <h1>Worth buying today</h1>
+            @if (_view is not null)
+            {
+                <p class="lead">@Summary</p>
+            }
+        </div>
+    }
+    <PersonPicker OnPicked="LoadAsync" OnNobody="WelcomeAsync" />
 </div>
 
-@if (_picks is null)
+@if (_view is null)
 {
     <p class="muted">Loading…</p>
 }
+else if (_view.State == TodayState.Welcome)
+{
+    <BestDeals Deals="_view.BestDeals" />
+}
 else
 {
-    @if (Told.Count == 0)
+    @if (_view.State == TodayState.NoMatches)
     {
-        <div class="empty">
-            <h2>Nothing is worth buying today</h2>
-            <p>That's the point: you only hear from us when something in your style, in your size, is at a price it rarely reaches.</p>
-        </div>
+        <BestDeals Deals="_view.BestDeals" />
     }
     else
     {
@@ -95,24 +108,26 @@ else
 @code {
     private const int MaxWaiting = 6;
 
-    private IReadOnlyList<Pick>? _picks;
+    private TodayView? _view;
     private string? _link;
     private string? _outcome;
 
-    private List<Pick> Told => _picks!.Where(p => p.Judgement.Tell).ToList();
-    private List<Pick> Waiting => _picks!.Where(p => !p.Judgement.Tell && p.Deal.Assessment.Verdict == DealVerdict.Wait).Take(MaxWaiting).ToList();
-    private List<Pick> Held => _picks!.Where(p => !p.Judgement.Tell).ToList();
+    private List<Pick> Told => _view!.Picks.Where(p => p.Judgement.Tell).ToList();
+    private List<Pick> Waiting => _view!.Picks.Where(p => !p.Judgement.Tell && p.Deal.Assessment.Verdict == DealVerdict.Wait).Take(MaxWaiting).ToList();
+    private List<Pick> Held => _view!.Picks.Where(p => !p.Judgement.Tell).ToList();
 
     private string Summary => Told.Count switch
     {
-        0 => "Nothing passed all three checks today: price, style and size.",
+        0 => "Nothing in your style and your size is at a real low today. Here are today's best deals instead.",
         1 => "One item in your style, in your size, is at a price it rarely reaches.",
         var n => $"{n} items in your style, in your size, are at a price they rarely reach.",
     };
 
+    private async Task WelcomeAsync() => _view = await Daily.TodayAsync(null, CancellationToken.None);
+
     private async Task LoadAsync(SmartStylist.Modules.Wardrobe.Domain.StyleProfile person)
     {
-        _picks = await Daily.PreviewAsync(person.Id, CancellationToken.None);
+        _view = await Daily.TodayAsync(person.Id, CancellationToken.None);
         _link = await Bot.LinkAsync(person.Id, CancellationToken.None);
         var outcome = await Outcomes.SummarizeAsync(person.Id, CancellationToken.None);
         _outcome = outcome.Sent == 0 ? null : outcome.Describe();
