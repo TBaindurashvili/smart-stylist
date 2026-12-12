@@ -72,8 +72,8 @@
   {
     "Shop": "ssense",
     "Currency": "USD",
-    "PageUrl": "https://www.ssense.com/en-us/men/product/vivienne-westwood/black-bifold-wallet/19325641",
-    "PageTitle": "Black Bifold Wallet",
+    "PageUrl": "https://www.ssense.com/en-us/men/product/casablanca/off-white-tennis-stripe-crochet-shorts/19307651",
+    "PageTitle": "Off-White Tennis Stripe Crochet Shorts",
     "PageCurrency": "USD"
   },
   {
@@ -95,6 +95,13 @@
     "Currency": "USD",
     "PageUrl": "https://thursdayboots.com/products/_thrscnd_mens-court-leather-sneaker-white-navy",
     "PageTitle": "[S] Court | White \u0026 Navy",
+    "PageCurrency": "USD"
+  },
+  {
+    "Shop": "veja",
+    "Currency": "USD",
+    "PageUrl": "https://www.veja-store.com/en_us/p/tote-bag-cotton-veja-x-brooklyn-brittany-AA0121153.html",
+    "PageTitle": "TOTE BAG COTTON VEJA X BROOKLYN BRITTANY",
     "PageCurrency": "USD"
   },
   {
