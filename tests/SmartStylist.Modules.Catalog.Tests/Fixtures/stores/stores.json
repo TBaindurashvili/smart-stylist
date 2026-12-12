@@ -23,8 +23,8 @@
   {
     "Shop": "everlane",
     "Currency": "USD",
-    "PageUrl": "https://www.everlane.com/products/womens-waffle-sweater-in-cloud-heathered-soot",
-    "PageTitle": "Waffle Sweater in Cloud | Heathered Soot",
+    "PageUrl": "https://www.everlane.com/products/mens-varsity-logo-hoodie-heather-haze",
+    "PageTitle": "Varsity Logo Hoodie | Heather Haze",
     "PageCurrency": "USD"
   },
   {
@@ -36,30 +36,30 @@
   },
   {
     "Shop": "hilditchkey",
-    "Currency": "USD",
+    "Currency": "GBP",
     "PageUrl": "https://www.hilditchandkey.co.uk/products/green-pick-pick-weave-wool-toni-cap",
     "PageTitle": "Green Pick \u0026 Pick Weave Wool Toni Cap",
-    "PageCurrency": "USD"
+    "PageCurrency": "GBP"
   },
   {
     "Shop": "quince",
     "Currency": "USD",
-    "PageUrl": "https://www.quince.com/home/giza-cotton-sateen-sham-set",
-    "PageTitle": "Signature Giza Cotton Sateen Sham Set",
+    "PageUrl": "https://www.quince.com/women/extended-sizes-100-european-linen-long-sleeve-shirt",
+    "PageTitle": "Extended Sizes 100% European Linen Long Sleeve Shirt - Plus Size",
     "PageCurrency": "USD"
   },
   {
     "Shop": "redwing",
     "Currency": "USD",
-    "PageUrl": "https://www.redwingshoes.com/stories/120-year-capsule/",
-    "PageTitle": "Engineer",
+    "PageUrl": "https://www.redwingshoes.com/mens/waterproof-hunting-boots/",
+    "PageTitle": "Wingshooter",
     "PageCurrency": "USD"
   },
   {
     "Shop": "reebok",
     "Currency": "USD",
-    "PageUrl": "https://www.reebok.com/products/reebok-womens-classic-az-shoes-flex-blue-chalk-simple-beige-169485",
-    "PageTitle": "Women\u0027s Classic AZ Shoes",
+    "PageUrl": "https://www.reebok.com/products/reebok-womens-fuel-flex-run-shoes-ice-blue-pearl-grey-chalk-142415",
+    "PageTitle": "Women\u0027s Fuel Flex Run Shoes",
     "PageCurrency": "USD"
   },
   {
@@ -72,8 +72,8 @@
   {
     "Shop": "ssense",
     "Currency": "USD",
-    "PageUrl": "https://www.ssense.com/en-us/men/product/numbering/5116-earrings/19611411",
-    "PageTitle": "#5116 Earrings",
+    "PageUrl": "https://www.ssense.com/en-us/men/product/vivienne-westwood/black-bifold-wallet/19325641",
+    "PageTitle": "Black Bifold Wallet",
     "PageCurrency": "USD"
   },
   {
@@ -86,15 +86,15 @@
   {
     "Shop": "taylorstitch",
     "Currency": "USD",
-    "PageUrl": "https://www.taylorstitch.com/products/short-sleeve-newton-sweater-polo-in-navy-birdseye-merino-2612",
-    "PageTitle": "The Short Sleeve Newton Sweater Polo in Navy Birdseye Merino",
+    "PageUrl": "https://www.taylorstitch.com/products/california-shirt-in-washed-indigo-slub-2612",
+    "PageTitle": "The California",
     "PageCurrency": "USD"
   },
   {
     "Shop": "thursdayboots",
     "Currency": "USD",
-    "PageUrl": "https://thursdayboots.com/products/womens-penny-legend-chelsea-boot-black-gold",
-    "PageTitle": "Penny Legend | Black \u0026 Gold",
+    "PageUrl": "https://thursdayboots.com/products/_thrscnd_mens-court-leather-sneaker-white-navy",
+    "PageTitle": "[S] Court | White \u0026 Navy",
     "PageCurrency": "USD"
   },
   {
