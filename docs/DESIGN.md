@@ -1,0 +1,124 @@
+# Design
+
+How Wearworth looks and reads, on the website, in the browser extension and in Telegram. Every screen follows this
+file. Chosen by Temo on 2026-12-12 from the [UX review](UX-REVIEW.md): the calm stylist look (direction A) with the
+price bar and price chart from direction B.
+
+## The idea
+
+A stylist, not a spreadsheet. Each screen answers one question, in this order: **what is it, should I buy it, and
+why.** The reasoning (price history, style, size) is there when you want it, one tap down.
+
+The references are editorial fashion shops: SSENSE and Mytheresa (private captures in the project's
+`design-references-kit`; never copy their logos, text or photos). What we take from them:
+
+- The product picture does the talking: large, on a quiet ground, no frame or shadow around it.
+- Small, plain type under the picture: brand, name, price. No decoration.
+- A lot of space between items instead of lines and boxes.
+- Delivery and price facts stated in one plain sentence under the price.
+
+What we add that they don't have: **one verdict and one reason per item**, and the price history drawn simply.
+
+## Tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#F7F4EE` | Page ground (warm ivory). |
+| `--surface` | `#FFFFFF` | Forms, panels, the extension's cards. Product tiles sit on `--tile`. |
+| `--tile` | `#EFEBE3` | Behind product pictures and picture placeholders. |
+| `--ink` | `#191B1A` | Text, primary buttons. |
+| `--muted` | `#5C605D` | Secondary text. Passes 4.5:1 on `--bg`. |
+| `--line` | `#E4DFD5` | Hairlines and input borders. |
+| `--accent` | `#176B4D` | "Buy now", links, the price bar's low end, focus ring. |
+| `--accent-soft` | `#DCEFE6` | Behind the "Buy now" tag. |
+| `--warn` | `#7A4E08` / soft `#F6E7CC` | "Wait". |
+| `--bad` | `#9C2F27` / soft `#F4D9D6` | "Not a real sale", errors. |
+| `--quiet-soft` | `#ECE8E0` | "Still learning", "Checking again". |
+
+Verdict colours are always paired with a word, never colour alone.
+
+**Type.** Headings in **Fraunces** (500), body in **Inter** (400, 500, 600). Loaded from Google Fonts with system
+fallbacks (`Georgia, serif` and `system-ui, sans-serif`), so the app still reads well offline.
+
+| Role | Size / line height |
+| --- | --- |
+| Page title | Fraunces 40/44 (32/36 on phones) |
+| Section title | Fraunces 24/32 |
+| Item name | Fraunces 20/26 |
+| Body | Inter 15/24 |
+| Small, labels | Inter 13/20; labels uppercase with 0.08em letter spacing |
+| Price | Inter 600, 22/28 on cards, 32/40 on the item page |
+
+Prices use tabular figures.
+
+**Spacing.** An 8 px grid: every margin, padding and gap is 4, 8, 16, 24, 32, 48 or 64 px. Page side padding is
+24 px on phones and 40 px from 768 px up; content is at most 1200 px wide. Cards in a grid are 24 px apart.
+
+**Shape.** Radius 12 px on panels and pictures, 8 px on buttons and inputs, full round on tags. No shadows, no
+gradients, no coloured left borders.
+
+**Touch.** Every button and link that acts is at least 44 px tall.
+
+## Words
+
+- Say the result, then the reason: "Lowest price in 90 days", not "Real discount: 42%".
+- No machinery on the shopper's screens: no "collector", "Awin feed", CLI commands, config keys or scores out of 10.
+  Those live on the admin pages.
+- Verdict names: **Buy now**, **Wait**, **Checking again** (seen once, needs a second read), **Still learning**
+  (under two weeks of prices), **Not a real sale**.
+- Headings are statements ("Worth buying today"), not questions.
+- Every item shows the size we think fits ("Your size: M") or says we don't know it yet.
+
+## Pieces
+
+**Deal card.** Picture tile (4:5) with the verdict tag in its top-left corner; under it the brand in small caps,
+the name in Fraunces, the price with "usually X" beside it, one reason line (the verdict's headline, in the verdict
+colour), and the person's size. The whole card links to the item page; "View at shop" is the only button. No
+picture: the tile shows the brand's initial on `--tile`.
+
+**Price bar** (from direction B). A thin bar from the lowest price we've seen (left, green) to the usual price
+(right); a dark mark shows today's price. Under it: "low $X" and "usual $Y". Used on the item page and in the
+extension. Shown only once there are at least two days of prices.
+
+**Price chart** (from direction B). The daily lowest price as one dark line over the last 90 days, a dashed line at
+the usual price, and a dot on today. Dates at the ends only. Plain SVG drawn on the server, no chart library.
+
+**Verdict tag.** A rounded label: soft background, dark text of the same hue, one word or two.
+
+**Navigation.** Four links for the shopper: **Today**, **Deals**, **My style**, **My sizes**, and the person's name
+on the right (whose screens these are). The operator pages (data quality, catalogue, jobs) sit under **Admin**,
+a quiet link in the footer. On phones the links stay on one scrolling row under the logo.
+
+## Screens
+
+- **Today** (`/`): "Worth buying today" for the chosen person: the picks that passed price, style and size, as deal
+  cards. If there are none, say so plainly (that is the point) and show nothing else above the fold. Below: "Worth
+  waiting for" as a short list, then the Telegram link.
+- **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
+  verdicts under the tabs.
+- **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three
+  facts (lowest, usual, days watched), and "View at shop".
+- **My style** (`/style`, quiz), **My sizes** (`/fit`): forms on white panels, same type and spacing.
+- **Admin** (`/admin`, `/catalogue`, `/shops/{key}`): tables are fine here; same tokens.
+
+## Extension popup
+
+360 px wide. The verdict comes first: tag and headline ("Wait: it was $24.90 on Nov 20"), then the name and price,
+the price bar, the sizes with the person's size outlined, and "Open in Wearworth". Saving is automatic; the app key
+lives behind a "Settings" link, not in the popup. Same tokens and fonts as the site (system fallbacks if offline).
+
+## Telegram pick
+
+One message per pick, as a photo with a short caption and one button:
+
+```
+[photo]
+Buy now · Sunspel Riviera polo shirt
+$78, usually $135
+Lowest price in 90 days.
+Your size: M.
+[ View at shop ]
+```
+
+A short first message says how many picks there are today ("Good morning Temo. 1 thing is worth buying today.").
+At most 5 pick messages a day; the rest are named on the website. No picture: the same caption as a text message.
