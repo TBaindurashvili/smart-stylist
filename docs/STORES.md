@@ -31,4 +31,8 @@ that combines it with what was checked elsewhere.
   (`?country=US`, `GB` for Hilditch & Key, now read in its own GBP, `AU` for GANT). A page in another currency is still
   refused. Quince, Red Wing and Vince are not Shopify, so they are set to page JSON-LD only; their pages can't be asked
   for a country, so from Georgia they may still be refused (Quince showed CAD, Vince GEL). The daily runs are in the US.
+- **The 17 untried catalogue shops (2026-12-12):** only **Veja** reads (US store, page JSON-LD, now switched on).
+  Blocked: Akamai (Arket, COS, Madewell, & Other Stories, The North Face, Theory), Cloudflare (Aritzia), DataDome
+  (Sezane), PerimeterX (Salomon), Kasada (Nordstrom Rack), unnamed 403 (New Balance UK), timeouts (REI). No product
+  data in the page HTML: Charles Tyrwhitt, Spier & Mackay, Bergfreunde. Peper Harow's domain does not resolve.
 - Everything not read here relies on **sale emails** (27 stores send them to Temo's Gmail).
