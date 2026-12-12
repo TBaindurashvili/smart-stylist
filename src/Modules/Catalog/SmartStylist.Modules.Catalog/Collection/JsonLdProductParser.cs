@@ -46,16 +46,50 @@ internal static class JsonLdProductParser
                     var product = MapProduct(node.Value, productUrl, fallbackCurrency);
                     if (product is not null && product.Offers.Count > 0)
                     {
-                        return product;
+                        return WithPageSizes(product, document);
                     }
                 }
             }
         }
 
         // Embedded app state before Open Graph tags: it usually has every size, the tags only one price.
-        return ParseMicrodata(document, productUrl, fallbackCurrency)
+        var fallback = ParseMicrodata(document, productUrl, fallbackCurrency)
             ?? EmbeddedStateParser.Parse(html, productUrl, fallbackCurrency)
             ?? ParseMetaTags(document, productUrl, fallbackCurrency);
+        return fallback is { Offers.Count: > 0 } ? WithPageSizes(fallback, document) : fallback;
+    }
+
+    /// <summary>
+    /// One price without a size in the JSON-LD, but a size picker on the page (Salesforce Commerce Cloud shops): one
+    /// offer per size at that price, with the size's own stock and the selected colour. Offers with sizes, or more
+    /// than one price, are kept as they are: then the page's price is not known to hold for every size.
+    /// </summary>
+    private static ScrapedProduct WithPageSizes(ScrapedProduct product, AngleSharp.Html.Dom.IHtmlDocument document)
+    {
+        var offer = product.Offers[0];
+        if (product.Offers.Any(o => o.SizeLabel is not null || o.Price != offer.Price || o.ListPrice != offer.ListPrice || o.Currency != offer.Currency))
+        {
+            return product;
+        }
+
+        var sizes = PageSizes.Read(document);
+        if (sizes.Count == 0)
+        {
+            return product;
+        }
+
+        var colour = offer.Colour ?? PageSizes.SelectedColour(document);
+        var key = string.IsNullOrEmpty(offer.VariantKey) ? product.ExternalId : offer.VariantKey;
+        return product with
+        {
+            Offers = sizes.Select(size => offer with
+            {
+                VariantKey = $"{key}#{size.Value}",
+                SizeLabel = size.Label,
+                InStock = offer.InStock == false ? false : size.InStock,
+                Colour = colour,
+            }).ToList(),
+        };
     }
 
     /// <summary>schema.org microdata (itemprop attributes), used by many WooCommerce, OpenCart and older platforms.</summary>

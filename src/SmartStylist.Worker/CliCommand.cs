@@ -552,7 +552,8 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         }
     }
 
-    // read <product url> [--browser]: what the parser reads from one page; saves the HTML for tuning.
+    // read <product url> [--browser] [--folder <dir>]: what the parser reads from one page; saves the HTML for tuning
+    // (to the folder when given, named after the host and the page, for saving real pages as test fixtures).
     private async Task<int> ReadPageAsync(StoreReader reader, CancellationToken cancellationToken)
     {
         var url = new Uri(ShopKeys[0]);
@@ -560,7 +561,8 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
 
         if (result.Html is not null)
         {
-            var file = Path.GetFullPath($"read-{url.Host}.html");
+            var name = Folder is null ? $"read-{url.Host}" : $"{url.Host.Replace("www.", "")}-{Path.GetFileNameWithoutExtension(url.AbsolutePath.TrimEnd('/'))}{System.Text.RegularExpressions.Regex.Replace(url.Query, "[^A-Za-z0-9]+", "-").TrimEnd('-')}";
+            var file = Path.GetFullPath(Path.Combine(Folder ?? ".", $"{name}.html"));
             await File.WriteAllTextAsync(file, result.Html, cancellationToken);
             Console.WriteLine($"Saved the page to {file}");
         }
