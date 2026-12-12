@@ -9,7 +9,7 @@ namespace SmartStylist.Worker;
 /// Saves what each working store returned (its products.json and one product page, gzipped) plus stores.json with
 /// what the parsers read from them. The Catalog tests read these back, so a parser change that breaks a real store
 /// fails a test. Written by `read --samples --folder <dir>` (the "Refresh store samples" workflow). A page not read
-/// this time (a shop rate-limiting the runner) keeps its earlier sample instead of losing it.
+/// this time (a shop rate-limiting the runner), or a store that gave nothing at all, keeps its earlier sample.
 /// </summary>
 internal static class StoreSamples
 {
@@ -25,6 +25,14 @@ internal static class StoreSamples
         {
             if (reading.Sample is not { } sample || (sample.FeedJson is null && sample.PageHtml is null))
             {
+                // Nothing read today (blocked, broken or rate-limited): keep the earlier sample. "Read stores" and
+                // "Collect prices" report the broken store; losing its sample would fail CI for unrelated commits.
+                if (earlier.GetValueOrDefault(reading.ShopKey) is { } lastSample)
+                {
+                    manifest.Add(lastSample);
+                    Console.WriteLine($"::warning::{reading.ShopKey} gave no sample this time; its earlier sample is kept.");
+                }
+
                 continue;
             }
 

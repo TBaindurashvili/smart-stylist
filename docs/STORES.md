@@ -8,7 +8,7 @@ Which of the three store-reader methods works per store (see `Collection/StoreRe
 3. **Sale emails**: the store's newsletters, read by a small model (Haiku) into fixed fields and checked against
    the email text. Prices only arrive when a sale is on.
 
-A GitHub Actions job (`.github/workflows/read-stores.yml`) runs `read` every day at 04:00 UTC and commits its
+A GitHub Actions job (`.github/workflows/read-stores.yml`) runs `read` every day at 04:23 UTC and commits its
 table to [stores-read.md](stores-read.md) when something changed (run it now from the Actions tab: "Read stores",
 "Run workflow"). It runs from a US data centre: stores that block cloud addresses show as blocked there even if they
 load at home, Georgia-only redirects do not show, and sale emails are not read there. The table below is the summary

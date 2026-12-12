@@ -6,7 +6,7 @@ name: Collect prices
 # failed or read under half the products of its last good run; the database is saved either way.
 on:
   schedule:
-    - cron: "0 5,17 * * *"
+    - cron: "37 5,17 * * *" # off the hour: GitHub drops scheduled runs at :00 when busy
   workflow_dispatch:
 
 permissions:

@@ -8,7 +8,7 @@ name: Read stores
 # reported daily by "Collect prices", which fails for every switched-on store it cannot read.
 on:
   schedule:
-    - cron: "0 4 * * *"
+    - cron: "23 4 * * *" # off the hour: GitHub drops scheduled runs at :00 when busy
   workflow_dispatch:
 
 concurrency: store-files
