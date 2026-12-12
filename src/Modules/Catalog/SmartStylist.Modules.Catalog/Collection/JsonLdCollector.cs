@@ -28,6 +28,14 @@ internal abstract class JsonLdCollector(
 
         var urls = request.KnownProductUrls.Take(request.MaxProducts).ToList();
         string? sitemapError = null;
+        if (urls.Count < request.MaxProducts && pattern is not null && request.ListingUrls.Count > 0)
+        {
+            var listed = await sitemapReader.GetListedProductUrlsAsync(fetcher, request.ShopRoot, request.ListingUrls, pattern, request.MaxProducts * 2, cancellationToken);
+            var known = new HashSet<string>(urls, StringComparer.OrdinalIgnoreCase);
+            urls.AddRange(listed.Urls.Where(known.Add).Take(request.MaxProducts - urls.Count));
+            sitemapError = listed.LastError;
+        }
+
         if (urls.Count < request.MaxProducts)
         {
             var fromSitemap = await sitemapReader.GetProductUrlsAsync(

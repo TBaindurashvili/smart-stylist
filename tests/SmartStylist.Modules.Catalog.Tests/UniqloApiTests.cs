@@ -43,8 +43,19 @@ public class UniqloApiTests
         Assert.Equal(39.90m, m.ListPrice);
         Assert.Equal("09", m.Colour);
         Assert.True(m.InStock);
-        var xxxl = product.Offers.Single(o => o.SizeLabel == "3XL");
-        Assert.False(xxxl.InStock);
+        // The sold-out 3XL carries Uniqlo's placeholder price, so it is left out.
+        Assert.DoesNotContain(product.Offers, o => o.SizeLabel == "3XL");
+    }
+
+    [Fact]
+    public void A_product_sold_out_in_every_size_gives_no_prices()
+    {
+        // Real answer (Fixtures/pages): an old fleece jacket, every size STOCK_OUT at a $3.90 placeholder.
+        using var gzip = new System.IO.Compression.GZipStream(
+            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "pages", "uniqlo.com-l2s-withPrices-true-withStocks-true.html.gz")),
+            System.IO.Compression.CompressionMode.Decompress);
+
+        Assert.Null(UniqloL2sParser.Parse(new StreamReader(gzip).ReadToEnd(), "E408699-000", "u", "USD"));
     }
 
     [Fact]
@@ -83,6 +94,33 @@ public class UniqloApiTests
     }
 
     [Fact]
+    public async Task Reads_the_newest_codes_first_and_a_sold_out_product_makes_room_for_the_next()
+    {
+        await using var host = new TestHost(new ShopOptions
+        {
+            Key = "uniqlo", Name = "Uniqlo", BaseUrl = Root + "/us/en", Currency = "USD", Strategy = CollectorStrategy.UniqloApi,
+            SitemapUrl = Root + "/us/en/sitemap.xml", ProductUrlPattern = "/us/en/products/",
+        });
+        await host.InitializeAsync();
+        host.Web.Serve(Root + "/us/en/sitemap.xml", $"""
+            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+              <url><loc>{Root}/us/en/products/E408699-000/00</loc></url>
+              <url><loc>{Root}/us/en/products/E450535-000/00</loc></url>
+              <url><loc>{Root}/us/en/products/E470001-000/00</loc></url>
+            </urlset>
+            """, "application/xml");
+        host.Web.Serve(string.Format(Api, "E470001-000"), L2s(39.90m, null).Replace("IN_STOCK", "STOCK_OUT"), "application/json");
+        host.Web.Serve(string.Format(Api, "E450535-000"), L2s(39.90m, 29.90m), "application/json");
+
+        var run = await host.InScopeAsync(sp => sp.GetRequiredService<PriceCollectionService>().CollectAsync("uniqlo", 1, CancellationToken.None));
+
+        Assert.Equal(RunStatus.Succeeded, run.Status);
+        Assert.Equal(1, run.ProductsSeen);
+        Assert.Equal(1, run.PagesFailed);
+        Assert.DoesNotContain(host.Web.Requested, r => r.Contains("E408699-000", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Collects_from_the_api_and_refuses_the_sold_out_placeholder()
     {
         await using var host = new TestHost(new ShopOptions
@@ -106,8 +144,8 @@ public class UniqloApiTests
 
         Assert.Equal(RunStatus.Succeeded, run.Status);
         Assert.Equal(CollectorStrategy.UniqloApi, run.Strategy);
-        Assert.Equal(2, run.SnapshotsWritten);
-        Assert.Equal(2, run.PricesRejected);
+        Assert.Equal(1, run.SnapshotsWritten);
+        Assert.Equal(1, run.PricesRejected);
         var prices = await host.InScopeAsync(sp => sp.GetRequiredService<CatalogDbContext>().PriceSnapshots.Select(s => s.Price).ToListAsync());
         Assert.All(prices, p => Assert.Equal(29.90m, p));
         Assert.DoesNotContain(host.Web.Requested, r => r.Contains("/products/E450535-000/00", StringComparison.Ordinal) && !r.Contains("/api/", StringComparison.Ordinal));

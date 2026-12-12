@@ -74,6 +74,7 @@ public sealed class PriceCollectionService
             BaseUrl: baseUrl,
             Currency: shop.Currency,
             SitemapUrl: shopOptions?.SitemapUrl,
+            ListingUrls: shopOptions?.ListingUrls ?? [],
             ProductUrlPattern: shopOptions?.ProductUrlPattern,
             KnownProductUrls: knownUrls,
             MaxProducts: limit);

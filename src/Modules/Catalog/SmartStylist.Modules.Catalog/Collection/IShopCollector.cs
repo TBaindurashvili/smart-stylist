@@ -18,6 +18,7 @@ internal sealed record ShopRequest(
     Uri BaseUrl,
     string Currency,
     string? SitemapUrl,
+    IReadOnlyList<string> ListingUrls,
     string? ProductUrlPattern,
     IReadOnlyList<string> KnownProductUrls,
     int MaxProducts);

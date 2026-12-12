@@ -251,6 +251,15 @@ public sealed class StoreReader
         var pattern = string.IsNullOrWhiteSpace(options?.ProductUrlPattern)
             ? null
             : new Regex(options.ProductUrlPattern, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        if (pattern is not null && options!.ListingUrls.Count > 0)
+        {
+            var listed = await _sitemaps.GetListedProductUrlsAsync(Fetcher(useBrowser), root, options.ListingUrls, pattern, PagesToTry, cancellationToken);
+            if (listed.Urls.Count > 0)
+            {
+                return listed.Urls;
+            }
+        }
+
         var sitemap = await _sitemaps.GetProductUrlsAsync(
             Fetcher(useBrowser), root, new Uri(shop.BaseUrl), options?.SitemapUrl, pattern, PagesToTry, cancellationToken);
         if (sitemap.Urls.Count == 0 && sitemap.LastError is { } error)
