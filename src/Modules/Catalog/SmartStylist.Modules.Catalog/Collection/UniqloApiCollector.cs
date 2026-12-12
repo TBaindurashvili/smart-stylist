@@ -9,7 +9,9 @@ namespace SmartStylist.Modules.Catalog.Collection;
 /// <summary>
 /// Prices Uniqlo products from the shop's own commerce API instead of the page: the page's structured data shows a
 /// $1.90 placeholder on sold-out items. Product codes come from the page addresses (sitemap or earlier runs):
-/// /us/en/products/E422990-000/00 is product E422990-000, price group 00.
+/// /us/en/products/E422990-000/00 is product E422990-000, price group 00. The sitemap lists the oldest codes first,
+/// many of them sold out for good, so it is read newest code first, and a product with nothing in stock makes room for
+/// the next one (at most twice the limit is tried).
 /// </summary>
 internal sealed partial class UniqloApiCollector(
     HttpPageFetcher fetcher,
@@ -18,6 +20,9 @@ internal sealed partial class UniqloApiCollector(
     ILogger<UniqloApiCollector> logger) : IShopCollector
 {
     private const int ProbeProducts = 5;
+
+    /// <summary>Product addresses read from the sitemap: the whole Uniqlo product sitemap is one file.</summary>
+    private const int SitemapUrls = 10_000;
 
     public CollectorStrategy Strategy => CollectorStrategy.UniqloApi;
 
@@ -32,12 +37,13 @@ internal sealed partial class UniqloApiCollector(
         if (pages.Count < request.MaxProducts)
         {
             var fromSitemap = await sitemapReader.GetProductUrlsAsync(
-                fetcher, request.ShopRoot, request.BaseUrl, request.SitemapUrl, pattern, request.MaxProducts * 2, cancellationToken);
-            pages.AddRange(fromSitemap.Urls.Select(u => ProductPage.From(u)).OfType<ProductPage>());
+                fetcher, request.ShopRoot, request.BaseUrl, request.SitemapUrl, pattern, SitemapUrls, cancellationToken);
+            pages.AddRange(fromSitemap.Urls.Select(u => ProductPage.From(u)).OfType<ProductPage>()
+                .OrderByDescending(p => p.Code, StringComparer.Ordinal).ThenBy(p => p.PriceGroup, StringComparer.Ordinal));
             sitemapError = fromSitemap.LastError;
         }
 
-        pages = pages.DistinctBy(p => (p.Code, p.PriceGroup)).Take(request.MaxProducts).ToList();
+        pages = pages.DistinctBy(p => (p.Code, p.PriceGroup)).Take(request.MaxProducts * 2).ToList();
         if (pages.Count == 0)
         {
             throw new CollectorUnusableException(
@@ -50,6 +56,11 @@ internal sealed partial class UniqloApiCollector(
         string? lastError = null;
         foreach (var page in pages)
         {
+            if (products.Count >= request.MaxProducts)
+            {
+                break;
+            }
+
             if (products.Count == 0 && failed >= ProbeProducts)
             {
                 throw new CollectorUnusableException($"UniqloApi: first {ProbeProducts} products gave no price. Last error: {lastError}");
@@ -80,7 +91,7 @@ internal sealed partial class UniqloApiCollector(
                 else
                 {
                     failed++;
-                    lastError = "no sizes with a price in the answer";
+                    lastError = "no size in stock with a price in the answer";
                 }
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
@@ -163,8 +174,10 @@ internal static class UniqloL2sParser
             var basePrice = Amount(price, "base");
             var promoPrice = Amount(price, "promo");
             var today = promoPrice ?? basePrice;
-            if (today is null)
+            var inStock = InStock(ById(stocks, id) ?? (l2.TryGetProperty("stock", out var st) ? st : default));
+            if (today is null || inStock == false)
             {
+                // A sold-out size carries a placeholder price ($3.90 on a $40 fleece jacket): never save it.
                 continue;
             }
 
@@ -175,7 +188,7 @@ internal static class UniqloL2sParser
                 Price: today.Value,
                 ListPrice: promoPrice is not null && basePrice > promoPrice ? basePrice : null,
                 Currency: CurrencyOf(price) ?? fallbackCurrency,
-                InStock: InStock(ById(stocks, id) ?? (l2.TryGetProperty("stock", out var st) ? st : default)),
+                InStock: inStock,
                 Colour: colour is not null && details?.Colours.GetValueOrDefault(colour) is { } name ? $"{colour} {name}" : colour));
         }
 
