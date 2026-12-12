@@ -162,52 +162,88 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
     /// <summary>A run in which a store read under half the products of its last good run counts as a failure.</summary>
     private const double MinShareOfLastRun = 0.5;
 
+    /// <summary>Stores collected at the same time. Each store keeps its own pause between requests.</summary>
+    private const int StoresAtOnce = 4;
+
     /// <summary>
     /// Collects each enabled store (or the ones named) in its own scope, so one store's failure never stops the
-    /// others. Returns true when any store failed or read far fewer products than last time, so the exit code is 1.
+    /// others. Stores run side by side (one at a time per store, so each keeps its own pace), except Shopify stores and
+    /// browser stores: Shopify rate-limits a machine across all its stores, and there is one browser, so each of those
+    /// groups runs one store after another. Run one by one, the stores took longer than the 90-minute job limit.
+    /// Returns true when any store failed or read far fewer products than last time, so the exit code is 1.
     /// </summary>
     private async Task<bool> CollectAsync(IServiceProvider services, IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
     {
         var db = provider.GetRequiredService<CatalogDbContext>();
-        var keys = ShopKeys.Count > 0
-            ? ShopKeys
-            : await db.Shops.Where(s => s.Enabled && !s.Dropped).OrderBy(s => s.Key).Select(s => s.Key).ToListAsync(cancellationToken);
-
-        var problems = new List<string>();
-        foreach (var key in keys)
+        var shops = await db.Shops.AsNoTracking()
+            .Where(s => ShopKeys.Count > 0 ? ShopKeys.Contains(s.Key) : s.Enabled && !s.Dropped)
+            .OrderBy(s => s.Key)
+            .Select(s => new { s.Key, Strategy = s.ConfiguredStrategy == CollectorStrategy.Auto ? s.DetectedStrategy : s.ConfiguredStrategy })
+            .ToListAsync(cancellationToken);
+        var lanes = shops
+            .GroupBy(s => s.Strategy switch
+            {
+                CollectorStrategy.SitemapJsonLd or CollectorStrategy.UniqloApi => s.Key,     // own host, own pace
+                CollectorStrategy.BrowserJsonLd => "browser",
+                _ => "shopify",                                                               // Shopify, or tried first
+            })
+            .Select(g => g.Select(s => s.Key).ToList())
+            .OrderByDescending(lane => lane.Count)
+            .ToList();
+        var unknown = ShopKeys.Except(shops.Select(s => s.Key)).ToList();
+        if (unknown.Count > 0)
         {
-            // A fresh scope per shop keeps each DbContext small and isolated.
-            await using var shopScope = services.CreateAsyncScope();
-            var shopDb = shopScope.ServiceProvider.GetRequiredService<CatalogDbContext>();
-            var lastGood = await shopDb.CollectionRuns.AsNoTracking()
-                .Where(r => r.Shop.Key == key && r.Status == RunStatus.Succeeded)
-                .OrderByDescending(r => r.StartedAt).Select(r => (int?)r.ProductsSeen).FirstOrDefaultAsync(cancellationToken);
-            var run = await shopScope.ServiceProvider.GetRequiredService<PriceCollectionService>().CollectAsync(key, Limit, cancellationToken);
-            var line = $"{key,-16} {run.Status,-10} {run.Strategy?.ToString() ?? "-",-14} {run.ProductsSeen,5} products {run.SnapshotsWritten,6} prices";
-            Console.WriteLine(line);
-            runLog.WriteLine(line);
-
-            if (run.Status != RunStatus.Succeeded)
-            {
-                problems.Add($"{key}: failed ({run.Error?.Split(" | ")[0]})");
-            }
-            else if (run.PagesFailed > run.ProductsSeen)
-            {
-                problems.Add($"{key}: {run.PagesFailed} pages failed, only {run.ProductsSeen} products read");
-            }
-            else if (lastGood is > 0 && run.ProductsSeen < lastGood * MinShareOfLastRun)
-            {
-                problems.Add($"{key}: read {run.ProductsSeen} products, last good run {lastGood}");
-            }
+            throw new InvalidOperationException($"Unknown shop(s): {string.Join(", ", unknown)}. Check Catalog:Shops in catalogue.json.");
         }
 
-        foreach (var problem in problems)
+        var problems = new System.Collections.Concurrent.ConcurrentBag<string>();
+        await Parallel.ForEachAsync(lanes, new ParallelOptions { MaxDegreeOfParallelism = StoresAtOnce, CancellationToken = cancellationToken },
+            async (lane, laneCancellation) =>
+            {
+                foreach (var key in lane)
+                {
+                    if (await CollectShopAsync(services, key, runLog, laneCancellation) is { } problem)
+                    {
+                        problems.Add(problem);
+                    }
+                }
+            });
+
+        foreach (var problem in problems.Order())
         {
             Console.WriteLine($"PROBLEM {problem}");
             runLog.WriteLine($"PROBLEM {problem}");
         }
 
         return problems.Count > 0;
+    }
+
+    /// <summary>Collects one store in a fresh scope (a small, isolated DbContext). Returns its problem, or null.</summary>
+    private async Task<string?> CollectShopAsync(IServiceProvider services, string key, RunLogFile runLog, CancellationToken cancellationToken)
+    {
+        await using var shopScope = services.CreateAsyncScope();
+        var shopDb = shopScope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        var lastGood = await shopDb.CollectionRuns.AsNoTracking()
+            .Where(r => r.Shop.Key == key && r.Status == RunStatus.Succeeded)
+            .OrderByDescending(r => r.StartedAt).Select(r => (int?)r.ProductsSeen).FirstOrDefaultAsync(cancellationToken);
+        var run = await shopScope.ServiceProvider.GetRequiredService<PriceCollectionService>().CollectAsync(key, Limit, cancellationToken);
+        var line = $"{key,-16} {run.Status,-10} {run.Strategy?.ToString() ?? "-",-14} {run.ProductsSeen,5} products {run.SnapshotsWritten,6} prices";
+        Console.WriteLine(line);
+        runLog.WriteLine(line);
+
+        if (run.Status != RunStatus.Succeeded)
+        {
+            return $"{key}: failed ({run.Error?.Split(" | ")[0]})";
+        }
+
+        if (run.PagesFailed > run.ProductsSeen)
+        {
+            return $"{key}: {run.PagesFailed} pages failed, only {run.ProductsSeen} products read";
+        }
+
+        return lastGood is > 0 && run.ProductsSeen < lastGood * MinShareOfLastRun
+            ? $"{key}: read {run.ProductsSeen} products, last good run {lastGood}"
+            : null;
     }
 
     /// <summary>picks [person] | picks send | picks link &lt;person&gt; | picks outcomes. A person is a profile id or name.</summary>

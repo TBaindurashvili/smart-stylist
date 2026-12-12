@@ -16,7 +16,7 @@ public sealed class EgressRouter : IDisposable
     private readonly IReadOnlyList<(ShopDomains Domains, string Egress)> _routes;
     private readonly Func<string, EgressOptions, HttpMessageHandler> _handlerFactory;
     private readonly Dictionary<string, (HttpClient Client, SemaphoreSlim Gate)> _clients = [];
-    private readonly Dictionary<string, DateTimeOffset> _lastRequest = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _lastRequest = new();
     private readonly Lock _lock = new();
 
     public EgressRouter(IOptions<CatalogOptions> options)

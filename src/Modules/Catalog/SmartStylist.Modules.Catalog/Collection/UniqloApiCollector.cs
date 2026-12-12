@@ -52,7 +52,8 @@ internal sealed partial class UniqloApiCollector(
 
         var (region, language) = Locale(request.BaseUrl);
         var products = new List<ScrapedProduct>();
-        var failed = 0;
+        var failed = 0;   // the API did not answer: counted as failed pages by the health check
+        var soldOut = 0;  // answered, nothing in stock with a price: not a failure
         string? lastError = null;
         foreach (var page in pages)
         {
@@ -61,7 +62,7 @@ internal sealed partial class UniqloApiCollector(
                 break;
             }
 
-            if (products.Count == 0 && failed >= ProbeProducts)
+            if (products.Count == 0 && failed + soldOut >= ProbeProducts)
             {
                 throw new CollectorUnusableException($"UniqloApi: first {ProbeProducts} products gave no price. Last error: {lastError}");
             }
@@ -70,6 +71,15 @@ internal sealed partial class UniqloApiCollector(
             try
             {
                 var json = await fetcher.GetPageAsync(new Uri(request.ShopRoot, $"{productApi}/l2s?withPrices=true&withStocks=true"), cancellationToken);
+                if (UniqloL2sParser.Parse(json, page.Code, page.Url, request.Currency, null) is not { Offers.Count: > 0 })
+                {
+                    // Sold out: skip the details request too, the next product takes its place.
+                    soldOut++;
+                    lastError = "no size in stock with a price in the answer";
+                    await Task.Delay(options.Value.RequestDelayMs, cancellationToken);
+                    continue;
+                }
+
                 // The name and colour names; also what the price sanity check needs to know the category.
                 UniqloDetails? details = null;
                 try
@@ -83,16 +93,7 @@ internal sealed partial class UniqloApiCollector(
                     logger.LogDebug("Uniqlo details failed for {Code}: {Error}", page.Code, ex.Message.FirstLine());
                 }
 
-                var product = UniqloL2sParser.Parse(json, page.Code, page.Url, request.Currency, details);
-                if (product is { Offers.Count: > 0 })
-                {
-                    products.Add(product);
-                }
-                else
-                {
-                    failed++;
-                    lastError = "no size in stock with a price in the answer";
-                }
+                products.Add(UniqloL2sParser.Parse(json, page.Code, page.Url, request.Currency, details)!);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
@@ -109,6 +110,8 @@ internal sealed partial class UniqloApiCollector(
             throw new CollectorUnusableException($"UniqloApi: none of {pages.Count} products gave a price. Last error: {lastError}");
         }
 
+        logger.LogInformation("Uniqlo: {Priced} priced, {SoldOut} sold out, {Failed} failed requests{LastError}",
+            products.Count, soldOut, failed, failed > 0 ? $" (last: {lastError})" : "");
         return new CollectorResult(products, failed);
     }
 

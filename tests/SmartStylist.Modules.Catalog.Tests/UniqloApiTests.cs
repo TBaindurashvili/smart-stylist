@@ -94,7 +94,7 @@ public class UniqloApiTests
     }
 
     [Fact]
-    public async Task Reads_the_newest_codes_first_and_a_sold_out_product_makes_room_for_the_next()
+    public async Task Reads_the_newest_codes_first_and_a_sold_out_product_makes_room_for_the_next_without_counting_as_failed()
     {
         await using var host = new TestHost(new ShopOptions
         {
@@ -116,8 +116,9 @@ public class UniqloApiTests
 
         Assert.Equal(RunStatus.Succeeded, run.Status);
         Assert.Equal(1, run.ProductsSeen);
-        Assert.Equal(1, run.PagesFailed);
+        Assert.Equal(0, run.PagesFailed); // sold out is not a failed page: the health check must not flag it
         Assert.DoesNotContain(host.Web.Requested, r => r.Contains("E408699-000", StringComparison.Ordinal));
+        Assert.DoesNotContain(host.Web.Requested, r => r.Contains("E470001-000/price-groups/00/details", StringComparison.Ordinal));
     }
 
     [Fact]
