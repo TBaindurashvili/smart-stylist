@@ -2,8 +2,14 @@ name: Refresh store samples
 
 # Run by hand. Reads every store once and commits what each working store returned (gzipped products.json and one
 # product page) to the Catalog tests' Fixtures/stores, so parser changes are tested against real store pages.
+# With "pages" (product page addresses, space-separated) it saves only those pages, to Fixtures/pages.
 on:
   workflow_dispatch:
+    inputs:
+      pages:
+        description: "Only save these product pages (space-separated URLs) to Fixtures/pages"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -28,11 +34,23 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: dotnet run -c Release --project src/SmartStylist.Worker -- read --samples --folder "$GITHUB_WORKSPACE/tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores"
+      - if: inputs.pages == ''
+        run: dotnet run -c Release --project src/SmartStylist.Worker -- read --samples --folder "$GITHUB_WORKSPACE/tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores"
+      - if: inputs.pages != ''
+        env:
+          PAGES: ${{ inputs.pages }}
+        run: |
+          folder="$GITHUB_WORKSPACE/tests/SmartStylist.Modules.Catalog.Tests/Fixtures/pages"
+          mkdir -p "$folder"
+          dotnet build -c Release src/SmartStylist.Worker -v q
+          for url in $PAGES; do
+            dotnet run -c Release --no-build --project src/SmartStylist.Worker -- read "$url" --folder "$folder" || echo "::warning::No price read from $url"
+          done
+          gzip -f "$folder"/*.html || true
       - name: Commit the samples
         run: |
           rm -f tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores/stores-read.md
-          git add tests/SmartStylist.Modules.Catalog.Tests/Fixtures/stores
+          git add -A tests/SmartStylist.Modules.Catalog.Tests/Fixtures
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
