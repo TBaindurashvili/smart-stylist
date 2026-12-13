@@ -16,7 +16,8 @@ internal static partial class ShopifyFeedParser
     public static IReadOnlyList<ScrapedProduct> Parse(string json, Uri shopRoot, string currency)
     {
         using var document = JsonDocument.Parse(json);
-        if (!document.RootElement.TryGetProperty("products", out var products) || products.ValueKind != JsonValueKind.Array)
+        if (document.RootElement.ValueKind != JsonValueKind.Object
+            || !document.RootElement.TryGetProperty("products", out var products) || products.ValueKind != JsonValueKind.Array)
         {
             throw new FormatException("Not a Shopify products feed: no 'products' array.");
         }

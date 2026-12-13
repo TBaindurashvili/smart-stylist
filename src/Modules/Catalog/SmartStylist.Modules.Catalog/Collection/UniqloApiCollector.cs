@@ -158,8 +158,8 @@ internal static class UniqloL2sParser
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
-        var result = root.TryGetProperty("result", out var r) ? r : root;
-        if (!result.TryGetProperty("l2s", out var l2s) || l2s.ValueKind != JsonValueKind.Array)
+        var result = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("result", out var r) ? r : root;
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("l2s", out var l2s) || l2s.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
@@ -202,7 +202,13 @@ internal static class UniqloL2sParser
     public static UniqloDetails? ParseDetails(string json)
     {
         using var document = JsonDocument.Parse(json);
-        var result = document.RootElement.TryGetProperty("result", out var r) ? r : document.RootElement;
+        var root = document.RootElement;
+        var result = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("result", out var r) ? r : root;
+        if (result.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
         var name = Text(result, "name");
         if (string.IsNullOrWhiteSpace(name))
         {

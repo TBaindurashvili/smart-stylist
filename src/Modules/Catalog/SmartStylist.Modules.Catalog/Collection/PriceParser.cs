@@ -8,7 +8,7 @@ internal static partial class PriceParser
 {
     /// <summary>
     /// Parses prices as shops write them: 59.4, "59.40", "1,299.00", "59,40", "1.299,00", "$59.40".
-    /// Returns null for anything that is not one clear positive amount: two numbers ("Was $79 Now $59", "2 for $30")
+    /// Returns null for anything that is not one clear positive amount (a negative "-5" is refused, not read as 5): two numbers ("Was $79 Now $59", "2 for $30")
     /// and a lone dot before three digits ("1.299": 1299 or 1.299?) are refused, because a wrong price is worse
     /// than none.
     /// </summary>
@@ -26,7 +26,7 @@ internal static partial class PriceParser
         }
 
         var text = numbers[0].Value;
-        if (AmbiguousDotRegex().IsMatch(text))
+        if (AmbiguousDotRegex().IsMatch(text) || NegativeRegex().IsMatch(raw[..numbers[0].Index]))
         {
             return null;
         }
@@ -65,6 +65,10 @@ internal static partial class PriceParser
 
     [GeneratedRegex(@"\d(?:[\d.,]*\d)?")]
     private static partial Regex NumberRegex();
+
+    /// <summary>A minus sign right before the number, maybe with a currency sign between: "-5", "$-5", "- $5", "−5".</summary>
+    [GeneratedRegex(@"[-\u2212]\s*\p{Sc}?\s*$")]
+    private static partial Regex NegativeRegex();
 
     /// <summary>"1.299" or "12.345": one dot and exactly three digits after it, no comma.</summary>
     [GeneratedRegex(@"^\d{1,3}\.\d{3}$")]

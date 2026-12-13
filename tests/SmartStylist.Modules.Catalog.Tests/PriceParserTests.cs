@@ -25,5 +25,8 @@ public class PriceParserTests
     [InlineData("2 for $30")]
     [InlineData("1.299")]
     [InlineData("€1.299")]
+    [InlineData("-5")]
+    [InlineData("$-59.00")]
+    [InlineData("- $59")]
     public void Rejects_missing_or_zero_prices(string? raw) => Assert.Null(PriceParser.Parse(raw));
 }
