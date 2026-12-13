@@ -10,7 +10,8 @@ internal sealed record PageSize(string Value, string Label, bool InStock);
 /// Reads the size picker and the selected colour from a product page's HTML. Salesforce Commerce Cloud shops
 /// (Barbour, Veja, Red Wing) publish one Offer without a size in their JSON-LD, but render every size as a button or
 /// option: <c>data-attr="size"</c> around <c>data-attr-value</c> elements, or <c>data-type="size"</c> buttons.
-/// A size marked disabled, unselectable or "out of stock" is not in stock.
+/// A size marked disabled, unselectable, sold-out or "out of stock" is not in stock, whether the mark is on the button
+/// itself or on its list item (Veja puts <c>disabled sold-out</c> on the <c>&lt;li&gt;</c> around the button).
 /// </summary>
 internal static class PageSizes
 {
@@ -49,7 +50,12 @@ internal static class PageSizes
     }
 
     private static bool Unavailable(IElement element) =>
+        Marked(element) || (element.ParentElement is { LocalName: "li" } item && Marked(item));
+
+    private static bool Marked(IElement element) =>
         element.HasAttribute("disabled")
+        || element.ClassList.Contains("disabled")
+        || element.ClassList.Contains("sold-out")
         || string.Equals(element.GetAttribute("aria-disabled"), "true", StringComparison.OrdinalIgnoreCase)
         || element.ClassList.Contains("unselectable")
         || (element.GetAttribute("aria-label") ?? "").Contains("out of stock", StringComparison.OrdinalIgnoreCase);

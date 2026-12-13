@@ -36,6 +36,10 @@ public class PageSizesTests
         Assert.True(product.Offers.Count >= 10);
         Assert.All(product.Offers, o => Assert.Equal(155.00m, o.Price));
         Assert.All(product.Offers, o => Assert.StartsWith("CA0120535#", o.VariantKey));
+        // Veja marks a sold-out size on the list item around the button, not on the button.
+        Assert.True(Assert.Single(product.Offers, o => o.SizeLabel == "W10 / M8").InStock);
+        Assert.False(Assert.Single(product.Offers, o => o.SizeLabel == "M10").InStock);
+        Assert.True(Assert.Single(product.Offers, o => o.SizeLabel == "M12.5").InStock);
     }
 
     [Fact]
