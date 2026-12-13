@@ -2,7 +2,7 @@ name: Collect prices
 
 # Twice a day: restore the price database, collect every enabled store, save the database again.
 # The database lives as the "price-db" release's asset (catalog.dump), so price history survives between runs.
-# Two runs a day give every price its second read (a deal needs one). The job fails, and GitHub emails, when a store
+# Two runs a day give every price its second read (a deal needs one). Reddit tips run first (docs/TIPS.md). The job fails, and GitHub emails, when a store
 # failed or read under half the products of its last good run; the database is saved either way.
 on:
   schedule:
@@ -47,6 +47,17 @@ jobs:
           else
             echo "No saved database yet: starting empty."
           fi
+      - name: Reddit tips
+        # r/frugalmalefashion posts about catalogue brands: each linked product page is read on the shop now, so the
+        # Collect step below gives it its second read. Off (passes) until the Reddit app secrets exist (docs/TIPS.md).
+        id: tips
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          Tips__ClientId: ${{ secrets.REDDIT_CLIENT_ID }}
+          Tips__ClientSecret: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          Tips__Username: ${{ secrets.REDDIT_USERNAME }}
+        run: dotnet run -c Release --project src/SmartStylist.Worker -- tips
       - name: Collect
         id: collect
         continue-on-error: true
@@ -66,4 +77,9 @@ jobs:
         if: steps.collect.outcome == 'failure'
         run: |
           echo "::error::A store failed or read far fewer products than before: see PROBLEM lines in the Collect step."
+          exit 1
+      - name: Fail when Reddit tips failed
+        if: steps.tips.outcome == 'failure'
+        run: |
+          echo "::error::Reddit could not be read: see the PROBLEM line in the Reddit tips step."
           exit 1

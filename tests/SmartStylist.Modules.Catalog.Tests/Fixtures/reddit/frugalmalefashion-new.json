@@ -1,0 +1,26 @@
+{
+  "kind": "Listing",
+  "data": {
+    "after": "t3_t0007",
+    "dist": 8,
+    "modhash": "",
+    "children": [
+      {"kind": "t3", "data": {"id": "t0001", "name": "t3_t0001", "subreddit": "frugalmalefashion", "title": "[Everlane] The Organic Cotton Crew - $18 (was $30)", "is_self": false, "domain": "everlane.com",
+        "url": "https://www.everlane.com/products/mens-organic-cotton-crew-tee-black?utm_source=reddit&code=FMF20", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0001/everlane_the_organic_cotton_crew_18/", "created_utc": 1765609200.0, "removed_by_category": null, "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0002", "name": "t3_t0002", "subreddit": "frugalmalefashion", "title": "[Todd Snyder] Extra 40% off sale styles with code EXTRA40", "is_self": false, "domain": "toddsnyder.com",
+        "url": "https://www.toddsnyder.com/collections/sale", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0002/todd_snyder_extra_40_off/", "created_utc": 1765605600.0, "removed_by_category": null, "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0003", "name": "t3_t0003", "subreddit": "frugalmalefashion", "title": "[Huckberry] Taylor Stitch Chore Coat &amp; Jacks, up to 40% off", "is_self": true, "domain": "self.frugalmalefashion",
+        "url": "https://www.reddit.com/r/frugalmalefashion/comments/t0003/huckberry_taylor_stitch/", "selftext": "Chore coat: [link](https://huckberry.com/store/taylor-stitch/category/p/80001-chore-coat?ref=fmf)\n\nCode HUCK10 stacks.", "permalink": "/r/frugalmalefashion/comments/t0003/huckberry_taylor_stitch/", "created_utc": 1765602000.0, "removed_by_category": null, "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0004", "name": "t3_t0004", "subreddit": "frugalmalefashion", "title": "[Nordstrom Rack] Nike Air Max 90 $60", "is_self": false, "domain": "nordstromrack.com",
+        "url": "https://www.nordstromrack.com/s/nike-air-max-90/123", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0004/nike/", "created_utc": 1765598400.0, "removed_by_category": null, "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0005", "name": "t3_t0005", "subreddit": "frugalmalefashion", "title": "[Arc'teryx] Beta LT price error $99", "is_self": false, "domain": "arcteryx.com",
+        "url": "https://arcteryx.com/us/en/shop/mens/beta-lt-jacket", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0005/arcteryx/", "created_utc": 1765594800.0, "removed_by_category": "moderator", "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0006", "name": "t3_t0006", "subreddit": "frugalmalefashion", "title": "Daily Discussion Thread - December 13, 2026", "is_self": true, "domain": "self.frugalmalefashion",
+        "url": "https://www.reddit.com/r/frugalmalefashion/comments/t0006/daily/", "selftext": "Ask about deals here.", "permalink": "/r/frugalmalefashion/comments/t0006/daily/", "created_utc": 1765591200.0, "removed_by_category": null, "stickied": true}},
+      {"kind": "t3", "data": {"id": "t0007", "name": "t3_t0007", "subreddit": "frugalmalefashion", "title": "[Uniqlo] Merino crew neck sweaters $19.90", "is_self": false, "domain": "uniqlo.com",
+        "url": "https://www.uniqlo.com/us/en/products/E450535-000/00?colorDisplayCode=09", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0007/uniqlo/", "created_utc": 1765587600.0, "removed_by_category": null, "stickied": false}},
+      {"kind": "t3", "data": {"id": "t0008", "name": "t3_t0008", "subreddit": "frugalmalefashion", "title": "[Everlane] Same tee in white", "is_self": false, "domain": "everlane.com",
+        "url": "https://everlane.com/products/mens-organic-cotton-crew-tee-black", "selftext": "", "permalink": "/r/frugalmalefashion/comments/t0008/everlane_white/", "created_utc": 1765584000.0, "removed_by_category": null, "stickied": false}}
+    ]
+  }
+}

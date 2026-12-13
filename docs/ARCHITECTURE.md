@@ -54,6 +54,10 @@ Everything ends as a `PriceSnapshot`: one price per product, variant (colour + s
 | Sale emails, read by Claude and checked by code | `Newsletters/NewsletterImportService` + `ExtractionGuard` | `Newsletter` |
 | Old prices: Wayback Machine, written-down tables | `Evidence/*` via `OutsideEvidenceWriter` | `Archive`, `ManualHistory` |
 
+**Tips** are not a way in for prices. `Tips/TipCheckService` reads new r/frugalmalefashion posts (Reddit Data API,
+`RedditClient`), keeps the ones naming a catalogue brand (`TipMatcher`), and reads each linked product page on the
+shop itself through `PageCaptureService`. A post's price, code or link never reaches the database. See [TIPS.md](TIPS.md).
+
 The first four share **`PriceWriter`**: it matches a product by id or page address, runs **`PriceSanityCheck`**
 (refuses placeholders and teasers) and replaces today's price of each variant. Emails and outside evidence have
 their own writers because they are dated in the past and must never overwrite a price the app saw itself.

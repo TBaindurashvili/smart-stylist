@@ -118,6 +118,14 @@ phone app, Armenia.
 
 ## Done
 
+- **Reddit deal tips** (2026-12-13, Temo's ask). `tips` CLI and a step in Collect prices: new r/frugalmalefashion posts
+  that name a catalogue brand are leads. A linked product page on that brand's shop is read on the shop, and from then
+  on it is crawled like any known product, so it becomes a deal only through the twice-read and history rules. Nothing
+  from a post (price, code, link, text) is stored. See [TIPS.md](TIPS.md). Learned: Reddit closed RSS on 2026-11-13,
+  blocks requests without OAuth, needs every new app approved (register before 2027-01-12), and closes its public API in
+  March 2027. Commercial use needs Reddit's written approval, so the paid app needs a deal with Reddit or must drop
+  this source at launch. It stays off until Temo has an approved app.
+
 - **Today page for a first visit** (2026-12-12). A visitor with no style profile used to get a blank, forever
   "Loading…" home page. Now `/` has three states (`DailyPicks.TodayAsync`, a test for each): a welcome with one
   "Take the style quiz" button and today's best deals; for a person with no picks, a plain line saying so and the best

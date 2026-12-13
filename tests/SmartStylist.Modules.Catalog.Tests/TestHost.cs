@@ -9,6 +9,7 @@ using SmartStylist.Modules.Catalog.Affiliates;
 using SmartStylist.Modules.Catalog.Collection;
 using SmartStylist.Modules.Catalog.Newsletters;
 using SmartStylist.Modules.Catalog.Persistence;
+using SmartStylist.Modules.Catalog.Tips;
 
 namespace SmartStylist.Modules.Catalog.Tests;
 
@@ -27,6 +28,8 @@ internal sealed class TestHost : IAsyncDisposable
     public FakeExtractor Extractor { get; } = new();
 
     public FakeLinks Links { get; } = new();
+
+    public FakeReddit Reddit { get; } = new();
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 10, 24, 5, 0, 0, TimeSpan.Zero));
 
@@ -78,6 +81,7 @@ internal sealed class TestHost : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<INewsletterExtractor>(Extractor);
         services.AddSingleton<ILinkResolver>(Links);
+        services.AddSingleton<IRedditClient>(Reddit);
 
         _services = services.BuildServiceProvider();
     }
@@ -132,6 +136,13 @@ internal sealed class FakeLinks : ILinkResolver
 
     public Task<Uri?> ResolveAsync(string link, ShopDomains shop, CancellationToken cancellationToken) =>
         Task.FromResult(Targets.GetValueOrDefault(link));
+}
+
+internal sealed class FakeReddit : IRedditClient
+{
+    public IReadOnlyList<RedditPost> Posts { get; set; } = [];
+
+    public Task<IReadOnlyList<RedditPost>> NewPostsAsync(CancellationToken cancellationToken) => Task.FromResult(Posts);
 }
 
 internal sealed class ListMailSource(params InboxMessage[] messages) : IMailSource

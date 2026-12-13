@@ -127,6 +127,7 @@ public sealed class BrowserWatchService
                 PageCaptureStatus.Saved => ($"{result.Price:0.00} {result.Currency}" +
                                             (result.ListPrice is { } was ? $" (was {was:0.00})" : "") + SizeNote(watched.Size, result), false),
                 PageCaptureStatus.Refused => ("the page's prices failed the sanity check", false),
+                PageCaptureStatus.OtherCurrency => ("the page is priced in another currency (a country site)", false),
                 _ => ("no price on the page", false),
             };
             watched.LastError = result.Status == PageCaptureStatus.Saved ? null : outcome.Text;

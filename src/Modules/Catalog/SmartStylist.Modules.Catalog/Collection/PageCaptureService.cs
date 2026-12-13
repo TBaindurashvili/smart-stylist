@@ -17,6 +17,9 @@ public enum PageCaptureStatus
 
     /// <summary>The page had prices, but the sanity check refused all of them (e.g. a sold-out placeholder).</summary>
     Refused,
+
+    /// <summary>A page the app read itself was priced in another currency than the shop's (its site for another country).</summary>
+    OtherCurrency,
 }
 
 public sealed record CapturedSize(string Label, decimal Price, bool? InStock);
@@ -68,6 +71,11 @@ public sealed class PageCaptureService(CatalogDbContext db, PriceWriter writer)
         if (scraped is null)
         {
             return new PageCaptureResult(PageCaptureStatus.NoPrice, shop.Name);
+        }
+
+        if (source == PriceSource.Crawl && JsonLdCollector.OtherCurrency(scraped, shop.Currency) is not null)
+        {
+            return new PageCaptureResult(PageCaptureStatus.OtherCurrency, shop.Name, scraped.Title);
         }
 
         var written = await writer.WriteAsync(shop, [scraped], source, cancellationToken);

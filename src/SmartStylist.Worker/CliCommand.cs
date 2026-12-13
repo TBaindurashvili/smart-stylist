@@ -9,6 +9,7 @@ using SmartStylist.Modules.Catalog.Evidence;
 using SmartStylist.Modules.Catalog.Newsletters;
 using SmartStylist.Modules.Catalog.Persistence;
 using SmartStylist.Modules.Catalog.Reporting;
+using SmartStylist.Modules.Catalog.Tips;
 using SmartStylist.Modules.Picks;
 using SmartStylist.Modules.Picks.Persistence;
 using SmartStylist.Modules.Picks.Telegram;
@@ -21,7 +22,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
     string? Date = null, string? Size = null, bool SaveSamples = false)
 {
     private static readonly string[] Commands =
-        ["collect", "report", "migrate", "install-browser", "read", "newsletters", "awin", "awin-feeds", "wayback", "import-prices", "watch", "catalogue", "picks"];
+        ["collect", "report", "migrate", "install-browser", "read", "newsletters", "awin", "awin-feeds", "wayback", "import-prices", "watch", "catalogue", "picks", "tips"];
 
     public static CliCommand? Parse(string[] args)
     {
@@ -89,7 +90,7 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             return await ReadPageAsync(provider.GetRequiredService<StoreReader>(), cancellationToken);
         }
 
-        if (Name is "migrate" or "collect" or "newsletters" or "awin" or "read" or "wayback" or "import-prices" or "watch" or "catalogue" or "picks")
+        if (Name is "migrate" or "collect" or "newsletters" or "awin" or "read" or "wayback" or "import-prices" or "watch" or "catalogue" or "picks" or "tips")
         {
             await provider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(cancellationToken);
             await provider.GetRequiredService<WardrobeDbContext>().Database.MigrateAsync(cancellationToken);
@@ -139,6 +140,11 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
         if (Name == "picks")
         {
             await PicksAsync(provider, runLog, cancellationToken);
+        }
+
+        if (Name == "tips")
+        {
+            failed = await TipsAsync(provider, runLog, cancellationToken);
         }
 
         if (Name is "awin" or "awin-feeds")
@@ -554,6 +560,49 @@ internal sealed record CliCommand(string Name, IReadOnlyList<string> ShopKeys, i
             default:
                 Console.WriteLine("Usage: watch add <url> [--size M] | watch remove <url> | watch list | watch run");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Reads r/frugalmalefashion and checks each lead on the shop. Off (exit 0) without an approved Reddit app; a
+    /// configured run that cannot read Reddit returns true, so the workflow fails and GitHub emails Temo.
+    /// </summary>
+    private static async Task<bool> TipsAsync(IServiceProvider provider, RunLogFile runLog, CancellationToken cancellationToken)
+    {
+        void Say(string line)
+        {
+            Console.WriteLine(line);
+            runLog.WriteLine(line);
+        }
+
+        if (!provider.GetRequiredService<IOptions<TipOptions>>().Value.Configured)
+        {
+            Say("Tips off: set Tips:ClientId and Tips:ClientSecret of an approved Reddit app (see docs/TIPS.md).");
+            return false;
+        }
+
+        try
+        {
+            var run = await provider.GetRequiredService<TipCheckService>().RunAsync(cancellationToken);
+            Say($"Tips: {run.PostsRead} posts read, {run.Leads.Count} about catalogue brands, {run.Leads.Count(l => l.Read)} product pages read at the shop.");
+            foreach (var lead in run.Leads)
+            {
+                Say($"  {lead.PostId,-8} {lead.Brand,-18} {lead.Outcome}");
+            }
+
+            if (run.PostsRead == 0)
+            {
+                Say("PROBLEM: Reddit gave no posts: the listing format or access may have changed.");
+                return true;
+            }
+
+            return false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or FormatException
+                                   && !cancellationToken.IsCancellationRequested)
+        {
+            Say($"PROBLEM: Reddit could not be read: {ex.Message.FirstLine()}");
+            return true;
         }
     }
 

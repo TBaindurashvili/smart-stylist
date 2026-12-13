@@ -23,6 +23,7 @@ using SmartStylist.Worker;
 //   dotnet run -- picks send           -> link new Telegram chats and send each linked person their new picks
 //   dotnet run -- picks link <person>  -> the Telegram link that person opens to get their picks
 //   dotnet run -- picks outcomes       -> was "buy now" right? (the mission's 8-of-10 check)
+//   dotnet run -- tips                 -> read r/frugalmalefashion, check each catalogue-brand lead on the shop (docs/TIPS.md)
 //   dotnet run -- watch add <url> [--size M] | remove <url> | list | run  -> the real-Chrome watch (J.Crew, lululemon)
 var command = CliCommand.Parse(args);
 

@@ -46,6 +46,7 @@ dotnet run --project src/SmartStylist.Worker -- report                 # print t
 dotnet run --project src/SmartStylist.Worker -- read [shop ...] [--browser]       # how each store can be read; writes stores-read.md (docs/STORES.md)
 dotnet run --project src/SmartStylist.Worker -- read <product url> [--browser]    # what the parser reads from one page; saves the HTML
 dotnet run --project src/SmartStylist.Worker -- newsletters [--folder <dir>]           # price new sale emails (mailbox, or saved .eml files)
+dotnet run --project src/SmartStylist.Worker -- tips                   # Reddit deal tips, checked on the shop (docs/TIPS.md; needs an approved Reddit app)
 dotnet run --project src/SmartStylist.Worker                           # leave running: collects every shop daily at 05:00 UTC
 dotnet run --project src/SmartStylist.Web                              # http://localhost:5227 (/deals, report, /hangfire jobs, browser extension)
 ```

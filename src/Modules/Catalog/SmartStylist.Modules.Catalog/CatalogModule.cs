@@ -10,6 +10,7 @@ using SmartStylist.Modules.Catalog.Evidence;
 using SmartStylist.Modules.Catalog.Newsletters;
 using SmartStylist.Modules.Catalog.Persistence;
 using SmartStylist.Modules.Catalog.Reporting;
+using SmartStylist.Modules.Catalog.Tips;
 
 namespace SmartStylist.Modules.Catalog;
 
@@ -49,6 +50,7 @@ public static class CatalogModule
         services.AddSingleton<IValidateOptions<CatalogOptions>, CatalogueValidation>();
         services.AddOptions<NewsletterOptions>().Bind(configuration.GetSection(NewsletterOptions.SectionName));
         services.AddOptions<AwinOptions>().Bind(configuration.GetSection(AwinOptions.SectionName));
+        services.AddOptions<Tips.TipOptions>().Bind(configuration.GetSection(Tips.TipOptions.SectionName));
 
         var connectionString = GetConnectionString(configuration);
 
@@ -144,6 +146,15 @@ public static class CatalogModule
             sp.GetRequiredService<IOptions<CatalogOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<WaybackSeedService>>()));
         services.AddScoped<ManualPriceImport>();
+
+        services.AddHttpClient<IRedditClient, RedditClient>(RedditClient.ClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped(sp => new TipCheckService(
+            sp.GetRequiredService<IRedditClient>(),
+            sp.GetRequiredService<HttpPageFetcher>(),
+            sp.GetRequiredService<PageCaptureService>(),
+            sp.GetRequiredService<QualityCatalogue>(),
+            sp.GetRequiredService<IOptions<CatalogOptions>>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<TipCheckService>>()));
         return services;
     }
 }
