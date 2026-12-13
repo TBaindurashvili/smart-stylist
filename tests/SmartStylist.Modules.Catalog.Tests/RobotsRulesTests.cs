@@ -54,4 +54,32 @@ public class RobotsRulesTests
             fetcher.GetPageAsync(new Uri("https://shop.example.com/products.json?limit=5"), CancellationToken.None));
         Assert.DoesNotContain("https://shop.example.com/products.json?limit=5", web.Requested);
     }
+
+    [Fact]
+    public async Task A_rate_limited_robots_txt_allows_nothing_and_says_it_could_not_be_read()
+    {
+        var web = new FakeWeb();
+        web.Serve("https://shop.example.com/robots.txt", (HttpStatusCode)429, "slow down");
+        var robots = new RobotsCache(new TestRobots(web));
+
+        var refused = await Assert.ThrowsAsync<DisallowedByRobotsException>(() =>
+            robots.EnsureAllowedAsync(new Uri("https://shop.example.com/products/shirt"), CancellationToken.None));
+        Assert.Contains("could not be read", refused.Message);
+    }
+
+    [Fact]
+    public async Task A_robots_txt_that_fails_once_is_asked_again()
+    {
+        var answers = new Queue<HttpStatusCode>([HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK]);
+        var robots = new RobotsCache(new TestRobots(new Answers(answers)));
+
+        Assert.True(await robots.IsAllowedAsync(new Uri("https://shop.example.com/products/shirt"), CancellationToken.None));
+        Assert.Empty(answers);
+    }
+
+    private sealed class Answers(Queue<HttpStatusCode> statuses) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(statuses.Dequeue()) { Content = new StringContent("User-agent: *\nDisallow: /checkout") });
+    }
 }

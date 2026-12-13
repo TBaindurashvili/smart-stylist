@@ -22,10 +22,7 @@ internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, Robot
 
     public async Task<string> GetPageAsync(Uri url, CancellationToken cancellationToken)
     {
-        if (!await robots.IsAllowedAsync(url, cancellationToken))
-        {
-            throw new DisallowedByRobotsException(url);
-        }
+        await robots.EnsureAllowedAsync(url, cancellationToken);
 
         var context = await GetContextAsync();
         var page = await context.NewPageAsync();
@@ -65,10 +62,7 @@ internal sealed class BrowserPageFetcher(IOptions<CatalogOptions> options, Robot
 
     public async Task<byte[]> GetFileAsync(Uri url, CancellationToken cancellationToken)
     {
-        if (!await robots.IsAllowedAsync(url, cancellationToken))
-        {
-            throw new DisallowedByRobotsException(url);
-        }
+        await robots.EnsureAllowedAsync(url, cancellationToken);
 
         var context = await GetContextAsync();
         var response = await context.APIRequest.GetAsync(url.ToString());

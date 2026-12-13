@@ -14,6 +14,11 @@ public sealed class RobotsRules
 
     public static readonly RobotsRules DisallowAll = new([(false, "/")]);
 
+    /// <summary>robots.txt gave no answer (server error, rate limit, network): nothing is fetched from the host this run.</summary>
+    public static readonly RobotsRules Unreadable = new([(false, "/")]) { CouldNotRead = true };
+
+    public bool CouldNotRead { get; private init; }
+
     private readonly IReadOnlyList<(bool Allow, string Path, Regex Pattern)> _rules;
 
     private RobotsRules(IEnumerable<(bool Allow, string Path)> rules) =>
@@ -80,29 +85,66 @@ public sealed class RobotsCache(IHttpClientFactory httpClients)
 
     public async Task<bool> IsAllowedAsync(Uri url, CancellationToken cancellationToken) =>
         url.AbsolutePath.Equals("/robots.txt", StringComparison.OrdinalIgnoreCase)
-        || (await _hosts.GetOrAdd(url.GetLeftPart(UriPartial.Authority), root => ReadAsync(new Uri(root), cancellationToken))).IsAllowed(url.PathAndQuery);
+        || (await RulesAsync(url, cancellationToken)).IsAllowed(url.PathAndQuery);
 
-    /// <summary>A missing robots.txt (4xx) allows everything; a server error or no answer allows nothing for now.</summary>
+    /// <summary>Throws <see cref="DisallowedByRobotsException"/> when the host's robots.txt does not allow the URL.</summary>
+    public async Task EnsureAllowedAsync(Uri url, CancellationToken cancellationToken)
+    {
+        if (url.AbsolutePath.Equals("/robots.txt", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var rules = await RulesAsync(url, cancellationToken);
+        if (!rules.IsAllowed(url.PathAndQuery))
+        {
+            throw new DisallowedByRobotsException(url, rules.CouldNotRead);
+        }
+    }
+
+    private Task<RobotsRules> RulesAsync(Uri url, CancellationToken cancellationToken) =>
+        _hosts.GetOrAdd(url.GetLeftPart(UriPartial.Authority), root => ReadWithRetryAsync(new Uri(root), cancellationToken));
+
+    /// <summary>One retry after a short pause: a single network blip must not shut a store out for the whole run.</summary>
+    private async Task<RobotsRules> ReadWithRetryAsync(Uri root, CancellationToken cancellationToken)
+    {
+        var rules = await ReadAsync(root, cancellationToken);
+        if (!rules.CouldNotRead)
+        {
+            return rules;
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+        return await ReadAsync(root, cancellationToken);
+    }
+
+    /// <summary>
+    /// A missing robots.txt (4xx) allows everything; a rate limit (429), a server error or no answer allows nothing for
+    /// now, as RFC 9309 says.
+    /// </summary>
     private async Task<RobotsRules> ReadAsync(Uri root, CancellationToken cancellationToken)
     {
         try
         {
             using var response = await httpClients.CreateClient(HttpPageFetcher.ClientName).GetAsync(new Uri(root, "/robots.txt"), cancellationToken);
-            if ((int)response.StatusCode is >= 400 and < 500)
+            var status = (int)response.StatusCode;
+            if (status is >= 400 and < 500 && status != 429)
             {
                 return RobotsRules.AllowAll;
             }
 
             return response.IsSuccessStatusCode
                 ? RobotsRules.Parse(await response.Content.ReadAsStringAsync(cancellationToken))
-                : RobotsRules.DisallowAll;
+                : RobotsRules.Unreadable;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            return RobotsRules.DisallowAll;
+            return RobotsRules.Unreadable;
         }
     }
 }
 
-public sealed class DisallowedByRobotsException(Uri url)
-    : HttpRequestException($"robots.txt of {url.Host} disallows {url.AbsolutePath}: not fetched.", null, HttpStatusCode.Forbidden);
+public sealed class DisallowedByRobotsException(Uri url, bool robotsUnreadable = false)
+    : HttpRequestException(robotsUnreadable
+        ? $"robots.txt of {url.Host} could not be read (blocked, rate-limited or down): {url.AbsolutePath} not fetched."
+        : $"robots.txt of {url.Host} disallows {url.AbsolutePath}: not fetched.", null, HttpStatusCode.Forbidden);

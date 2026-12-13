@@ -35,10 +35,7 @@ internal sealed class HttpPageFetcher(HttpClient httpClient, EgressRouter egress
 
     private async Task<HttpResponseMessage> SendAsync(Uri url, CancellationToken cancellationToken)
     {
-        if (!await robots.IsAllowedAsync(url, cancellationToken))
-        {
-            throw new DisallowedByRobotsException(url);
-        }
+        await robots.EnsureAllowedAsync(url, cancellationToken);
 
         var route = egress.EgressFor(url);
         var response = await SendViaAsync(route, url, cancellationToken);
