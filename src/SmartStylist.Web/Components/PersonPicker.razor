@@ -1,6 +1,7 @@
 @using SmartStylist.Modules.Wardrobe.Domain
 @using SmartStylist.Modules.Wardrobe.Style
 @inject StyleProfiles Profiles
+@inject ILogger<PersonPicker> Log
 
 @* Whose page this is. No sign-in yet, so the person is chosen here and kept in the address (?person=ID). *@
 @if (_people is { Count: 0 } && !OnNobody.HasDelegate)
@@ -44,7 +45,17 @@ else if (_people is { Count: > 1 })
 
     protected override async Task OnParametersSetAsync()
     {
-        _people ??= People ?? await Profiles.ListAsync(CancellationToken.None);
+        try
+        {
+            _people ??= People ?? await Profiles.ListAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The page shows its own "didn't load"; the picker just stays out of the way.
+            Log.LogError(ex, "Style profiles did not load");
+            return;
+        }
+
         if (_people.Count == 0)
         {
             // Once: the page's render after the callback sets these parameters again.

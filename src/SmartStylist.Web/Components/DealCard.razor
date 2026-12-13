@@ -8,7 +8,7 @@
     <article class="deal glance">
         <a class="deal-link" href="@ItemLink(Deal)">
             @* The section heading already says these are still being checked: no tag on every picture. *@
-            <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="@(Deal.Assessment.Verdict == DealVerdict.StillLearning ? null : Deal.Assessment.Verdict)" />
+            <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="@(Deal.Assessment.Verdict is DealVerdict.StillLearning or DealVerdict.Unverified ? null : Deal.Assessment.Verdict)" />
             <span class="deal-meta">
                 <span class="deal-what">
                     <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
@@ -16,13 +16,14 @@
                 </span>
                 <span class="deal-price">
                     <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
-                    @if ((Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
+                    @* Never struck through on a fake sale: that is the crossed-out price we say is not real. *@
+                    @if (Deal.Assessment.Verdict != DealVerdict.FakeSale && (Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
                     {
                         <s class="was" aria-label="was @MoneyText.Short(before, Deal.Currency)">@MoneyText.Short(before, Deal.Currency)</s>
                     }
                 </span>
             </span>
-            @if (Deal.Assessment.Verdict is DealVerdict.BuyNow or DealVerdict.Wait)
+            @if (Deal.Assessment.Verdict is DealVerdict.BuyNow or DealVerdict.Wait or DealVerdict.FakeSale)
             {
                 <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@GlanceLine</span>
             }
@@ -31,6 +32,13 @@
                 <span class="georgia" title="@gel.Explain">@gel.Short</span>
             }
         </a>
+        @if (OnTap.HasDelegate)
+        {
+            <span class="deal-actions">
+                <button class="tap @(Tapped == true ? "on" : "")" aria-pressed="@((Tapped == true) ? "true" : "false")" @onclick="() => OnTap.InvokeAsync(true)">Love it</button>
+                <button class="tap @(Tapped == false ? "on not" : "")" aria-pressed="@((Tapped == false) ? "true" : "false")" @onclick="() => OnTap.InvokeAsync(false)">Not for me</button>
+            </span>
+        }
     </article>
 }
 else

@@ -122,6 +122,14 @@ public sealed class DailyPicks(
             ? (await JudgeAsync(profile, rows, cancellationToken)).ToDictionary(p => p.Deal.ProductId)
             : new Dictionary<long, Pick>();
 
+    /// <summary>
+    /// Whether a deal is for women or for men (the Deals page's switch for a visitor): its brand must dress them, and
+    /// its title and address must not say it is for the other sex.
+    /// </summary>
+    public bool IsFor(DealRow deal, ShopsFor who) =>
+        (catalogue.FindBrand(deal.Brand, deal.Title) is not { } brand || BrandCards.Of(brand).Dresses(who))
+        && StyleQuiz.ForThem(who, $"{deal.Title} {UrlWords(deal.Url)}");
+
     /// <summary>The daily run: link new Telegram chats, then message each linked person the picks not told before.</summary>
     public async Task<IReadOnlyList<PicksSent>> SendAsync(CancellationToken cancellationToken)
     {

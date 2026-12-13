@@ -263,6 +263,20 @@ public sealed class DailyPicksTests : IAsyncLifetime
         Assert.Null(today.Watching);
     }
 
+    [Theory]
+    [InlineData("Women's Linen Shirt", "https://www.uniqlo.com/us/en/products/linen-shirt", ShopsFor.Men, false)]
+    [InlineData("Linen Shirt", "https://www.uniqlo.com/us/en/women/linen-shirt", ShopsFor.Men, false)]
+    [InlineData("Linen Shirt", "https://www.uniqlo.com/us/en/products/linen-shirt", ShopsFor.Men, true)]
+    [InlineData("Linen Shirt", "https://www.uniqlo.com/us/en/products/linen-shirt", ShopsFor.Women, true)]
+    [InlineData("Men's Linen Shirt", "https://www.uniqlo.com/us/en/products/linen-shirt", ShopsFor.Women, false)]
+    public void The_women_and_men_switch_reads_the_title_and_address(string title, string url, ShopsFor who, bool shown)
+    {
+        var deal = new DealRow(1, "Uniqlo", title, "Uniqlo", url, null, "USD", 20m, null, Today, PriceSource.Crawl,
+            new DealAssessment(DealVerdict.StillLearning, "", null, null, null, null, null, 1), "", null, null);
+
+        Assert.Equal(shown, Picks(Bot()).IsFor(deal, who));
+    }
+
     [Fact]
     public void A_short_list_keeps_its_order_but_no_brand_or_name_twice_over_the_cap()
     {

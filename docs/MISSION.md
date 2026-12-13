@@ -118,6 +118,13 @@ phone app, Armenia.
 
 ## Done
 
+- **Deals page polished** (2026-12-13, second page of the one-page-at-a-time polish, run as a scrum team: need and
+  stories agreed with Temo first, [doc](https://claude.ai/artifact/5MjCLU8pSKiEzxcNWAfmyC)). Status figures and long
+  explanations gone; four plain tabs; glance cards with pictures first; a person sees only what their style allows; a
+  visitor gets an All / Women / Men switch; loading, didn't load, nothing yet and list states; buttons 44 px; axe clean.
+  A failed profile read no longer crashes a page (person picker). Learned: Barbour's product codes say the sex (L/M),
+  and items with no word for it (socks, caps, many A.P.C. pieces) rightly show in both.
+
 - **Today page polished** (2026-12-13, Temo's ask: one page at a time, each finished and approved before the next).
   Purpose, user task and done criteria are in [DESIGN.md](DESIGN.md) (Screens, Today). Now server-rendered and
   streamed (first bytes in ~5 ms, full page ~0.25 s locally) with five states: loading, didn't load (retry, never a

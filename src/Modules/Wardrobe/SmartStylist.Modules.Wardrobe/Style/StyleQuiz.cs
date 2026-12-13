@@ -27,7 +27,7 @@ public sealed record StyleMatch(int Score, bool Excluded, string Reason);
 /// Detects a style from the brands and outfit photos a person loves or skips, and matches a brand (and optionally an item's words)
 /// against a profile. Pure functions on the catalogue's Styles and Categories words.
 /// </summary>
-public static class StyleQuiz
+public static partial class StyleQuiz
 {
     public static DetectedStyle Detect(IEnumerable<IStyled> loved, IEnumerable<IStyled> skipped)
     {
@@ -111,12 +111,20 @@ public static class StyleQuiz
         : who == ShopsFor.Women && MenWords.FirstOrDefault(words.Contains) is not null ? "A men's item; they shop for women's clothes."
         : null;
 
+    /// <summary>False for an item made for the other sex, or not for people, read from its title and address.</summary>
+    public static bool ForThem(ShopsFor who, string itemText) => NotForThem(who, Words(SexMarks(itemText))) is null;
+
     /// <summary>
     /// "(W)" and "(M)" after a name mean women's and men's (A.P.C. "Standard shirt (W)"). Only in round brackets:
     /// Thursday Boots' "[W]" means a wide fit.
     /// </summary>
-    private static string SexMarks(string text) =>
-        text.Replace("(W)", " women ", StringComparison.Ordinal).Replace("(M)", " men ", StringComparison.Ordinal);
+    private static string SexMarks(string text) => BarbourCode().Replace(
+        text.Replace("(W)", " women ", StringComparison.Ordinal).Replace("(M)", " men ", StringComparison.Ordinal),
+        m => char.ToUpperInvariant(m.Value[0]) == 'L' ? " women " : " men ");
+
+    /// <summary>Barbour's product codes start with L for ladies and M for men ("...-LDR1039TN43.html", "...-MWX2347NY96.html").</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b[LM][A-Z]{2}\d{4}[A-Z]{2}\d{2}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex BarbourCode();
 
     private static bool Has(IEnumerable<string> list, string value) =>
         list.Any(v => string.Equals(v.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));

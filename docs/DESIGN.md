@@ -126,8 +126,14 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
   - **The deals block** (no picks): "Today's best deals" (verified "buy now", photos first, two per brand at most), or
     "On sale at the shops" (marked down by the shop, still too new to judge, one per brand, style-filtered), or
     "No deals today".
-- **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
-  verdicts under the tabs.
+- **Deals** (`/deals`). **Purpose:** the full shop window behind Today: every sale we watch, sorted by whether the
+  price is really low, so a shopper sees at a glance what to trust. Stories and acceptance criteria agreed with Temo
+  on 2026-12-13 ([doc](https://claude.ai/artifact/5MjCLU8pSKiEzxcNWAfmyC)). "Deals" and one line; four tabs with counts
+  in plain words (**Buy now**, **Wait**, **Too new to judge** = checking again + still learning, **Not a real sale**),
+  opening on the first with anything; one short line under the tabs; glance cards, pictures first, 24 then "Show more".
+  For a person: nothing their style rules out, their size on the card, "Love it" / "Not for me" (44 px). For a visitor
+  with no profile: an **All / Women / Men** switch (brand audience + title and address words, A.P.C. "(W)", Barbour's
+  L/M product codes). States: loading (card shapes, streamed), didn't load (retry), nothing yet, list.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three
   facts (lowest, usual, days watched), "Delivered to Georgia" with the sum spelled out, a plain line that a brand's
   sale season needs a year of prices, and "View at shop".

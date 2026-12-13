@@ -126,7 +126,7 @@ a.logo:hover { color: var(--accent); }
 
 /* ---- Tabs and chips (template chip: square, small capitals, black when on) ---- */
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.tab, .chip { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: color 220ms ease, background-color 220ms ease, box-shadow 220ms ease; }
+.tab, .chip { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: color 220ms ease, background-color 220ms ease, box-shadow 220ms ease; }
 .tab:hover, .chip:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .tab.selected { background: var(--ink); color: var(--bg); box-shadow: inset 0 0 0 1px var(--ink); }
 .tab:disabled { opacity: .4; cursor: default; }
@@ -161,7 +161,7 @@ a.logo:hover { color: var(--accent); }
 /* 44 px to tap, with the underline kept under the words. */
 .deal-actions .link-small { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; background-position: 0 calc(100% - 14px); }
 .georgia { font-size: 13px; line-height: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.tap { min-height: 32px; padding: 0 10px; border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.tap { min-height: 44px; padding: 0 14px; border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .tap:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .tap.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .tap.on.not { background: var(--bad-soft); color: var(--bad); }
@@ -209,6 +209,8 @@ button.link { font-size: 13px; border: 0; background: none; color: var(--bad); c
 a.row:hover .what strong { color: var(--accent); }
 
 /* ---- Empty state ---- */
+.page-head + .empty { border-top: 0; }
+.empty p.more { margin-top: 32px; }
 .empty { padding: 96px 24px; text-align: center; border-block: 1px solid var(--line); }
 .empty h2 { margin-bottom: 16px; color: var(--muted); }
 .empty p { margin: 0 auto; max-width: 48ch; color: var(--muted); }
@@ -291,6 +293,11 @@ a.row:hover .what strong { color: var(--accent); }
 
 /* ---- Deals ---- */
 .tab-say { margin: 8px 0 0; max-width: 72ch; }
+.switch { display: flex; gap: 8px; margin: -16px 0 24px; }
+.chip.selected { background: var(--ink); color: var(--bg); box-shadow: inset 0 0 0 1px var(--ink); }
+.tab-count { margin-left: 6px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.deals-grid { margin-top: 40px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .more { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 56px; text-align: center; }
 
 /* ---- Loading: quiet blocks in the shape of the cards (no shimmer: nothing moves while it waits) ---- */

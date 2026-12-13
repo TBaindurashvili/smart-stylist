@@ -1,129 +1,207 @@
 @page "/deals"
 @rendermode InteractiveServer
+@attribute [StreamRendering]
 @inject DealsReport Report
 @inject DailyPicks Daily
 @inject Reactions Taps
+@inject WatchReport Watch
+@inject TimeProvider Time
+@inject ILogger<Deals> Log
+
+@*
+    Deals: every sale we watch, sorted by how good the price really is (docs/DESIGN.md, Deals).
+    One heading, one line, four tabs, pictures. States: loading, didn't load, nothing yet, list.
+*@
 
 <PageTitle>Deals · Wearworth</PageTitle>
 
 <div class="page-head">
     <div>
-        <p class="eyebrow">Everything we watch</p>
         <h1>Deals</h1>
-        <p class="lead">Every item seen on sale or watched in the last @DealsReport.RecentDays days, each judged against its own price history, never the shop's percentage. Today's picks for you are on <a href="">Today</a>.</p>
+        <p class="lead">Every sale we watch, judged against its own price history.</p>
     </div>
-    <PersonPicker OnPicked="AdviseAsync" />
+    <PersonPicker OnPicked="AdviseAsync" OnNobody="() => _visitor = true" />
 </div>
 
-<WatchPanel />
-
-@if (_rows is null)
+@if (_visitor && _rows is { Count: > 0 })
 {
-    <p class="muted">Loading…</p>
+    @* No profile yet: one choice instead of the quiz, so a visitor isn't shown the other sex's clothes. *@
+    <div class="switch" role="group" aria-label="Show clothes for">
+        @foreach (var (label, who) in Audiences)
+        {
+            <button class="chip @(_for == who ? "selected" : "")" aria-pressed="@((_for == who) ? "true" : "false")" @onclick="() => ShowFor(who)">@label</button>
+        }
+    </div>
+}
+
+@if (_failed)
+{
+    <div class="empty">
+        <h2>Deals didn't load</h2>
+        <p>Something went wrong on our side. Try again in a minute.</p>
+        <p class="more"><a class="button" href="deals">Try again</a></p>
+    </div>
+}
+else if (_rows is null)
+{
+    <div class="cards" aria-busy="true">
+        <p class="visually-hidden" role="status">Loading…</p>
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="deal skeleton" aria-hidden="true"><div class="tile"></div><span class="bar"></span><span class="bar short"></span></div>
+        }
+    </div>
 }
 else if (_rows.Count == 0)
 {
-    <div class="empty"><h2>Nothing to judge yet</h2><p>Items appear here after the first daily price read. Each one then needs two weeks of its own prices before it gets a verdict.</p></div>
+    <div class="empty">
+        <h2>Nothing here yet</h2>
+        <p>Sales show up after the first daily price read.</p>
+    </div>
 }
 else
 {
-    <section class="section">
-        <div class="tabs" role="tablist" aria-label="Verdict">
-            @foreach (var verdict in Verdicts)
-            {
-                var count = _rows.Count(r => r.Assessment.Verdict == verdict);
-                <button role="tab" aria-selected="@((_filter == verdict) ? "true" : "false")" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(verdict)">
-                    @DealHeadline.Tag(verdict) · @count
-                </button>
-            }
-        </div>
-        <p class="tab-say">@Explain(_filter)</p>
-        @if (_person is not null)
+    <div class="tabs" role="tablist" aria-label="Verdict">
+        @foreach (var tab in Tabs)
         {
-            <p class="muted">Tap "Love it" or "Not for me" on anything: your picks learn from it, and "not for me" items are never picked for you.</p>
+            var count = Rows.Count(r => tab.Verdicts.Contains(r.Assessment.Verdict));
+            <button role="tab" aria-selected="@((_tab == tab) ? "true" : "false")" class="tab @(_tab == tab ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(tab)">
+                @tab.Name <span class="tab-count">@count</span>
+            </button>
         }
-        @if (_filter != DealVerdict.BuyNow && !_rows.Any(r => r.Assessment.Verdict == DealVerdict.BuyNow))
-        {
-            <p class="muted">No item is a "Buy now" yet, so this opens on the first list that has something.</p>
-        }
+    </div>
+    <p class="tab-say muted">@Say(_tab)</p>
 
-        <div class="cards" style="margin-top: 32px">
-            @foreach (var row in Shown)
-            {
-                var pick = _advice.GetValueOrDefault(row.ProductId);
-                @if (_person is null)
-                {
-                    <DealCard Deal="row" />
-                }
-                else
-                {
-                    <DealCard Deal="row" Brand="@pick?.Brand" Why="@pick?.Why" Size="@pick?.Size.Size" SizeReason="@pick?.Size.Reason"
-                              Tapped="@_taps.GetValueOrDefault(row.ProductId)" OnTap="liked => TapAsync(row, pick?.Brand, liked)" />
-                }
-            }
-        </div>
-        @if (InTab > _shown)
+    <div class="cards deals-grid">
+        @foreach (var row in Shown)
         {
-            <div class="more">
-                <p class="muted">Showing @_shown of @InTab</p>
-                <button class="button quiet" @onclick="() => _shown += PageSize">Show @Math.Min(PageSize, InTab - _shown) more</button>
-            </div>
+            var pick = _advice.GetValueOrDefault(row.ProductId);
+            @if (_person is null)
+            {
+                <DealCard Deal="row" Glance="true" />
+            }
+            else
+            {
+                <DealCard Deal="row" Brand="@pick?.Brand" Size="@pick?.Size.Size" Glance="true"
+                          Tapped="@_taps.GetValueOrDefault(row.ProductId)" OnTap="liked => TapAsync(row, pick?.Brand, liked)" />
+            }
         }
-    </section>
+    </div>
+    @if (InTab > _shown)
+    {
+        <div class="more">
+            <button class="button quiet" @onclick="() => _shown += PageSize">Show more</button>
+        </div>
+    }
 }
 
 @code {
     private const int PageSize = 24;
 
-    private static readonly DealVerdict[] Verdicts =
-        [DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.Unverified, DealVerdict.StillLearning, DealVerdict.FakeSale];
+    /// <summary>The four lists a shopper understands; "checking again" and "still learning" are both "too new to judge".</summary>
+    private sealed record Tab(string Name, params DealVerdict[] Verdicts);
+
+    private static readonly Tab[] Tabs =
+    [
+        new("Buy now", DealVerdict.BuyNow),
+        new("Wait", DealVerdict.Wait),
+        new("Too new to judge", DealVerdict.Unverified, DealVerdict.StillLearning),
+        new("Not a real sale", DealVerdict.FakeSale),
+    ];
 
     private IReadOnlyList<DealRow>? _rows;
-    private DealVerdict _filter = DealVerdict.BuyNow;
+    private WatchStatus? _status;
+    private bool _failed;
+    private Tab _tab = Tabs[0];
     private int _shown = PageSize;
     private StyleProfile? _person;
     private IReadOnlyDictionary<long, Pick> _advice = new Dictionary<long, Pick>();
     private Dictionary<long, bool?> _taps = [];
-    private Task<IReadOnlyList<DealRow>>? _loading;
+    private Task? _loading;
+    private bool _visitor;
+    private ShopsFor? _for;
 
-    private IEnumerable<DealRow> InFilter => _rows!.Where(r => r.Assessment.Verdict == _filter);
+    private static readonly (string Label, ShopsFor? Who)[] Audiences = [("All", null), ("Women", ShopsFor.Women), ("Men", ShopsFor.Men)];
+
+    /// <summary>For a person, nothing their style rules out (the other sex's clothes, their no-gos, "not for me").</summary>
+    private IEnumerable<DealRow> Rows => _person is not null
+        ? _rows!.Where(r => _advice.GetValueOrDefault(r.ProductId)?.Style.Excluded != true)
+        : _for is { } who ? _rows!.Where(r => Daily.IsFor(r, who)) : _rows!;
+
+    // Pictures first: a page of letters on grey is not a shop window.
+    private IEnumerable<DealRow> InFilter => Rows.Where(r => _tab.Verdicts.Contains(r.Assessment.Verdict))
+        .OrderByDescending(r => !string.IsNullOrWhiteSpace(r.ImageUrl));
+
     private int InTab => InFilter.Count();
     private IEnumerable<DealRow> Shown => InFilter.Take(_shown);
 
-    protected override async Task OnInitializedAsync()
-    {
-        _rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
-        // Open on the first verdict that has anything, Buy now when it does.
-        _filter = Verdicts.FirstOrDefault(v => _rows.Any(r => r.Assessment.Verdict == v), DealVerdict.BuyNow);
-    }
+    protected override Task OnInitializedAsync() => LoadAsync();
 
-    private void Show(DealVerdict verdict)
+    // Once, shared by the page and the person picker: the two must not query the same database context at the same time.
+    private Task LoadAsync() => _loading ??= Guard(async () =>
     {
-        _filter = verdict;
+        _status = await Watch.BuildAsync(CancellationToken.None);
+        _rows = await Report.BuildAsync(CancellationToken.None);
+        // Open on the first list that has anything, Buy now when it does.
+        _tab = Tabs.FirstOrDefault(t => _rows.Any(r => t.Verdicts.Contains(r.Assessment.Verdict)), Tabs[0]);
+    });
+
+    private void ShowFor(ShopsFor? who)
+    {
+        _for = who;
         _shown = PageSize;
     }
 
-    /// <summary>Sizes, the stylist's line and taps are personal: shown for the person picked at the top.</summary>
-    private async Task AdviseAsync(StyleProfile person)
+    private void Show(Tab tab)
     {
-        _person = person;
-        var rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
-        _advice = await Daily.AdviseAsync(person.Id, rows, CancellationToken.None);
-        _taps = (await Taps.ListAsync(person.Id, CancellationToken.None)).ToDictionary(r => r.ProductId, r => (bool?)r.Liked);
+        _tab = tab;
+        _shown = PageSize;
     }
 
-    private async Task TapAsync(DealRow row, string? brand, bool liked)
+    /// <summary>Sizes, style and taps are personal: shown for the person picked at the top.</summary>
+    private async Task AdviseAsync(StyleProfile person)
+    {
+        await LoadAsync();
+        if (_rows is null)
+        {
+            return;
+        }
+
+        await Guard(async () =>
+        {
+            _advice = await Daily.AdviseAsync(person.Id, _rows, CancellationToken.None);
+            _taps = (await Taps.ListAsync(person.Id, CancellationToken.None)).ToDictionary(r => r.ProductId, r => (bool?)r.Liked);
+            _person = person;
+        });
+    }
+
+    private Task TapAsync(DealRow row, string? brand, bool liked) => Guard(async () =>
     {
         _taps[row.ProductId] = await Taps.TapAsync(_person!.Id, row.ProductId, brand ?? row.Brand ?? row.ShopName, liked, CancellationToken.None);
         _advice = await Daily.AdviseAsync(_person.Id, _rows!, CancellationToken.None);
+    });
+
+    /// <summary>A database that is down shows a plain "didn't load" with a retry, never a crash.</summary>
+    private async Task Guard(Func<Task> work)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Deals did not load");
+            _failed = true;
+        }
     }
 
-    private static string Explain(DealVerdict verdict) => verdict switch
+    private string Say(Tab tab) => tab.Verdicts[0] switch
     {
-        DealVerdict.BuyNow => "Buy now: never been cheaper, or a rare sale on an item that is usually full price. The price was read twice.",
-        DealVerdict.Wait => "Wait: below the usual price, but it has been cheaper, so that price is likely to come back. When a brand usually goes on sale needs a year of its prices; until then we only say what we have seen.",
-        DealVerdict.Unverified => "Checking again: it would be Buy now, but the price was read only once. It counts after a second read tomorrow.",
-        DealVerdict.StillLearning => $"Still learning: fewer than {DealsReport.MinHistoryDays} days of this item's prices, so it's too early to say whether a sale is real. Each card says how many days it has.",
-        _ => "Not a real sale: the shop shows a crossed-out price, but this is what the item usually costs.",
+        DealVerdict.BuyNow => "At a real low, and checked twice.",
+        DealVerdict.Wait => "It has been cheaper. It will likely drop again.",
+        DealVerdict.FakeSale => "The crossed-out price isn't real. This is what it usually costs.",
+        _ when _status is { DaysUntilVerdicts: > 0 } s =>
+            $"We need two weeks of prices first. Verdicts start around {WatchStatus.Day(DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime).AddDays(s.DaysUntilVerdicts))}.",
+        _ => "We need two weeks of an item's prices before we judge it.",
     };
 }
