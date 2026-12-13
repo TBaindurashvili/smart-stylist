@@ -10,7 +10,7 @@ Last full check: 2026-12-13 (main 5bf9950). Run the checklist below on your PC i
 | Worker: read, collect, report | Pass | 16 stores, 40,000+ prices per run, all grades Clean. |
 | Prices against live shop pages | Pass | 16 checked by hand (one per store): price, currency and size all matched. Stock matched where the shop shows it. |
 | Bad pages, retries, robots.txt, alerts | Pass after fixes | A failed store fails the run, so GitHub emails you. Nothing crashes on a broken page. |
-| Daily runs on schedule | Not yet | Collect prices fired on schedule for the first time on Dec 13 (85 minutes late). Read stores has never fired on schedule. |
+| Daily runs on schedule | Not yet | Dec 13: Collect prices fired once on schedule (85 min late) and skipped its 17:37 run; Read stores fired at 19:18 (15 h late) and failed on Shopify rate limits (429), now reported instead of failing. |
 | Web: every page, 3 states, desktop and phone | Pass after fixes | No errors, no broken links, accessibility check (axe, WCAG AA) clean. |
 | Real deals to post | Not yet | Only 3 days of prices. "Buy now" needs 14 days of the app's own prices, so about Dec 26 if both daily runs keep running. |
 
