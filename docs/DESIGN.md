@@ -137,10 +137,19 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three
   facts (lowest, usual, days watched), "Delivered to Georgia" with the sum spelled out, a plain line that a brand's
   sale season needs a year of prices, and "View at shop".
-- **Style quiz** (`/quiz`, `/quiz/new`, `/quiz/{id}`): six steps with a progress line. About you; outfits one at a
-  time ("I'd wear it" / "Not me", 11 real photos per audience bundled in `wwwroot/looks`, Pexels); brands as real
-  product photos from the database (tap: love, not me, clear) and colours; what to buy and never; usual sizes; a review
-  that says "You lean X and Y" with the liked outfits, editable style words and the brands that fit.
+- **Style quiz** (`/quiz`, `/quiz/new`, `/quiz/{id}`). **Purpose:** a first-time visitor finishes it in about two
+  minutes on a phone, mostly tapping pictures, and ends on "yes, that's me", because every pick follows it. Stories
+  agreed with Temo on 2026-12-13. Five steps, each a heading and at most one short line, under a thin bar and "2 of 5":
+  **About you** (name, Men's / Women's / Both as big buttons, optional goal; a name already taken is said at Start);
+  **Outfits** one at a time (photo, one style word, "Not me" / "I'd wear it", "Outfit 3 of 11", Back, Skip the rest; 11
+  Pexels photos per audience in `wwwroot/looks`; photo and buttons fit a 390×844 phone); **Brands and colours** (brands
+  with a product photo as photo + name tiles, the rest as one row of name chips; tap love, again not me, again clear;
+  colour swatches); **Last details** (want / never chips, optional "never" words, three size fields in a row); **Your
+  style** ("You lean X and Y", liked outfits, style words to fix, "Brands for you" as 8 photo tiles, no reasons or
+  scores; Save opens My style with "Saved."). Live connection, not prerendered (taps only); states: loading (picture
+  shapes; with JavaScript off it says the quiz needs it), didn't load (Try again), no such person (start a new quiz),
+  save failed (answers kept, message). My style's `?step=looks|pieces|buy|sizes|review` opens one part (buy and sizes
+  both open Last details) with Cancel and Save.
 - **My style** (`/style`). **Purpose:** let a person say "yes, that's me" in five seconds and fix one wrong thing in
   under 30 seconds, because every pick follows it. Stories agreed with Temo on 2026-12-13. One person's board at a
   time ("For" switch as on Deals, "Add a person" quiet): "Temo's style" and "Leans X and Y." with "Change"; then, only

@@ -3,22 +3,56 @@
 @page "/quiz/{Id:long}"
 @page "/style/new"
 @page "/style/{Id:long}"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject StyleProfiles Profiles
 @inject QualityCatalogue Catalogue
 @inject BrandPictures Pictures
 @inject NavigationManager Nav
+@inject ILogger<Quiz> Log
 
-@* The picture quiz (docs/DESIGN.md, Style quiz): outfits one at a time, then real pieces and colours to tap,
-   then what to buy or never, sizes, and a review of the style it read. "/quiz" retakes the first person's
-   quiz (or ?person=ID), "/quiz/new" adds a person. "/quiz/{id}?step=looks|pieces|buy|sizes|review" changes one part
-   from My style: just that step (outfits as a grid to tap), then save. *@
+@* The picture quiz (docs/DESIGN.md, Style quiz): five steps, each a heading and at most one short line. About you,
+   outfits one at a time, brands as product photos and colours, last details (want / never and sizes), and the style
+   it read. "/quiz" retakes the first person's quiz (or ?person=ID), "/quiz/new" adds a person.
+   "/quiz/{id}?step=looks|pieces|buy|sizes|review" changes one part from My style: just that step (outfits as a grid
+   to tap), then save. Not prerendered: every step is taps on a live connection, so it shows picture shapes until
+   that connection is up instead of buttons that do nothing yet. States: loading, didn't load, no such person, steps. *@
 
 <PageTitle>Style quiz · Wearworth</PageTitle>
 
+@if (_failed)
+{
+    <div class="page-head">
+        <div>
+            <h1>Your quiz didn't load</h1>
+            <p class="lead">Something went wrong on our side. Try again in a minute.</p>
+            <a class="button start" href="@Nav.Uri">Try again</a>
+        </div>
+    </div>
+    return;
+}
+
+@if (_missing)
+{
+    <div class="page-head">
+        <div>
+            <h1>There is no such person</h1>
+            <p class="lead">They may have been removed. Start a quiz for a new person instead.</p>
+            <a class="button start" href="quiz/new">Start the style quiz</a>
+        </div>
+    </div>
+    return;
+}
+
 @if (_p is null)
 {
-    <p class="muted">@(_missing ? "There is no such person. " : "Loading…")@if (_missing) {<a href="quiz/new">Start a new quiz</a>}</p>
+    <div class="quiz" aria-busy="true">
+        <div class="quiz-top"><span class="quiz-count" role="status">Loading…</span><div class="progress"></div></div>
+        <noscript><p class="lead">The quiz is all taps, so it needs JavaScript turned on.</p></noscript>
+        <div class="swipe" aria-hidden="true">
+            <div class="swipe-text"><div class="skeleton"><span class="bar"></span><span class="bar short"></span></div></div>
+            <div class="swipe-card skeleton"><div class="tile quiz-tile"></div></div>
+        </div>
+    </div>
     return;
 }
 
@@ -26,44 +60,45 @@
     <div class="quiz-top">
         @if (_only is not null)
         {
-            <p class="eyebrow">Change your style · @StepName(_step)</p>
+            <span class="quiz-count">Change your style</span>
         }
         else
         {
-        <p class="eyebrow">Style quiz · step @((int)_step + 1) of @StepCount · @StepName(_step)</p>
-        <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="@StepCount" aria-valuenow="@((int)_step + 1)"><span style="width: @(((int)_step + 1) * 100 / StepCount)%"></span></div>
+            <span class="quiz-count">@(StepNumber + 1) of @StepCount</span>
+            <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="1" aria-valuemax="@StepCount" aria-valuenow="@(StepNumber + 1)"><span style="width: @((StepNumber + 1) * 100 / StepCount)%"></span></div>
         }
     </div>
 
     @switch (_step)
     {
         case Step.You:
-            <h1>@(_p.Id == 0 ? "Let's find your style" : $"{_p.Name}'s style")</h1>
-            <p class="lead">Six short steps, mostly tapping pictures. Everything can be changed later, and you can retake it whenever your style changes.</p>
+            <h1 tabindex="-1" @ref="_heading">@(_p.Id == 0 ? "Let's find your style" : $"{_p.Name}'s style")</h1>
+            <p class="lead">Five short steps, mostly pictures.</p>
             <div class="quiz-form">
-                <label class="field"><span class="label">Your name</span><input @bind="_p.Name" @bind:event="oninput" placeholder="e.g. Temo" /></label>
+                <label class="field"><span class="label">Your name</span><input @bind="_p.Name" @bind:event="oninput" placeholder="e.g. Temo" autocomplete="given-name" /></label>
                 <div class="field">
-                    <span class="label">I shop for</span>
-                    <div class="chips" role="radiogroup" aria-label="I shop for">
+                    <span class="label" id="shops-for">I shop for</span>
+                    <div class="audience" role="radiogroup" aria-labelledby="shops-for">
                         @foreach (var (value, text) in Audiences)
                         {
-                            <button class="chip @(_p.ShopsFor == value ? "like" : "")" role="radio" aria-checked="@((_p.ShopsFor == value) ? "true" : "false")" @onclick="() => SetAudience(value)">@text</button>
+                            var on = _p.ShopsFor == value;
+                            <button class="chip @(on ? "selected" : "")" role="radio" aria-checked="@(on ? "true" : "false")" @onclick="() => SetAudience(value)">@text</button>
                         }
                     </div>
                 </div>
-                <label class="field"><span class="label">Where do you want your style to go? (optional)</span><input @bind="_p.Goal" placeholder="e.g. less sporty, more smart casual for work" /></label>
+                <label class="field"><span class="label">Where do you want your style to go? <span class="optional">Optional</span></span><input @bind="_p.Goal" placeholder="e.g. less sporty, more smart casual" /></label>
             </div>
             @if (_only is not null) { @EditNav(toReview: false) }
             else
             {
-            <div class="quiz-nav">
-                <button class="primary" disabled="@string.IsNullOrWhiteSpace(_p.Name)" @onclick="Next">Start with outfits</button>
-            </div>
+                <div class="quiz-nav">
+                    <button class="primary" disabled="@string.IsNullOrWhiteSpace(_p.Name)" @onclick="StartAsync">Start</button>
+                </div>
             }
             break;
 
         case Step.Looks when _only is not null:
-            <h1>Tap the outfits you'd wear</h1>
+            <h1 tabindex="-1" @ref="_heading">Tap the outfits you'd wear</h1>
             <p class="lead">Tap again to take one off.</p>
             <div class="looks-grid">
                 @foreach (var look in Looks.For(_p.ShopsFor))
@@ -71,7 +106,7 @@
                     var on = _likedLooks.Contains(look.Key);
                     <button class="look-pick @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleLook(look)">
                         <img src="@look.Photo" alt="@look.Style: @look.Pieces" width="600" height="750" loading="lazy" />
-                        @if (on) { <span class="piece-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5 9-10"></path></svg></span> }
+                        @if (on) { @Tick }
                         <span class="look-name">@look.Style</span>
                     </button>
                 }
@@ -87,13 +122,12 @@
                 var liked = _likedLooks.Contains(look.Key);
                 <div class="swipe">
                     <div class="swipe-text">
-                        <h1>Would you wear this?</h1>
-                        <p class="lead">Judge the outfit, not the person or the photo. Outfit @(_lookIndex + 1) of @looks.Count.</p>
-                        <p class="liked-so-far">Liked so far: <strong>@(_likedLooks.Count == 0 ? "nothing yet" : string.Join(", ", looks.Where(l => _likedLooks.Contains(l.Key)).Select(l => l.Style).Distinct()))</strong></p>
+                        <h1 tabindex="-1" @ref="_heading">Would you wear this?</h1>
+                        <p class="quiz-count" aria-live="polite">Outfit @(_lookIndex + 1) of @looks.Count</p>
                     </div>
                     <figure class="swipe-card @(liked ? "is-liked" : "")" @key="look.Key">
-                        <img src="@look.Photo" alt="@look.Style: @look.Pieces" />
-                        <figcaption><strong>@look.Style:</strong> @look.Pieces</figcaption>
+                        <img src="@look.Photo" alt="@look.Style: @look.Pieces" width="600" height="750" />
+                        <figcaption>@look.Style</figcaption>
                         <span class="credit">Photo: Pexels</span>
                     </figure>
                     <div class="swipe-buttons">
@@ -101,7 +135,7 @@
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Not me
                         </button>
                         <button class="button" @onclick="() => Vote(look, true)">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg>@(liked ? "Liked" : "I'd wear it")
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg>I'd wear it
                         </button>
                     </div>
                 </div>
@@ -113,28 +147,34 @@
             break;
 
         case Step.Pieces:
-            <h1>Tap everything that feels like you</h1>
-            <p class="lead">Pieces from the quality shops we watch, and the colours you reach for. Tap once to love, twice for "not me", again to clear.</p>
-            <h2 class="quiz-sub">Brands you'd buy</h2>
+            <h1 tabindex="-1" @ref="_heading">Tap what feels like you</h1>
+            <p class="lead">Once to love, twice for not me.</p>
+            <h2 class="quiz-sub">Brands</h2>
             <div class="piece-grid">
-                @foreach (var b in BrandsToTap)
+                @foreach (var b in BrandsWithPhotos)
                 {
-                    var state = _loved.Contains(b.Name) ? "like" : _skipped.Contains(b.Name) ? "avoid" : "";
-                    var picture = _pictures.GetValueOrDefault(b.Name);
-                    <button class="piece @state" aria-pressed="@(state == "like" ? "true" : "false")" @onclick="() => Rate(b.Name)">
+                    var state = BrandState(b.Name);
+                    <button class="piece @state" aria-pressed="@(state == "like" ? "true" : "false")" aria-label="@BrandLabel(b.Name, state)" @onclick="() => Rate(b.Name)">
                         <span class="piece-photo">
-                            @if (picture is null) { <span class="piece-name" aria-hidden="true">@b.Name</span> }
-                            else { <img src="@picture.ImageUrl" alt="" loading="lazy" /> }
-                            @if (state == "like") { <span class="piece-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5 9-10"></path></svg></span> }
+                            <img src="@_pictures[b.Name].ImageUrl" alt="" loading="lazy" />
+                            @if (state == "like") { @Tick }
                             @if (state == "avoid") { <span class="piece-mark not" aria-hidden="true">Not me</span> }
                         </span>
                         <span class="brand">@b.Name</span>
-                        <span class="piece-what">@(picture?.Title.Ellipsis(48) ?? string.Join(", ", b.Categories.Take(3)))</span>
-                        <span class="muted">@string.Join(" · ", b.Styles.Take(3))</span>
                     </button>
                 }
             </div>
-            <h2 class="quiz-sub">Colours you reach for</h2>
+            @if (BrandsWithoutPhotos.Any())
+            {
+                <div class="chips more-brands">
+                    @foreach (var b in BrandsWithoutPhotos)
+                    {
+                        var state = BrandState(b.Name);
+                        <button class="chip @state" aria-pressed="@(state == "like" ? "true" : "false")" aria-label="@BrandLabel(b.Name, state)" @onclick="() => Rate(b.Name)">@b.Name</button>
+                    }
+                </div>
+            }
+            <h2 class="quiz-sub">Colours</h2>
             <div class="swatch-grid">
                 @foreach (var c in Looks.Colours)
                 {
@@ -147,63 +187,52 @@
             @if (_only is not null) { @EditNav(toReview: true) }
             else
             {
-            <div class="quiz-nav">
-                <button class="link link-small" @onclick="Back">Back</button>
-                <button class="primary" @onclick="Next">Next · @(_loved.Count + _p.Colours.Count) picked</button>
-            </div>
+                <div class="quiz-nav">
+                    <button class="link link-small" @onclick="Back">Back</button>
+                    <button class="primary" @onclick="Next">Next</button>
+                </div>
             }
             break;
 
-        case Step.Buy:
-            <h1>What to buy, and what never</h1>
-            <p class="lead">Tap once for "want", twice for "never", again to clear. "Never" items are not suggested at all.</p>
+        case Step.Details:
+            <h1 tabindex="-1" @ref="_heading">Last details</h1>
+            <p class="lead">Tap once for want, twice for never.</p>
             <div class="chips">
                 @foreach (var c in CategoryWords)
                 {
                     var state = Has(_p.WantedCategories, c) ? "like" : Has(_p.NoGo, c) ? "avoid" : "";
-                    <button class="chip @state" @onclick="() => Cycle(c, _p.WantedCategories, _p.NoGo)">@c</button>
+                    <button class="chip @state" aria-label="@WordLabel(c, state, "want")" @onclick="() => Cycle(c, _p.WantedCategories, _p.NoGo)">@c</button>
                 }
             </div>
-            <label class="field"><span class="label">Other things you never want, comma separated</span><input @bind="OtherNoGo" placeholder="logo, polyester, skinny, cropped" /></label>
-            @if (_only is not null) { @EditNav(toReview: false) }
-            else
-            {
-            <div class="quiz-nav">
-                <button class="link link-small" @onclick="Back">Back</button>
-                <button class="primary" @onclick="Next">Next</button>
-            </div>
-            }
-            break;
-
-        case Step.Sizes:
-            <h1>Your usual sizes</h1>
-            <p class="lead">Used for any brand until <a href="fit?person=@_p.Id">My sizes</a> knows how that brand fits you. Skip any you don't know.</p>
             <div class="quiz-form">
-                <label class="field"><span class="label">Tops</span><input @bind="_p.TopSize" placeholder="e.g. L" /></label>
-                <label class="field"><span class="label">Bottoms</span><input @bind="_p.BottomSize" placeholder="e.g. W32 L32 or EU 38" /></label>
-                <label class="field"><span class="label">Shoes</span><input @bind="_p.ShoeSize" placeholder="e.g. EU 44" /></label>
+                <label class="field"><span class="label">Anything else you never want <span class="optional">Optional</span></span><input @bind="OtherNoGo" placeholder="logo, polyester, skinny" /></label>
+                <fieldset class="field sizes">
+                    <legend class="label">Usual sizes <span class="optional">Optional</span></legend>
+                    <label><span class="muted">Tops</span><input @bind="_p.TopSize" placeholder="L" /></label>
+                    <label><span class="muted">Bottoms</span><input @bind="_p.BottomSize" placeholder="W32 L32" /></label>
+                    <label><span class="muted">Shoes</span><input @bind="_p.ShoeSize" placeholder="EU 44" /></label>
+                </fieldset>
             </div>
             @if (_only is not null) { @EditNav(toReview: false) }
             else
             {
-            <div class="quiz-nav">
-                <button class="link link-small" @onclick="Back">Back</button>
-                <button class="primary" @onclick="Next">See my style</button>
-            </div>
+                <div class="quiz-nav">
+                    <button class="link link-small" @onclick="Back">Back</button>
+                    <button class="primary" @onclick="Next">See my style</button>
+                </div>
             }
             break;
 
         case Step.Review:
             var chosen = Looks.For(_p.ShopsFor).Where(l => _likedLooks.Contains(l.Key)).ToList();
-            <p class="eyebrow accent">Read from @chosen.Count outfits and @_loved.Count brands you liked</p>
-            <h1>@Leans</h1>
-            <p class="lead">Check the words below; tap one to change it (like, then not me, then clear). Then save, and picks follow this style.</p>
+            <h1 tabindex="-1" @ref="_heading">@Leans</h1>
+            <p class="lead">Tap a word to fix it.</p>
             @if (chosen.Count > 0)
             {
                 <div class="looks-grid small">
                     @foreach (var l in chosen)
                     {
-                        <figure class="look"><img src="@l.Photo" alt="@l.Style: @l.Pieces" /><figcaption><strong>@l.Style</strong></figcaption></figure>
+                        <figure class="look"><img src="@l.Photo" alt="@l.Style: @l.Pieces" width="600" height="750" loading="lazy" /><figcaption>@l.Style</figcaption></figure>
                     }
                 </div>
             }
@@ -212,40 +241,49 @@
                 @foreach (var w in StyleWords)
                 {
                     var state = Has(_p.LikedStyles, w) ? "like" : Has(_p.AvoidedStyles, w) ? "avoid" : "";
-                    <button class="chip @state" @onclick="() => Cycle(w, _p.LikedStyles, _p.AvoidedStyles)">@w</button>
+                    <button class="chip @state" aria-label="@WordLabel(w, state, "yes")" @onclick="() => Cycle(w, _p.LikedStyles, _p.AvoidedStyles)">@w</button>
                 }
             </div>
-            <h2 class="quiz-sub">Brands that fit you</h2>
-            var matches = Brands.Select(b => (Brand: b, Match: StyleQuiz.Match(_p, b))).Where(m => !m.Match.Excluded && m.Match.Score > 0).OrderByDescending(m => m.Match.Score).ThenBy(m => m.Brand.Name).Take(8).ToList();
-            @if (matches.Count == 0)
+            var matches = BrandsForYou;
+            @if (matches.Count > 0)
             {
-                <p class="muted">Like a few outfits or brands to see matches.</p>
-            }
-            else
-            {
-                <div class="rows">
-                    @foreach (var m in matches) { <div class="row"><span class="what"><strong>@m.Brand.Name</strong></span><span class="why">@m.Match.Reason</span></div> }
+                <h2 class="quiz-sub">Brands for you</h2>
+                <div class="piece-grid small">
+                    @foreach (var b in matches)
+                    {
+                        var picture = _pictures.GetValueOrDefault(b.Name);
+                        <div class="piece">
+                            <span class="piece-photo">
+                                @if (picture is null) { <span class="piece-name" aria-hidden="true">@b.Name[..1]</span> }
+                                else { <img src="@picture.ImageUrl" alt="" loading="lazy" /> }
+                            </span>
+                            <span class="brand">@b.Name</span>
+                        </div>
+                    }
                 </div>
             }
             @if (_only is not null) { @EditNav(toReview: false) }
             else
             {
-            <div class="quiz-nav">
-                <button class="link link-small" @onclick="Back">Back</button>
-                <button class="primary" @onclick="SaveAsync" disabled="@string.IsNullOrWhiteSpace(_p.Name)">Save my style</button>
-            </div>
+                <div class="quiz-nav">
+                    <button class="link link-small" @onclick="Back">Back</button>
+                    <button class="primary" @onclick="SaveAsync" disabled="@(_saving || string.IsNullOrWhiteSpace(_p.Name))">Save my style</button>
+                </div>
             }
-            @if (_message is not null) { <p class="error">@_message</p> }
             break;
     }
+    @if (_message is not null) { <p class="error" role="alert">@_message</p> }
 </div>
 
 @code {
-    private enum Step { You, Looks, Pieces, Buy, Sizes, Review }
+    private enum Step { You, Looks, Pieces, Details, Review }
 
-    private const int StepCount = 6;
+    private const int StepCount = 5;
 
     private static readonly (ShopsFor Value, string Text)[] Audiences = [(ShopsFor.Men, "Men's clothes"), (ShopsFor.Women, "Women's clothes"), (ShopsFor.Both, "Both")];
+
+    private static readonly RenderFragment Tick =
+        @<span class="piece-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5 9-10"></path></svg></span>;
 
     [Parameter] public long? Id { get; set; }
 
@@ -262,18 +300,31 @@
     private IReadOnlyDictionary<string, BrandPicture> _pictures = new Dictionary<string, BrandPicture>();
     private StyleProfile? _p;
     private bool _missing;
+    private bool _failed;
+    private bool _saving;
     private string? _message;
     private Step _step;
+    private Step? _focused;
+    private ElementReference _heading;
     private int _lookIndex;
     private readonly HashSet<string> _likedLooks = [];
     private readonly HashSet<string> _skippedLooks = [];
     private readonly HashSet<string> _loved = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _skipped = new(StringComparer.OrdinalIgnoreCase);
 
+    private int StepNumber => (int)_step;
+
     private IEnumerable<BrandCard> Brands => _cards.Where(b => b.Dresses(_p!.ShopsFor));
 
-    /// <summary>Brands with a real product photo first: a picture says more than a name.</summary>
-    private IEnumerable<BrandCard> BrandsToTap => Brands.OrderBy(b => _pictures.ContainsKey(b.Name) ? 0 : 1);
+    /// <summary>Brands with a real product photo are tiles; the rest are one row of names, so the page stays short.</summary>
+    private IEnumerable<BrandCard> BrandsWithPhotos => Brands.Where(b => _pictures.ContainsKey(b.Name));
+
+    private IEnumerable<BrandCard> BrandsWithoutPhotos => Brands.Where(b => !_pictures.ContainsKey(b.Name));
+
+    private List<BrandCard> BrandsForYou => Brands.Select(b => (Brand: b, Match: StyleQuiz.Match(_p!, b)))
+        .Where(m => !m.Match.Excluded && m.Match.Score > 0)
+        .OrderByDescending(m => m.Match.Score).ThenBy(m => _pictures.ContainsKey(m.Brand.Name) ? 0 : 1).ThenBy(m => m.Brand.Name)
+        .Take(8).Select(m => m.Brand).ToList();
 
     private IEnumerable<string> StyleWords => ByFrequency(Brands.SelectMany(b => b.Styles).Concat(Looks.For(_p!.ShopsFor).SelectMany(l => l.Styles)))
         .Union(_p.LikedStyles.Concat(_p.AvoidedStyles), StringComparer.OrdinalIgnoreCase);
@@ -297,51 +348,110 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _cards = BrandCards.From(Catalogue);
-
-        var isNew = Nav.Uri.Contains("/new", StringComparison.OrdinalIgnoreCase);
-        var id = Id ?? (isNew ? null : PersonId);
-        if (id is null && !isNew)
+        _failed = false;
+        _missing = false;
+        _message = null;
+        try
         {
-            // "/quiz" from the menu: retake the first person's quiz, or start one when nobody has a profile.
-            id = (await Profiles.ListAsync(CancellationToken.None)).FirstOrDefault()?.Id;
+            _cards = BrandCards.From(Catalogue);
+
+            var isNew = Nav.Uri.Contains("/new", StringComparison.OrdinalIgnoreCase);
+            var id = Id ?? (isNew ? null : PersonId);
+            if (id is null && !isNew)
+            {
+                // "/quiz" from the menu: retake the first person's quiz, or start one when nobody has a profile.
+                id = (await Profiles.ListAsync(CancellationToken.None)).FirstOrDefault()?.Id;
+            }
+
+            var p = id is null ? new StyleProfile { Name = "", ShopsFor = ShopsFor.Men } : await Profiles.GetAsync(id.Value, CancellationToken.None);
+            if (p is null)
+            {
+                _missing = true;
+                return;
+            }
+
+            _pictures = await Pictures.LatestAsync(CancellationToken.None, item => StyleQuiz.ForThem(p.ShopsFor, item));
+            _p = p;
+        }
+        catch (Exception e)
+        {
+            Log.LogError(e, "The style quiz didn't load");
+            _failed = true;
+            return;
         }
 
-        _p = id is null ? new StyleProfile { Name = "", ShopsFor = ShopsFor.Men } : await Profiles.GetAsync(id.Value, CancellationToken.None);
-        _missing = _p is null;
-        _pictures = await Pictures.LatestAsync(CancellationToken.None, PictureFits);
-        _step = Step.You;
-        _only = null;
-        if (_p is { Id: > 0 } && Enum.TryParse<Step>(StepParam, ignoreCase: true, out var only) && Enum.IsDefined(only) && !char.IsDigit(StepParam![0]))
-        {
-            _step = only;
-            _only = only;
-        }
-
+        _only = _p.Id > 0 ? OnlyStep(StepParam) : null;
+        _step = _only ?? Step.You;
+        _focused = null;
         _lookIndex = 0;
         _likedLooks.Clear();
         _skippedLooks.Clear();
         _loved.Clear();
         _skipped.Clear();
-        if (_p is not null)
+        _likedLooks.UnionWith(_p.LikedLooks);
+        _loved.UnionWith(_p.LovedBrands);
+        _skipped.UnionWith(_p.SkippedBrands);
+    }
+
+    /// <summary>Moves focus to the heading when a new step opens, so a screen reader reads where it is.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_p is null || _focused == _step)
         {
-            _likedLooks.UnionWith(_p.LikedLooks);
-            _loved.UnionWith(_p.LovedBrands);
-            _skipped.UnionWith(_p.SkippedBrands);
+            return;
+        }
+
+        var first = _focused is null;
+        _focused = _step;
+        if (!first)
+        {
+            try { await _heading.FocusAsync(); }
+            catch (Exception e) when (e is InvalidOperationException or JSException) { /* the step had no heading yet */ }
         }
     }
 
-    private static string StepName(Step step) => step switch
+    /// <summary>My style's "Change" links: looks, pieces, buy or sizes (both the last-details step), review.</summary>
+    private static Step? OnlyStep(string? step) => step?.ToLowerInvariant() switch
     {
-        Step.You => "About you",
-        Step.Looks => "Outfits",
-        Step.Pieces => "Pieces and colours",
-        Step.Buy => "What to buy",
-        Step.Sizes => "Sizes",
-        _ => "Your style",
+        "you" => Step.You,
+        "looks" => Step.Looks,
+        "pieces" => Step.Pieces,
+        "buy" or "sizes" or "details" => Step.Details,
+        "review" => Step.Review,
+        _ => null,
     };
 
-    private void Next() => _step = (Step)Math.Min((int)_step + 1, StepCount - 1);
+    /// <summary>A new person's name must be free; say so now rather than after five steps.</summary>
+    private async Task StartAsync()
+    {
+        _message = null;
+        if (_p!.Id == 0)
+        {
+            try
+            {
+                var name = _p.Name.Trim();
+                var taken = (await Profiles.ListAsync(CancellationToken.None)).FirstOrDefault(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (taken is not null)
+                {
+                    _message = $"There is already a profile called {taken.Name}. Use another name, or change theirs on My style.";
+                    return;
+                }
+            }
+            catch (Exception e)
+            {
+                // Saving checks again at the end.
+                Log.LogWarning(e, "Couldn't check the name");
+            }
+        }
+
+        Next();
+    }
+
+    private void Next()
+    {
+        _message = null;
+        _step = (Step)Math.Min((int)_step + 1, StepCount - 1);
+    }
 
     private void Back()
     {
@@ -369,9 +479,25 @@
             }
             else
             {
-                <button class="primary" @onclick="SaveAsync" disabled="@string.IsNullOrWhiteSpace(_p!.Name)">Save</button>
+                <button class="primary" @onclick="SaveAsync" disabled="@(_saving || string.IsNullOrWhiteSpace(_p!.Name))">Save</button>
             }
         </div>;
+
+    private string BrandState(string brand) => _loved.Contains(brand) ? "like" : _skipped.Contains(brand) ? "avoid" : "";
+
+    private static string BrandLabel(string brand, string state) => state switch
+    {
+        "like" => $"{brand}, loved",
+        "avoid" => $"{brand}, not me",
+        _ => brand,
+    };
+
+    private static string WordLabel(string word, string state, string yes) => state switch
+    {
+        "like" => $"{word}, {yes}",
+        "avoid" => $"{word}, never",
+        _ => word,
+    };
 
     private void ToggleLook(Look look)
     {
@@ -389,14 +515,20 @@
         else _lookIndex--;
     }
 
-    /// <summary>A brand's photo shows a piece for whoever the person shops for.</summary>
-    private bool PictureFits(string item) => _p is null || StyleQuiz.ForThem(_p.ShopsFor, item);
-
     private async Task SetAudience(ShopsFor who)
     {
         _p!.ShopsFor = who;
         Redetect();
-        _pictures = await Pictures.LatestAsync(CancellationToken.None, PictureFits);
+        try
+        {
+            _pictures = await Pictures.LatestAsync(CancellationToken.None, item => StyleQuiz.ForThem(who, item));
+        }
+        catch (Exception e)
+        {
+            // Brands then show as names; the quiz still works.
+            Log.LogWarning(e, "Brand photos didn't load");
+            _pictures = new Dictionary<string, BrandPicture>();
+        }
     }
 
     private void Vote(Look look, bool like)
@@ -454,6 +586,8 @@
         _p.LovedBrands = _loved.Where(brands.Contains).ToList();
         _p.SkippedBrands = _skipped.Where(brands.Contains).ToList();
         _p.LikedLooks = _likedLooks.Where(looks.Contains).ToList();
+        _message = null;
+        _saving = true;
         try
         {
             var saved = await Profiles.SaveAsync(_p, CancellationToken.None);
@@ -462,6 +596,15 @@
         catch (ArgumentException e)
         {
             _message = e.Message;
+        }
+        catch (Exception e)
+        {
+            Log.LogError(e, "Saving a style profile failed");
+            _message = "Your style didn't save. Your answers are still here; try again in a minute.";
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 

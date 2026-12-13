@@ -360,14 +360,28 @@ a.row:hover .what strong { color: var(--accent); }
 /* ---- Picture quiz ---- */
 .quiz { max-width: 960px; }
 .quiz-top { margin-bottom: 40px; }
+.quiz-count { display: block; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.swipe-text .quiz-count { margin-top: 16px; }
+.quiz-tile { aspect-ratio: 4 / 5; }
+.audience { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.audience .chip { min-height: 56px; padding: 0 8px; }
+.optional { margin-left: 8px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.field.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; border: 0; }
+.sizes legend { grid-column: 1 / -1; padding: 0; margin-bottom: 8px; }
+.sizes label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.more-brands { margin-top: 24px; }
+.piece-grid.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; max-width: 720px; }
+.quiz .lead + .chips { margin-top: 32px; }
+.piece-grid.small .piece { cursor: default; }
+.piece-grid.small .piece:hover .piece-photo { box-shadow: inset 0 0 0 1px var(--line); }
+.quiz-nav .link-small { display: inline-flex; align-items: center; min-height: 44px; }
 .progress { height: 2px; margin-top: 12px; background: var(--line); }
 .progress span { display: block; height: 2px; background: var(--accent); transition: width 420ms var(--ease-out-expo); }
 .quiz h1 { font-size: clamp(36px, 5vw, 56px); }
-.eyebrow.accent { color: var(--accent); margin-bottom: 16px; }
 .quiz-form { display: grid; gap: 24px; max-width: 560px; margin-top: 40px; }
 .field { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .field input { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: transparent; font-size: 17px; }
-.field input:focus { outline: none; border-bottom-color: var(--accent); }
+.field input:focus { outline: none; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .field .chips { margin: 0; }
 .quiz-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
 .quiz-nav button.link { color: var(--muted); padding: 0; }
@@ -375,17 +389,15 @@ a.row:hover .what strong { color: var(--accent); }
 .quiz-sub { font-family: var(--sans); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 48px 0 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 button.link-small { min-height: 44px; border: 0; background: none; cursor: pointer; }
 
-.swipe { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-areas: "text card" "buttons card"; gap: 24px 48px; align-items: start; }
+.swipe { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-areas: "text card" "buttons card"; grid-template-rows: auto 1fr; gap: 32px 48px; align-items: start; }
 .swipe-text { grid-area: text; }
 .swipe-card { grid-area: card; position: relative; margin: 0; background: var(--tile); box-shadow: 16px 16px 0 -1px var(--line); }
-.swipe-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 20%; display: block; }
+.swipe-card img { width: 100%; max-height: 72vh; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 20%; display: block; }
 .swipe-card figcaption { padding: 16px 0 0; background: var(--bg); font-size: 15px; line-height: 22px; }
 .swipe-card.is-liked img { outline: 3px solid var(--accent); outline-offset: -3px; }
 .swipe-card .credit { position: absolute; right: 8px; top: 8px; font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.swipe-buttons { grid-area: buttons; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-self: end; }
+.swipe-buttons { grid-area: buttons; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-self: start; max-width: 480px; }
 .swipe-buttons .button { min-height: 56px; padding: 0 16px; }
-.liked-so-far { margin: 24px 0 0; color: var(--muted); font-size: 14px; }
-.liked-so-far strong { color: var(--ink); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
     .swipe-card { animation: card-in 520ms var(--ease-out-expo) both; }
     @keyframes card-in { from { opacity: 0; transform: translate3d(24px, 0, 0); } }
@@ -402,7 +414,6 @@ button.link-small { min-height: 44px; border: 0; background: none; cursor: point
 .piece.avoid .brand { text-decoration: line-through; }
 .piece-mark { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .piece-mark.not { background: var(--bad-soft); color: var(--bad); }
-.piece-what { font-size: 13px; line-height: 18px; }
 .piece:hover .piece-photo { box-shadow: inset 0 0 0 1px var(--ink); }
 .piece.like:hover .piece-photo { box-shadow: 0 0 0 3px var(--accent); }
 
@@ -469,10 +480,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     .watch + .section { margin-top: 64px; }
     .next { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .figures dd { font-size: 26px; line-height: 32px; }
-    .swipe { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "card" "buttons"; gap: 24px; }
-    .swipe-text .lead { margin-top: 12px; }
+    .swipe { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "card" "buttons"; gap: 16px; }
+    .quiz-top { margin-bottom: 24px; }
+    .quiz h1 { font-size: 32px; line-height: 36px; }
+    .swipe-text .quiz-count { margin-top: 8px; }
+    .swipe-card img { max-height: 52vh; }
+    .swipe-card figcaption { padding-top: 8px; }
+    .quiz-nav { margin-top: 32px; }
     .swipe-card { box-shadow: 8px 8px 0 -1px var(--line); }
     .piece-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .piece-grid.small, .looks-grid.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
+    .piece-grid.small .brand { font-size: 10px; letter-spacing: .04em; }
     .swatch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .picker-empty { max-width: 32ch; margin: 0; }
