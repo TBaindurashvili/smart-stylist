@@ -12,7 +12,9 @@ public sealed class BrandPictures(CatalogDbContext db, QualityCatalogue catalogu
     /// <summary>Enough recent products to find a photo for most brands without reading the whole table.</summary>
     private const int Scan = 3000;
 
-    public async Task<IReadOnlyDictionary<string, BrandPicture>> LatestAsync(CancellationToken cancellationToken)
+    /// <param name="fits">Whether a product (its title and address) is for the person looking, so a man's board doesn't
+    /// show a brand's women's tee; null takes any adult piece.</param>
+    public async Task<IReadOnlyDictionary<string, BrandPicture>> LatestAsync(CancellationToken cancellationToken, Func<string, bool>? fits = null)
     {
         var products = await db.Products.AsNoTracking()
             .Where(p => p.ImageUrl != null && p.ImageUrl != "" && !p.Shop.Dropped)
@@ -30,7 +32,7 @@ public sealed class BrandPictures(CatalogDbContext db, QualityCatalogue catalogu
 
         var pictures = new Dictionary<string, BrandPicture>(StringComparer.OrdinalIgnoreCase);
         // A brand's picture is one of its adult clothes, never a kids' shoe or a candle.
-        foreach (var p in products.Where(p => !Reporting.AdultClothing.IsNot(p.Title, p.Url)))
+        foreach (var p in products.Where(p => !Reporting.AdultClothing.IsNot(p.Title, p.Url) && (fits is null || fits($"{p.Title} {p.Url}"))))
         {
             var brand = catalogue.FindBrand(p.Brand, p.Title) ?? ownStores.GetValueOrDefault(p.ShopKey);
             if (brand is not null && !pictures.ContainsKey(brand.Name))

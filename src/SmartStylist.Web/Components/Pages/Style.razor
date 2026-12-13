@@ -1,156 +1,209 @@
 @page "/style"
+@attribute [StreamRendering]
 @inject StyleProfiles Profiles
 @inject BrandPictures Pictures
+@inject NavigationManager Nav
+@inject ILogger<Style> Log
+
+@*
+    My style: one person's style as a mood board (docs/DESIGN.md, My style). Pictures first; a part shows only when it
+    has something in it, and each part's "Change" opens just that quiz step. Rendered on the server and streamed.
+    States: loading, didn't load, no profile, board.
+*@
 
 <PageTitle>My style · Wearworth</PageTitle>
 
-@if (_people is null)
+@if (_failed)
 {
-    <p class="muted">Loading…</p>
+    <div class="page-head">
+        <div>
+            <h1>Your style didn't load</h1>
+            <p class="lead">Something went wrong on our side. Try again in a minute.</p>
+            <a class="button start" href="@Nav.Uri">Try again</a>
+        </div>
+    </div>
 }
-else if (_people.Count == 0)
+else if (_people is null)
+{
+    <div class="page-head" aria-busy="true">
+        <div>
+            <h1>My style</h1>
+            <p class="lead" role="status">Loading…</p>
+        </div>
+    </div>
+    <div class="looks-grid" aria-hidden="true">
+        @for (var i = 0; i < 5; i++)
+        {
+            <div class="skeleton"><div class="tile"></div></div>
+        }
+    </div>
+}
+else if (_person is null)
 {
     <div class="hero">
         <div class="hero-text">
-            <p class="eyebrow">My style</p>
             <h1>Your style, in pictures</h1>
-            <p class="lead">Nothing here yet. The style quiz shows you outfits, pieces from real shops and colours; you tap what feels like you. This page then becomes your mood board, and every pick follows it.</p>
-            <a class="button start" href="quiz">Take the style quiz</a>
+            <p class="lead">Tap the outfits, brands and colours that feel like you. Every pick follows them.</p>
+            <div class="start-row">
+                <a class="button" href="quiz">Take the style quiz</a>
+                <span class="muted">2 minutes</span>
+            </div>
         </div>
         <div class="hero-photos" aria-hidden="true">
-            <img src="looks/men-roll-neck.jpg" alt="" />
-            <img src="looks/women-blazer.jpg" alt="" />
-            <img src="looks/men-denim-jacket.jpg" alt="" />
+            <img src="looks/men-roll-neck.jpg" alt="" width="600" height="750" fetchpriority="high" />
+            <img src="looks/women-blazer.jpg" alt="" width="600" height="750" />
+            <img src="looks/men-denim-jacket.jpg" alt="" width="600" height="750" />
         </div>
     </div>
 }
 else
 {
+    var p = _person;
     <div class="page-head">
         <div>
-            <p class="eyebrow">My style</p>
-            <h1>@(_people.Count == 1 ? $"{_people[0].Name}'s style" : "Our styles")</h1>
-            <p class="lead">What each person likes, avoids and wears. Picks and deals follow this. Retake the quiz whenever a style changes.</p>
-            @if (Saved is not null)
+            <h1>@p.Name's style</h1>
+            <p class="lead">@StyleBoard.Leans(p) <a class="change" href="@Change(p, "review")">Change<span class="visually-hidden"> style words</span></a></p>
+            @if (Saved)
             {
-                <p class="saved">Saved. Picks now follow this style.</p>
+                <p class="saved" role="status">Saved.</p>
             }
         </div>
-        <a class="button quiet" href="quiz/new">Add a person</a>
+        <div class="head-side">
+            <PersonPicker People="_people" />
+            <a class="link link-small" href="quiz/new">Add a person</a>
+        </div>
     </div>
 
-    @foreach (var p in _people)
+    @foreach (var part in StyleBoard.Shown(p))
     {
-        var looks = p.LikedLooks.Select(Looks.Find).OfType<Look>().ToList();
-        <section class="board" id="person-@p.Id">
-            <div class="board-head">
-                <div>
-                    <p class="label">Shops for @p.ShopsFor.ToString().ToLowerInvariant()'s clothes</p>
-                    <h2>@p.Name</h2>
-                    <p class="board-say">@Leans(p)</p>
+        <section class="board-part" aria-labelledby="part-@part">
+            <div class="part-head">
+                <h2 id="part-@part">@Title(part)</h2>
+                <a class="change" href="@Change(p, StyleBoard.QuizStep(part))">Change<span class="visually-hidden"> @Title(part).ToLowerInvariant()</span></a>
+            </div>
+            @switch (part)
+            {
+                case BoardPart.Outfits:
+                    <div class="looks-grid">
+                        @foreach (var look in StyleBoard.Outfits(p))
+                        {
+                            <figure class="look">
+                                <img src="@look.Photo" alt="@look.Style: @look.Pieces" width="600" height="750" loading="lazy" />
+                                <figcaption>@look.Style</figcaption>
+                            </figure>
+                        }
+                    </div>
+                    break;
+
+                case BoardPart.Brands:
+                    <div class="looks-grid">
+                        @foreach (var brand in p.LovedBrands)
+                        {
+                            var picture = _pictures.GetValueOrDefault(brand);
+                            <figure class="look">
+                                <ProductTile Title="@(picture?.Title ?? brand)" Brand="@brand" ImageUrl="@picture?.ImageUrl" />
+                                <figcaption>@brand</figcaption>
+                            </figure>
+                        }
+                    </div>
+                    break;
+
+                case BoardPart.Colours:
+                    <ul class="swatches">
+                        @foreach (var colour in p.Colours)
+                        {
+                            var hex = Looks.Colours.FirstOrDefault(c => c.Name.Equals(colour, StringComparison.OrdinalIgnoreCase))?.Hex ?? "#CCC";
+                            <li><span class="swatch" style="background:@hex"></span>@colour</li>
+                        }
+                    </ul>
+                    break;
+
+                case BoardPart.Wants:
                     @if (!string.IsNullOrWhiteSpace(p.Goal))
                     {
-                        <p class="muted">Heading towards: @p.Goal</p>
+                        <p class="part-say">@p.Goal</p>
                     }
-                </div>
-                <div class="board-actions">
-                    <a class="button" href="quiz/@p.Id">Retake the quiz</a>
-                    <a class="link link-small" href="fit?person=@p.Id">Sizes</a>
-                    <a class="link link-small" href="?person=@p.Id">Today's picks</a>
-                </div>
-            </div>
-
-            @if (looks.Count > 0)
-            {
-                <div class="looks-grid">
-                    @foreach (var look in looks)
+                    @if (p.WantedCategories.Count > 0)
                     {
-                        <figure class="look">
-                            <img src="@look.Photo" alt="@look.Style: @look.Pieces" loading="lazy" />
-                            <figcaption><strong>@look.Style</strong> · @look.Pieces</figcaption>
-                        </figure>
+                        <ul class="word-list">
+                            @foreach (var c in p.WantedCategories) { <li>@c</li> }
+                        </ul>
                     }
-                </div>
-            }
-            else
-            {
-                <p class="board-empty">No outfits liked yet. <a href="quiz/@p.Id">Retake the quiz</a> to tap the looks you'd wear; they show up here.</p>
-            }
+                    @if (p.NoGo.Count > 0)
+                    {
+                        <p class="muted">Never @string.Join(", ", p.NoGo)</p>
+                    }
+                    break;
 
-            <dl class="facts">
-                <div>
-                    <dt>Style words</dt>
-                    <dd>@(p.LikedStyles.Count > 0 ? string.Join(", ", p.LikedStyles) : "Not set")@if (p.AvoidedStyles.Count > 0) {<span class="muted"> · not @string.Join(", ", p.AvoidedStyles)</span>}</dd>
-                </div>
-                <div>
-                    <dt>Brands they love</dt>
-                    <dd>
-                        @if (p.LovedBrands.Count == 0) { <span>None yet</span> }
-                        else
-                        {
-                            <span class="brand-strip">
-                                @foreach (var brand in p.LovedBrands)
-                                {
-                                    <span class="brand-chip">
-                                        @if (_pictures.TryGetValue(brand, out var pic)) { <img src="@pic.ImageUrl" alt="" loading="lazy" /> }
-                                        @brand
-                                    </span>
-                                }
-                            </span>
-                        }
-                    </dd>
-                </div>
-                <div>
-                    <dt>Colours</dt>
-                    <dd>
-                        @if (p.Colours.Count == 0) { <span>Any</span> }
-                        else
-                        {
-                            <span class="swatches">
-                                @foreach (var colour in p.Colours)
-                                {
-                                    var hex = Looks.Colours.FirstOrDefault(c => c.Name.Equals(colour, StringComparison.OrdinalIgnoreCase))?.Hex ?? "#CCC";
-                                    <span class="swatch-label"><span class="swatch" style="background:@hex"></span>@colour</span>
-                                }
-                            </span>
-                        }
-                    </dd>
-                </div>
-                <div><dt>Wants</dt><dd>@(p.WantedCategories.Count > 0 ? string.Join(", ", p.WantedCategories) : "Anything good")</dd></div>
-                <div><dt>Never</dt><dd>@(p.NoGo.Count > 0 ? string.Join(", ", p.NoGo) : "Nothing ruled out")</dd></div>
-                <div><dt>Usual sizes</dt><dd>@Sizes(p)</dd></div>
-            </dl>
+                case BoardPart.Sizes:
+                    <p class="part-say">@StyleBoard.Sizes(p)</p>
+                    break;
+            }
         </section>
     }
+
+    @if (StyleBoard.Missing(p) is { Count: > 0 } missing)
+    {
+        <p class="board-add muted">
+            Add
+            @foreach (var part in missing)
+            {
+                <a class="change" href="@Change(p, StyleBoard.QuizStep(part))">@Short(part)</a>
+            }
+        </p>
+    }
+    <p class="board-add"><a class="link link-small" href="quiz/@p.Id">Retake the whole quiz</a></p>
 }
 
 @code {
-    [SupplyParameterFromQuery(Name = "saved")]
-    private long? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "person")]
+    private long? PersonParam { get; set; }
 
+    [SupplyParameterFromQuery(Name = "saved")]
+    private bool Saved { get; set; }
+
+    private bool _failed;
     private List<StyleProfile>? _people;
+    private StyleProfile? _person;
     private IReadOnlyDictionary<string, BrandPicture> _pictures = new Dictionary<string, BrandPicture>();
 
     protected override async Task OnInitializedAsync()
     {
-        _people = await Profiles.ListAsync(CancellationToken.None);
-        if (_people.Count > 0)
+        try
         {
-            _pictures = await Pictures.LatestAsync(CancellationToken.None);
+            _people = await Profiles.ListAsync(CancellationToken.None);
+            _person = _people.FirstOrDefault(p => p.Id == PersonParam) ?? _people.FirstOrDefault();
+            if (_person is { LovedBrands.Count: > 0 })
+            {
+                var who = _person.ShopsFor;
+                _pictures = await Pictures.LatestAsync(CancellationToken.None, item => StyleQuiz.ForThem(who, item));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A database that is down shows a plain "didn't load" with a retry, never a crash page.
+            Log.LogError(ex, "My style did not load");
+            _failed = true;
         }
     }
 
-    private static string Leans(StyleProfile p) => p.LikedStyles.Count switch
+    private static string Change(StyleProfile p, string step) => $"quiz/{p.Id}?step={step}";
+
+    private static string Title(BoardPart part) => part switch
     {
-        0 => "No style words yet: the quiz finds them from what you tap.",
-        1 => $"Leans {p.LikedStyles[0]}.",
-        _ => $"Leans {p.LikedStyles[0]} and {p.LikedStyles[1]}.",
+        BoardPart.Outfits => "Outfits you'd wear",
+        BoardPart.Brands => "Brands you love",
+        BoardPart.Colours => "Colours",
+        BoardPart.Wants => "What you're after",
+        _ => "Usual sizes",
     };
 
-    private static string Sizes(StyleProfile p)
+    private static string Short(BoardPart part) => part switch
     {
-        var parts = new[] { ("tops", p.TopSize), ("bottoms", p.BottomSize), ("shoes", p.ShoeSize) }
-            .Where(s => s.Item2 is not null).Select(s => $"{s.Item2} {s.Item1}").ToList();
-        return parts.Count > 0 ? string.Join(" · ", parts) : "Not set";
-    }
+        BoardPart.Outfits => "outfits",
+        BoardPart.Brands => "brands",
+        BoardPart.Colours => "colours",
+        BoardPart.Wants => "what you're after",
+        _ => "sizes",
+    };
 }

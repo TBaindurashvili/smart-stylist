@@ -118,6 +118,13 @@ phone app, Armenia.
 
 ## Done
 
+- **My style page polished** (2026-12-13, third page of the one-page-at-a-time polish; stories agreed with Temo first).
+  Pictures first: liked outfits, loved brands as product photos, colours; empty parts hidden behind one "Add" line
+  instead of "Not set"; the long avoided-words list gone. Each part has "Change", which opens only that quiz step and
+  saves back to the board, so nobody redoes six steps to fix one thing. One person at a time with the "For" switch.
+  Streamed with loading and didn't-load states; axe clean, 44 px targets, phone in two columns. Learned: brand photos
+  ignored the person's sex (a women's Everlane tee on a man's board, in the quiz too); now filtered by who they shop for.
+
 - **Deals page polished** (2026-12-13, second page of the one-page-at-a-time polish, run as a scrum team: need and
   stories agreed with Temo first, [doc](https://claude.ai/artifact/5MjCLU8pSKiEzxcNWAfmyC)). Status figures and long
   explanations gone; four plain tabs; glance cards with pictures first; a person sees only what their style allows; a

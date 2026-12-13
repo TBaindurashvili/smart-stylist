@@ -11,7 +11,8 @@
 
 @* The picture quiz (docs/DESIGN.md, Style quiz): outfits one at a time, then real pieces and colours to tap,
    then what to buy or never, sizes, and a review of the style it read. "/quiz" retakes the first person's
-   quiz (or ?person=ID), "/quiz/new" adds a person. *@
+   quiz (or ?person=ID), "/quiz/new" adds a person. "/quiz/{id}?step=looks|pieces|buy|sizes|review" changes one part
+   from My style: just that step (outfits as a grid to tap), then save. *@
 
 <PageTitle>Style quiz · Wearworth</PageTitle>
 
@@ -23,8 +24,15 @@
 
 <div class="quiz">
     <div class="quiz-top">
+        @if (_only is not null)
+        {
+            <p class="eyebrow">Change your style · @StepName(_step)</p>
+        }
+        else
+        {
         <p class="eyebrow">Style quiz · step @((int)_step + 1) of @StepCount · @StepName(_step)</p>
         <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="@StepCount" aria-valuenow="@((int)_step + 1)"><span style="width: @(((int)_step + 1) * 100 / StepCount)%"></span></div>
+        }
     </div>
 
     @switch (_step)
@@ -45,9 +53,30 @@
                 </div>
                 <label class="field"><span class="label">Where do you want your style to go? (optional)</span><input @bind="_p.Goal" placeholder="e.g. less sporty, more smart casual for work" /></label>
             </div>
+            @if (_only is not null) { @EditNav(toReview: false) }
+            else
+            {
             <div class="quiz-nav">
                 <button class="primary" disabled="@string.IsNullOrWhiteSpace(_p.Name)" @onclick="Next">Start with outfits</button>
             </div>
+            }
+            break;
+
+        case Step.Looks when _only is not null:
+            <h1>Tap the outfits you'd wear</h1>
+            <p class="lead">Tap again to take one off.</p>
+            <div class="looks-grid">
+                @foreach (var look in Looks.For(_p.ShopsFor))
+                {
+                    var on = _likedLooks.Contains(look.Key);
+                    <button class="look-pick @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleLook(look)">
+                        <img src="@look.Photo" alt="@look.Style: @look.Pieces" width="600" height="750" loading="lazy" />
+                        @if (on) { <span class="piece-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5 9-10"></path></svg></span> }
+                        <span class="look-name">@look.Style</span>
+                    </button>
+                }
+            </div>
+            @EditNav(toReview: true)
             break;
 
         case Step.Looks:
@@ -115,10 +144,14 @@
                     </button>
                 }
             </div>
+            @if (_only is not null) { @EditNav(toReview: true) }
+            else
+            {
             <div class="quiz-nav">
                 <button class="link link-small" @onclick="Back">Back</button>
                 <button class="primary" @onclick="Next">Next · @(_loved.Count + _p.Colours.Count) picked</button>
             </div>
+            }
             break;
 
         case Step.Buy:
@@ -132,10 +165,14 @@
                 }
             </div>
             <label class="field"><span class="label">Other things you never want, comma separated</span><input @bind="OtherNoGo" placeholder="logo, polyester, skinny, cropped" /></label>
+            @if (_only is not null) { @EditNav(toReview: false) }
+            else
+            {
             <div class="quiz-nav">
                 <button class="link link-small" @onclick="Back">Back</button>
                 <button class="primary" @onclick="Next">Next</button>
             </div>
+            }
             break;
 
         case Step.Sizes:
@@ -146,10 +183,14 @@
                 <label class="field"><span class="label">Bottoms</span><input @bind="_p.BottomSize" placeholder="e.g. W32 L32 or EU 38" /></label>
                 <label class="field"><span class="label">Shoes</span><input @bind="_p.ShoeSize" placeholder="e.g. EU 44" /></label>
             </div>
+            @if (_only is not null) { @EditNav(toReview: false) }
+            else
+            {
             <div class="quiz-nav">
                 <button class="link link-small" @onclick="Back">Back</button>
                 <button class="primary" @onclick="Next">See my style</button>
             </div>
+            }
             break;
 
         case Step.Review:
@@ -186,10 +227,14 @@
                     @foreach (var m in matches) { <div class="row"><span class="what"><strong>@m.Brand.Name</strong></span><span class="why">@m.Match.Reason</span></div> }
                 </div>
             }
+            @if (_only is not null) { @EditNav(toReview: false) }
+            else
+            {
             <div class="quiz-nav">
                 <button class="link link-small" @onclick="Back">Back</button>
                 <button class="primary" @onclick="SaveAsync" disabled="@string.IsNullOrWhiteSpace(_p.Name)">Save my style</button>
             </div>
+            }
             @if (_message is not null) { <p class="error">@_message</p> }
             break;
     }
@@ -206,6 +251,12 @@
 
     [SupplyParameterFromQuery(Name = "person")]
     private long? PersonId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "step")]
+    private string? StepParam { get; set; }
+
+    /// <summary>The one step being changed from My style; null for the whole quiz.</summary>
+    private Step? _only;
 
     private IReadOnlyList<BrandCard> _cards = [];
     private IReadOnlyDictionary<string, BrandPicture> _pictures = new Dictionary<string, BrandPicture>();
@@ -247,7 +298,6 @@
     protected override async Task OnParametersSetAsync()
     {
         _cards = BrandCards.From(Catalogue);
-        _pictures = await Pictures.LatestAsync(CancellationToken.None);
 
         var isNew = Nav.Uri.Contains("/new", StringComparison.OrdinalIgnoreCase);
         var id = Id ?? (isNew ? null : PersonId);
@@ -259,7 +309,15 @@
 
         _p = id is null ? new StyleProfile { Name = "", ShopsFor = ShopsFor.Men } : await Profiles.GetAsync(id.Value, CancellationToken.None);
         _missing = _p is null;
+        _pictures = await Pictures.LatestAsync(CancellationToken.None, PictureFits);
         _step = Step.You;
+        _only = null;
+        if (_p is { Id: > 0 } && Enum.TryParse<Step>(StepParam, ignoreCase: true, out var only) && Enum.IsDefined(only) && !char.IsDigit(StepParam![0]))
+        {
+            _step = only;
+            _only = only;
+        }
+
         _lookIndex = 0;
         _likedLooks.Clear();
         _skippedLooks.Clear();
@@ -294,16 +352,51 @@
         }
     }
 
+    /// <summary>Changing one part: "Cancel" back to My style, then "Next" to check the style words, or "Save".</summary>
+    private RenderFragment EditNav(bool toReview) =>
+        @<div class="quiz-nav">
+            @if (_step == Step.Review && _only is Step.Looks or Step.Pieces)
+            {
+                <button class="link link-small" @onclick="() => _step = _only!.Value">Back</button>
+            }
+            else
+            {
+                <a class="link link-small" href="style?person=@_p!.Id">Cancel</a>
+            }
+            @if (toReview)
+            {
+                <button class="primary" @onclick="() => _step = Step.Review">Next</button>
+            }
+            else
+            {
+                <button class="primary" @onclick="SaveAsync" disabled="@string.IsNullOrWhiteSpace(_p!.Name)">Save</button>
+            }
+        </div>;
+
+    private void ToggleLook(Look look)
+    {
+        if (!_likedLooks.Remove(look.Key))
+        {
+            _likedLooks.Add(look.Key);
+        }
+
+        Redetect();
+    }
+
     private void BackLook()
     {
         if (_lookIndex == 0) _step = Step.You;
         else _lookIndex--;
     }
 
-    private void SetAudience(ShopsFor who)
+    /// <summary>A brand's photo shows a piece for whoever the person shops for.</summary>
+    private bool PictureFits(string item) => _p is null || StyleQuiz.ForThem(_p.ShopsFor, item);
+
+    private async Task SetAudience(ShopsFor who)
     {
         _p!.ShopsFor = who;
         Redetect();
+        _pictures = await Pictures.LatestAsync(CancellationToken.None, PictureFits);
     }
 
     private void Vote(Look look, bool like)
@@ -336,7 +429,11 @@
         var detected = StyleQuiz.Detect(loved, skipped);
         _p.LikedStyles = detected.Liked.ToList();
         _p.AvoidedStyles = detected.Avoided.ToList();
-        _p.WantedCategories = detected.Categories.Where(c => !Has(_p.NoGo, c)).Take(5).ToList();
+        if (_only is null)
+        {
+            // Changing one part keeps what they chose to buy; the whole quiz reads it afresh.
+            _p.WantedCategories = detected.Categories.Where(c => !Has(_p.NoGo, c)).Take(5).ToList();
+        }
     }
 
     private static void Cycle(string word, List<string> yes, List<string> no)
@@ -360,7 +457,7 @@
         try
         {
             var saved = await Profiles.SaveAsync(_p, CancellationToken.None);
-            Nav.NavigateTo($"style?saved={saved.Id}#person-{saved.Id}");
+            Nav.NavigateTo($"style?person={saved.Id}&saved=true");
         }
         catch (ArgumentException e)
         {

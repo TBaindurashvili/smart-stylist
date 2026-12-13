@@ -141,8 +141,14 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
   time ("I'd wear it" / "Not me", 11 real photos per audience bundled in `wwwroot/looks`, Pexels); brands as real
   product photos from the database (tap: love, not me, clear) and colours; what to buy and never; usual sizes; a review
   that says "You lean X and Y" with the liked outfits, editable style words and the brands that fit.
-- **My style** (`/style`): a mood board per person: liked outfits, style words, loved brands with a product photo,
-  colours, wants, never, sizes, and "Retake the quiz". With nobody yet: a photo hero and one quiz button.
+- **My style** (`/style`). **Purpose:** let a person say "yes, that's me" in five seconds and fix one wrong thing in
+  under 30 seconds, because every pick follows it. Stories agreed with Temo on 2026-12-13. One person's board at a
+  time ("For" switch as on Deals, "Add a person" quiet): "Temo's style" and "Leans X and Y." with "Change"; then, only
+  when filled, Outfits you'd wear (photos), Brands you love (a product photo for their audience, or the initial),
+  Colours (swatches), What you're after (goal, wanted kinds, "Never …"), Usual sizes (one line). Each part's "Change"
+  opens just that quiz step (`/quiz/{id}?step=looks|pieces|buy|sizes|review`; outfits as a grid to tap, outfits and
+  brands go on to the style words), then Save returns with "Saved.". Empty parts are one "Add …" line, no filler.
+  Streamed; states: loading (picture shapes), didn't load (Try again), no profile (photo block and quiz button), board.
 - **My wardrobe** (`/wardrobe`): "Buy next" (the plan in one sentence, then the top three steps, each with a told
   pick that fills it or "No deal at a real low for this yet"), "What you own" as slot cards with dots for owned of
   needed (a week of outfits, a rule of thumb), and "Add something you own" (kind chips, colour swatches, name, brand).
