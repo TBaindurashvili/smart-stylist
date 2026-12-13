@@ -17,16 +17,25 @@
             <div><dt>Prices read today</dt><dd>@_status.PricesToday.ToString("#,0")</dd></div>
             <div><dt>Days of price history</dt><dd>@_status.DaysOfPrices <span>of @(DealsReport.MinHistoryDays + 1) needed</span></dd></div>
         </dl>
-        <p class="watch-say">@_status.Summary(Today)</p>
+        @if (Summary)
+        {
+            <p class="watch-say">@_status.Summary(Today)</p>
+        }
     }
 </section>
 
 @code {
     [Parameter] public string Title { get; set; } = "What Wearworth is doing";
 
+    /// <summary>The numbers, when the page has read them already (Today); otherwise the panel reads them itself.</summary>
+    [Parameter] public WatchStatus? Status { get; set; }
+
+    /// <summary>The plain sentence under the figures; off where the page already says when verdicts come.</summary>
+    [Parameter] public bool Summary { get; set; } = true;
+
     private WatchStatus? _status;
 
     private DateOnly Today => DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime);
 
-    protected override async Task OnInitializedAsync() => _status = await Service.BuildAsync(CancellationToken.None);
+    protected override async Task OnInitializedAsync() => _status = Status ?? await Service.BuildAsync(CancellationToken.None);
 }

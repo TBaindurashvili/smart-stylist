@@ -1,7 +1,6 @@
 @using SmartStylist.Modules.Wardrobe.Domain
 @using SmartStylist.Modules.Wardrobe.Style
 @inject StyleProfiles Profiles
-@inject NavigationManager Nav
 
 @* Whose page this is. No sign-in yet, so the person is chosen here and kept in the address (?person=ID). *@
 @if (_people is { Count: 0 } && !OnNobody.HasDelegate)
@@ -10,19 +9,25 @@
 }
 else if (_people is { Count: > 1 })
 {
-    <div class="person-picker">
+    @* A plain GET form: works on server-rendered pages and live ones alike, and without JavaScript (the button). *@
+    <form class="person-picker" method="get">
         <label class="muted" for="person">For</label>
-        <select id="person" value="@Selected?.Id" @onchange="Pick">
+        <select id="person" name="person" onchange="this.form.submit()">
             @foreach (var p in _people)
             {
-                <option value="@p.Id">@p.Name</option>
+                <option value="@p.Id" selected="@(p.Id == Selected?.Id)">@p.Name</option>
             }
         </select>
-    </div>
+        <noscript><button class="tap" type="submit">Show</button></noscript>
+    </form>
 }
 
 @code {
-    private List<StyleProfile>? _people;
+    private IReadOnlyList<StyleProfile>? _people;
+
+    /// <summary>The profiles, when the page has read them already; otherwise the picker reads them.</summary>
+    [Parameter]
+    public IReadOnlyList<StyleProfile>? People { get; set; }
     private bool _toldNobody;
 
     [SupplyParameterFromQuery(Name = "person")]
@@ -39,7 +44,7 @@ else if (_people is { Count: > 1 })
 
     protected override async Task OnParametersSetAsync()
     {
-        _people ??= await Profiles.ListAsync(CancellationToken.None);
+        _people ??= People ?? await Profiles.ListAsync(CancellationToken.None);
         if (_people.Count == 0)
         {
             // Once: the page's render after the callback sets these parameters again.
@@ -59,6 +64,4 @@ else if (_people is { Count: > 1 })
             await OnPicked.InvokeAsync(picked);
         }
     }
-
-    private void Pick(ChangeEventArgs e) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("person", long.Parse((string)e.Value!)));
 }

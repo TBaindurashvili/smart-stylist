@@ -118,6 +118,19 @@ phone app, Armenia.
 
 ## Done
 
+- **Today page polished** (2026-12-13, Temo's ask: one page at a time, each finished and approved before the next).
+  Purpose, user task and done criteria are in [DESIGN.md](DESIGN.md) (Screens, Today). Now server-rendered and
+  streamed (first bytes in ~5 ms, full page ~0.25 s locally) with five states: loading, didn't load (retry, never a
+  crash page; the app's error page is now plain words too), welcome, nothing today, picks. Welcome has an editorial
+  photo block; picks show the strongest six (two per brand at most) with "Show all"; with no verdict yet, Today shows
+  real items the shops marked down, tagged "Still learning" and filtered to the person's style, instead of an empty
+  block. Copy rewritten for a first visit. Fixed on the way: cards called the shop's crossed-out price "usually"
+  (now "marked down from"), "(W)"/"(M)" and Mary Jane items reached the other sex's picks, "Teens" items showed as
+  adult, "in your size One size", a broken picture showed its alt text, "View at shop" was a 16 px target, the person
+  picker needed a live connection. axe (WCAG AA) clean on phone and desktop. Learned: Uniqlo, Arc'teryx and Red Wing
+  products have no picture URL in the database, so their cards show the brand initial (a store-reader fix); Deals is
+  next once Temo approves Today.
+
 - **Pages that explain themselves, picture quiz, stylist layer** (2026-12-13, Temo's ask). Every page says what it is,
   what the app is doing (status panel: shops, items, prices read today, days of history, when verdicts can come) and
   what to do next. "Style quiz" is in the menu: outfit photos one at a time, brands as product photos, colours.

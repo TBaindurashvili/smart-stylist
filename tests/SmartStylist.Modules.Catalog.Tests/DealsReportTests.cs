@@ -193,6 +193,7 @@ public class AdultClothingTests
     [InlineData("Classic Leather Shoes - Little Kids", "https://www.reebok.com/products/classic-leather-shoes-little-kids-1")]
     [InlineData("Original Sweatpants", "https://www.gant.com.au/products/boys-original-sweatpants-evening-blue-g811202")]
     [InlineData("FURED Leather Silver", "https://www.veja-store.com/en_us/p/baby-fured-leather-silver-pierre-BA0221788.html")]
+    [InlineData("Teens Checked Flannel Shirt", "https://www.gant.com.au/products/teens-checked-flannel-shirt")]
     [InlineData("Mimosa Candle", "https://www.quince.com/home/mimosa-candle")]
     [InlineData("Retinol Youth Renewal Night Cream by Murad", "https://www.quince.com/beauty-&-wellness/murad-night-cream")]
     [InlineData("European Linen Duvet Cover", "https://www.quince.com/home/linen-duvet-cover")]

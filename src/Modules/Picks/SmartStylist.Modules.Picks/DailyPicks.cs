@@ -15,7 +15,27 @@ namespace SmartStylist.Modules.Picks;
 /// <summary>A deal on a quality brand, judged for one person.</summary>
 /// <param name="Wardrobe">What it means for their wardrobe plan.</param>
 /// <param name="Why">One plain line: price, size, and how it fits their wardrobe (<see cref="PickAdvice.Why"/>).</param>
-public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "");
+public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "")
+{
+    /// <summary>Keeps the order but skips an item once its brand has <paramref name="perBrand"/> places, or its name was already taken.</summary>
+    public static IEnumerable<T> Varied<T>(IEnumerable<T> ordered, Func<T, string> brand, int perBrand, Func<T, string>? name = null)
+    {
+        var perBrandSeen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in ordered)
+        {
+            var key = brand(item);
+            var count = perBrandSeen.GetValueOrDefault(key);
+            if (count >= perBrand || (name is not null && !names.Add(name(item))))
+            {
+                continue;
+            }
+
+            perBrandSeen[key] = count + 1;
+            yield return item;
+        }
+    }
+}
 
 /// <summary>A deal good enough to show anyone, with the catalogue's brand name.</summary>
 public sealed record BestDeal(DealRow Deal, string Brand);
@@ -35,7 +55,12 @@ public enum TodayState
 
 /// <summary>Everything the Today page shows. <see cref="BestDeals"/> is empty when there are picks.</summary>
 /// <param name="Plan">The person's wardrobe plan; null for a visitor. <see cref="Owned"/> = 0 means the plan is a guess.</param>
-public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals, WardrobePlan? Plan = null, int Owned = 0);
+/// <param name="Watching">
+/// Only when there are no best deals: items the shops have marked down today that are still too new to judge, so an
+/// empty page still shows real clothes, plainly labelled as not yet a verdict.
+/// </param>
+public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals, WardrobePlan? Plan = null, int Owned = 0,
+    IReadOnlyList<BestDeal>? Watching = null);
 
 /// <summary>What the daily run did for one person.</summary>
 public sealed record PicksSent(string Person, int Told, int AlreadyTold, string? Error = null);
@@ -62,6 +87,9 @@ public sealed class DailyPicks(
     /// <summary>How many of today's best deals the Today page shows when it has no picks.</summary>
     public const int BestDealsShown = 6;
 
+    /// <summary>No brand fills more than this many places in a short list: six socks from one shop is not a choice.</summary>
+    public const int MaxPerBrand = 2;
+
     /// <summary>Every fresh deal judged for one person: picks to tell first, best score first.</summary>
     public async Task<IReadOnlyList<Pick>> PreviewAsync(long profileId, CancellationToken cancellationToken) =>
         await profiles.GetAsync(profileId, cancellationToken) is { } profile
@@ -75,7 +103,7 @@ public sealed class DailyPicks(
         var profile = profileId is { } id ? await profiles.GetAsync(id, cancellationToken) : null;
         if (profile is null)
         {
-            return new TodayView(TodayState.Welcome, [], BestDeals(fresh));
+            return WithWatching(new TodayView(TodayState.Welcome, [], BestDeals(fresh)), fresh);
         }
 
         var picks = await JudgeAsync(profile, fresh, cancellationToken);
@@ -83,7 +111,9 @@ public sealed class DailyPicks(
         var plan = Capsule.Plan(profile, owned);
         return picks.Any(p => p.Judgement.Tell)
             ? new TodayView(TodayState.Picks, picks, [], plan, owned.Count)
-            : new TodayView(TodayState.NoMatches, picks, BestDeals(fresh), plan, owned.Count);
+            // Still-learning items too must be theirs: no dresses for a man, nothing they said never to.
+            : WithWatching(new TodayView(TodayState.NoMatches, picks, BestDeals(fresh), plan, owned.Count),
+                picks.Where(p => !p.Style.Excluded).Select(p => p.Deal).ToList());
     }
 
     /// <summary>The one-line "why" for each deal, for one person: the Deals page's cards when a person is picked.</summary>
@@ -196,15 +226,34 @@ public sealed class DailyPicks(
 
     /// <summary>
     /// Today's best real deals for anyone: a "buy now" that was read twice, judged on the app's own price history
-    /// (not outside evidence), on a quality-catalogue brand. Biggest saving against the usual price first.
+    /// (not outside evidence), on a quality-catalogue brand. Ones with a photo first, then the biggest saving against
+    /// the usual price, at most <see cref="MaxPerBrand"/> per brand.
     /// </summary>
-    private List<BestDeal> BestDeals(IReadOnlyList<DealRow> fresh) => fresh
-        .Where(d => d.Assessment is { Verdict: DealVerdict.BuyNow, LowConfidence: false })
+    private List<BestDeal> BestDeals(IReadOnlyList<DealRow> fresh) => Varied(OnCatalogue(fresh
+        .Where(d => d.Assessment is { Verdict: DealVerdict.BuyNow, LowConfidence: false }))
+        .OrderByDescending(b => !string.IsNullOrWhiteSpace(b.Deal.ImageUrl))
+        .ThenByDescending(b => b.Deal.Assessment.RealDiscount ?? 0), MaxPerBrand);
+
+    /// <summary>
+    /// With no best deal to show, items the shops marked down today that are still too new to judge, with a photo,
+    /// one per brand. Never called a deal: the page labels them "Still learning". For a person, <paramref name="fresh"/>
+    /// holds only what their style allows.
+    /// </summary>
+    private TodayView WithWatching(TodayView view, IReadOnlyList<DealRow> fresh) => view.BestDeals.Count > 0 ? view : view with
+    {
+        Watching = Varied(OnCatalogue(fresh.Where(d => d.Assessment.Verdict == DealVerdict.StillLearning && d.ListPrice > d.Price
+                && !string.IsNullOrWhiteSpace(d.ImageUrl)))
+            .OrderByDescending(b => b.Deal.ObservedOn)
+            .ThenBy(b => b.Brand, StringComparer.Ordinal), 1),
+    };
+
+    private IEnumerable<BestDeal> OnCatalogue(IEnumerable<DealRow> rows) => rows
         .Select(d => catalogue.FindBrand(d.Brand, d.Title) is { } brand ? new BestDeal(d, brand.Name) : null)
-        .OfType<BestDeal>()
-        .OrderByDescending(b => b.Deal.Assessment.RealDiscount ?? 0)
-        .Take(BestDealsShown)
-        .ToList();
+        .OfType<BestDeal>();
+
+    /// <summary>The first <see cref="BestDealsShown"/> in order, skipping a brand once it has <paramref name="perBrand"/> places.</summary>
+    private static List<BestDeal> Varied(IEnumerable<BestDeal> ordered, int perBrand) =>
+        Pick.Varied(ordered, b => b.Brand, perBrand).Take(BestDealsShown).ToList();
 
     private async Task<IReadOnlyList<DealRow>> FreshDealsAsync(CancellationToken cancellationToken)
     {

@@ -22,7 +22,7 @@ public static class PickAdvice
         var line = price;
         if (size?.Size is { } s)
         {
-            line += $", in your size {s}";
+            line += s.Equals("One size", StringComparison.OrdinalIgnoreCase) ? ", one size" : $", in your size {s}";
         }
 
         if (wardrobe?.GoesWith is { } with)

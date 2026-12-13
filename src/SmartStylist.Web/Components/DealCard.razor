@@ -12,14 +12,15 @@
             </span>
             <span class="deal-price">
                 <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
-                @if (Usual is { } usual && usual > Deal.Price)
+                @* A saving only against the item's own usual price; the shop's crossed-out price is only "marked down from". *@
+                @if (Deal.Assessment.UsualPrice is { } usual && usual > Deal.Price)
                 {
                     <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
-                    @* A saving only against the item's own usual price, never the shop's crossed-out one. *@
-                    @if (Deal.Assessment.UsualPrice is not null)
-                    {
-                        <span class="save">save @MoneyText.Short(usual - Deal.Price, Deal.Currency)</span>
-                    }
+                    <span class="save">save @MoneyText.Short(usual - Deal.Price, Deal.Currency)</span>
+                }
+                else if (Deal.ListPrice is { } list && list > Deal.Price)
+                {
+                    <span class="was">marked down from <s>@MoneyText.Short(list, Deal.Currency)</s></span>
                 }
             </span>
         </span>
@@ -59,9 +60,6 @@
     [Parameter] public EventCallback<bool> OnTap { get; set; }
 
     [Parameter] public bool? Tapped { get; set; }
-
-    /// <summary>The usual price from the history, else the shop's crossed-out price.</summary>
-    private decimal? Usual => Deal.Assessment.UsualPrice ?? Deal.ListPrice;
 
     public static string ItemLink(DealRow deal) => $"items/{deal.ProductId}";
 }

@@ -68,7 +68,7 @@ public static class StyleQuiz
             return new StyleMatch(0, true, $"{brand.Name} is not them (skipped in the quiz).");
         }
 
-        if (NotForThem(profile.ShopsFor, Words(itemText ?? "")) is { } notForThem)
+        if (NotForThem(profile.ShopsFor, Words(SexMarks(itemText ?? ""))) is { } notForThem)
         {
             return new StyleMatch(0, true, notForThem);
         }
@@ -97,7 +97,7 @@ public static class StyleQuiz
         return new StyleMatch(score, false, why.Count == 0 ? "Nothing in their style either way." : Capitalize(string.Join("; ", why)) + ".");
     }
 
-    private static readonly string[] WomenWords = [" women ", " woman ", " ladie ", " dress ", " dresse ", " skirt ", " blouse ", " bra "];
+    private static readonly string[] WomenWords = [" women ", " woman ", " ladie ", " dress ", " dresse ", " skirt ", " blouse ", " bra ", " mary jane "];
     private static readonly string[] MenWords = [" men ", " man "];
     private static readonly string[] NotPeopleWords = [" dog ", " pet "];
 
@@ -110,6 +110,13 @@ public static class StyleQuiz
         : who == ShopsFor.Men && WomenWords.FirstOrDefault(words.Contains) is not null ? "A women's item; they shop for men's clothes."
         : who == ShopsFor.Women && MenWords.FirstOrDefault(words.Contains) is not null ? "A men's item; they shop for women's clothes."
         : null;
+
+    /// <summary>
+    /// "(W)" and "(M)" after a name mean women's and men's (A.P.C. "Standard shirt (W)"). Only in round brackets:
+    /// Thursday Boots' "[W]" means a wide fit.
+    /// </summary>
+    private static string SexMarks(string text) =>
+        text.Replace("(W)", " women ", StringComparison.Ordinal).Replace("(M)", " men ", StringComparison.Ordinal);
 
     private static bool Has(IEnumerable<string> list, string value) =>
         list.Any(v => string.Equals(v.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));

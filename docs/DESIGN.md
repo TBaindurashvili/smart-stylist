@@ -105,11 +105,26 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
 
 ## Screens
 
-- **Today** (`/`): three states. **No profile yet:** a welcome hero (three outfit photos, how it works in three
-  numbered lines, one "Take the style quiz" button), the status panel, then "Today's best deals". **Profile, no picks today:** "Worth buying today" with one plain line
-  saying nothing matched, then "Today's best deals". **Picks:** the picks that passed price, style and size, as deal
-  cards, gap-fillers first. Then "Your next buys" (the wardrobe plan). Below, for a person: "Worth waiting for" as a short list, then the Telegram link. "Today's best deals" are for
-  anyone: up to 6 verified "buy now" deals (read twice, judged on our own history) on catalogue brands, biggest saving first.
+- **Today** (`/`). **Purpose:** answer "is anything worth buying for me today?" within five seconds, on a phone.
+  **What the user does:** a first visitor understands the promise and starts the quiz; a person looks at today's few
+  picks and opens one, or learns that nothing is worth it and when that can change. **Done when:** the answer is the
+  first thing on the screen in every state, and every state has one clear next step. Rendered on the server and
+  streamed (no live connection), so it shows at once and works without JavaScript. States:
+  - **Loading:** date, "Today", "Reading today's prices…" and three quiet card shapes (no shimmer).
+  - **Didn't load:** "Today's prices didn't load", our fault not yours, and a "Try again" button. Never a crash page.
+  - **No profile yet:** a hero (headline, how it works in three numbered lines, "Take the style quiz", "Free, no
+    account needed") beside one tall and two stacked outfit photos (above the text on phones), then the deals block
+    and the status figures.
+  - **Profile, nothing today:** "Nothing to buy yet" (before any verdict is possible, with the date the first picks can
+    come) or "Nothing to buy today", then the deals block, the status figures, "While you wait" (wardrobe, quiz,
+    deals), "Your next buys" and Telegram.
+  - **Picks:** "Worth buying today" and how many; the strongest six as deal cards (at most two per brand, no name
+    twice), "Show all N picks" (`?all=1`, up to 24, the rest on Deals), then "Your next buys", "Worth waiting for",
+    Telegram, and why other good prices were held back.
+  - **The deals block** (no picks): "Today's best deals" (up to 6 verified "buy now" on catalogue brands, photos first,
+    at most two per brand). With none: "Marked down at the shops today", up to 6 items the shops marked down that are
+    still too new to judge, one per brand, with a photo, tagged "Still learning", filtered by the person's style. They
+    say "marked down from" the shop's price, never "usually" or "save": those words need our own history.
 - **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
   verdicts under the tabs.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three

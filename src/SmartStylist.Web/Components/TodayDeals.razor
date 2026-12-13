@@ -1,0 +1,53 @@
+@* The deals block on Today when there are no picks: today's best real deals, or, before any verdict exists or when
+   none passed today, items the shops marked down that we are still learning (docs/DESIGN.md, Today). *@
+<section class="section">
+    @if (View.BestDeals.Count > 0)
+    {
+        <h2>Today's best deals</h2>
+        <p class="lead">Each is at a real low against its own price history, and the price was checked twice.@(ForVisitor ? " Take the style quiz to see only your style and size." : " Not matched to your style or size: these are good for anyone.")</p>
+        <div class="cards">
+            @foreach (var best in View.BestDeals)
+            {
+                <DealCard Deal="best.Deal" Brand="@best.Brand" />
+            }
+        </div>
+    }
+    else
+    {
+        @if (Status is { DaysUntilVerdicts: > 0 } status)
+        {
+            <h2>@(Watching.Count > 0 ? "Marked down at the shops today" : $"First verdicts around {FirstVerdicts(status)}")</h2>
+            <p class="lead">@(Watching.Count > 0 ? "Not verdicts yet. " : "")We call a sale real only when the price is near the lowest in the item's own history. That takes two weeks of daily prices; we have @WatchStatus.Plural(status.DaysOfPrices, "day") so far, so the first verdicts come around @FirstVerdicts(status).</p>
+        }
+        else
+        {
+            <h2>No deal passed our checks today</h2>
+            <p class="lead">Nothing is at a real low today. Good prices are rare, which is the point: when one comes, it shows up here first.@(Watching.Count > 0 ? " Meanwhile, these are marked down at the shops but still too new to judge." : "")</p>
+        }
+        @if (Watching.Count > 0)
+        {
+            <div class="cards">
+                @foreach (var item in Watching)
+                {
+                    <DealCard Deal="item.Deal" Brand="@item.Brand" />
+                }
+            </div>
+            <p class="more"><a class="button quiet" href="deals">See everything we watch</a></p>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required TodayView View { get; set; }
+    [Parameter] public WatchStatus? Status { get; set; }
+
+    /// <summary>A first-time visitor: the lead points to the quiz.</summary>
+    [Parameter] public bool ForVisitor { get; set; }
+
+    [Inject] private TimeProvider Time { get; set; } = null!;
+
+    private IReadOnlyList<BestDeal> Watching => View.Watching ?? [];
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime);
+
+    private string FirstVerdicts(WatchStatus status) => WatchStatus.Day(Today.AddDays(status.DaysUntilVerdicts));
+}

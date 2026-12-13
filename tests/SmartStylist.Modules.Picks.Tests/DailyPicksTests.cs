@@ -215,6 +215,65 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task With_no_verdict_yet_Today_shows_items_the_shops_marked_down_as_still_learning()
+    {
+        var sweater = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweater.SeenCount = 1; // no best deal today
+        var shop = await _catalog.Shops.SingleAsync();
+        var coat = new Product { Shop = shop, ExternalId = "coat", Url = "https://www.uniqlo.com/coat", Title = "Wool Blend Coat", Brand = "Uniqlo", ImageUrl = "https://image.uniqlo.com/coat.jpg" };
+        coat.Snapshots.Add(Snapshot(Today.AddDays(-1), 99m, 149m));
+        coat.Snapshots.Add(Snapshot(Today, 99m, 149m)); // two days of prices: too new to judge, but marked down at the shop
+        var noPhoto = new Product { Shop = shop, ExternalId = "scarf", Url = "https://www.uniqlo.com/scarf", Title = "Heattech Scarf", Brand = "Uniqlo" };
+        noPhoto.Snapshots.Add(Snapshot(Today, 9m, 19m));
+        _catalog.Products.AddRange(coat, noPhoto);
+        await _catalog.SaveChangesAsync();
+
+        var today = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
+
+        Assert.Empty(today.BestDeals);
+        var watched = Assert.Single(today.Watching!); // not the one without a photo: the list is there to show real clothes
+        Assert.Equal("Wool Blend Coat", watched.Deal.Title);
+        Assert.Equal(DealVerdict.StillLearning, watched.Deal.Assessment.Verdict);
+    }
+
+    [Fact]
+    public async Task Still_learning_items_for_a_person_leave_out_what_their_style_excludes()
+    {
+        var sweater = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweater.SeenCount = 1;
+        var shop = await _catalog.Shops.SingleAsync();
+        var dress = new Product { Shop = shop, ExternalId = "dress", Url = "https://www.uniqlo.com/dress", Title = "Linen Midi Dress", Brand = "Uniqlo", ImageUrl = "https://image.uniqlo.com/dress.jpg" };
+        dress.Snapshots.Add(Snapshot(Today, 39m, 59m));
+        _catalog.Products.Add(dress);
+        await _catalog.SaveChangesAsync();
+
+        var visitor = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
+        var man = await Picks(Bot()).TodayAsync((await _wardrobe.StyleProfiles.SingleAsync()).Id, CancellationToken.None);
+
+        Assert.Equal("Linen Midi Dress", Assert.Single(visitor.Watching!).Deal.Title);
+        Assert.Empty(man.Watching!);
+    }
+
+    [Fact]
+    public async Task With_a_best_deal_Today_shows_no_still_learning_items()
+    {
+        var today = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
+
+        Assert.Single(today.BestDeals);
+        Assert.Null(today.Watching);
+    }
+
+    [Fact]
+    public void A_short_list_keeps_its_order_but_no_brand_or_name_twice_over_the_cap()
+    {
+        string[] ordered = ["A:tee", "A:tee", "A:coat", "A:boot", "B:tee", "C:hat"];
+
+        var varied = Pick.Varied(ordered, s => s.Split(':')[0], perBrand: 2, name: s => s).ToList();
+
+        Assert.Equal(["A:tee", "A:coat", "B:tee", "C:hat"], varied);
+    }
+
+    [Fact]
     public async Task Buy_now_is_right_when_the_price_did_not_go_lower_within_30_days()
     {
         var products = await _catalog.Products.ToDictionaryAsync(p => p.Title, p => p.Id);

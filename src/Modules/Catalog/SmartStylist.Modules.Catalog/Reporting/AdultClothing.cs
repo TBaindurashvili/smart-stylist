@@ -11,7 +11,7 @@ public static partial class AdultClothing
     public static bool IsNot(string title, string url) =>
         NotAdultTitle().IsMatch(title) || NotAdultPath().IsMatch(Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.AbsolutePath : url);
 
-    [GeneratedRegex(@"\b(kids?|kid's|toddlers?|baby|babies|infants?|boys|girls|candles?|duvet|comforter|pillow covers?|sheet set|fitted sheet|night cream|serum|moisturi[sz]er)\b",
+    [GeneratedRegex(@"\b(kids?|kid's|teens?|toddlers?|baby|babies|infants?|boys|girls|candles?|duvet|comforter|pillow covers?|sheet set|fitted sheet|night cream|serum|moisturi[sz]er)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NotAdultTitle();
 

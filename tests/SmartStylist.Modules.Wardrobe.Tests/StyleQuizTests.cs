@@ -124,6 +124,10 @@ public class StyleQuizTests
     [InlineData(ShopsFor.Men, "Oxford Shirt /products/mens oxford shirt", false)]
     [InlineData(ShopsFor.Women, "Men's Merino Twisted Stitch Jumper", true)]
     [InlineData(ShopsFor.Women, "[W] Legend /products/w mens legend black matte", true)]
+    [InlineData(ShopsFor.Men, "Standard shirt (W)", true)]
+    [InlineData(ShopsFor.Men, "Ryton Mary Jane Shoes", true)]
+    [InlineData(ShopsFor.Men, "[W] Legend Boot", false)]
+    [InlineData(ShopsFor.Women, "Standard Grand VPC T-shirt (M)", true)]
     [InlineData(ShopsFor.Women, "Ivybridge Mini Dress", false)]
     [InlineData(ShopsFor.Both, "Ivybridge Mini Dress", false)]
     public void Items_for_the_other_sex_or_for_pets_are_not_theirs(ShopsFor who, string item, bool excluded) =>
