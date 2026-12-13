@@ -149,9 +149,16 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
   opens just that quiz step (`/quiz/{id}?step=looks|pieces|buy|sizes|review`; outfits as a grid to tap, outfits and
   brands go on to the style words), then Save returns with "Saved.". Empty parts are one "Add …" line, no filler.
   Streamed; states: loading (picture shapes), didn't load (Try again), no profile (photo block and quiz button), board.
-- **My wardrobe** (`/wardrobe`): "Buy next" (the plan in one sentence, then the top three steps, each with a told
-  pick that fills it or "No deal at a real low for this yet"), "What you own" as slot cards with dots for owned of
-  needed (a week of outfits, a rule of thumb), and "Add something you own" (kind chips, colour swatches, name, brand).
+- **My wardrobe** (`/wardrobe`). **Purpose:** know your next buy in five seconds and add a piece in two taps, so deals
+  only fill real gaps ("I stopped buying things I don't wear"). Stories agreed with Temo on 2026-12-13. "Temo's wardrobe"
+  and one line ("Next: a navy coat, a pair of boots, then a navy jacket.", or "Your wardrobe is covered…"), "For"
+  switch. **Buy next**: three picture cards, one per gap, with one line why; a "buy now" that fills it (tag, price,
+  GEL), else a photo of something we watch of that kind, "Not at a real low yet"; the card names the colour only when
+  the photo is that colour. **What you own**: only kinds you own, "2 of 3" or "Enough", Remove (44 px); missing kinds in
+  one quiet line. **Add**: kind chips and colour swatches are radio buttons, name and brand optional; plain POST forms
+  (`WardrobeForms`) that redirect back with "Added."/"Removed.", so no live connection. Nothing listed yet: "Add what
+  you wear" comes first. Streamed; states: loading (card shapes), didn't load (Try again), no profile (photo block and
+  quiz button), nothing listed, plan, covered.
 - **My sizes** (`/fit`): usual sizes as figures, the fits recorded as hairline rows with "Record a fit" under them,
   then "Which size should I buy?".
 - **Admin** (`/admin`, `/catalogue`, `/shops/{key}`): tables are fine here; same tokens.

@@ -29,6 +29,7 @@ public class CapsuleTests
     [InlineData("[S] Court | White & Navy", "sneakers")]
     [InlineData("Penny Loafers", "shoes")]
     [InlineData("Silk Slip Dress", "dress")]
+    [InlineData("The Wool Overcoat | Navy", "coat")]
     public void Classifies_items_by_their_title(string title, string slot) => Assert.Equal(slot, Capsule.Classify(title)?.Key);
 
     [Theory]
@@ -36,6 +37,7 @@ public class CapsuleTests
     [InlineData("Men's Cotton Poplin Pyjama Set in Navy")]
     [InlineData("Classic Leather Shoes - Little Kids")]
     [InlineData("Gift card")]
+    [InlineData("The Linen Easy Short | Trench Coat Khaki")] // the colour's name is not the item
     public void Accessories_and_unclear_items_are_not_classified(string title) => Assert.Null(Capsule.Classify(title));
 
     [Theory]
@@ -60,6 +62,18 @@ public class CapsuleTests
         Assert.Equal("You have 1 of the 2 knitwear a week of outfits needs.", knit.Why);
         Assert.StartsWith("First a grey coat: you have no coats yet. Then ", plan.Summary);
         Assert.DoesNotContain(plan.Slots, s => s.Slot.Key is "dress" or "skirt"); // men's plan
+        Assert.Matches("^Next: a grey coat, [a-z ]+, then [a-z ]+\\.$", plan.NextLine);
+    }
+
+    [Fact]
+    public void A_covered_wardrobe_says_so_in_one_line()
+    {
+        var owned = Capsule.Slots.SelectMany(s => Enumerable.Range(0, Math.Max(s.Men, s.Women)).Select(_ => Own(s.Key))).ToList();
+
+        var plan = Capsule.Plan(Temo(), owned);
+
+        Assert.Empty(plan.Next);
+        Assert.Equal("Your wardrobe is covered. Only a real low on something you love is worth it.", plan.NextLine);
     }
 
     [Fact]

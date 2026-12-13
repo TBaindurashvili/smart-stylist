@@ -1,126 +1,184 @@
 @page "/wardrobe"
-@rendermode InteractiveServer
+@attribute [StreamRendering]
+@inject StyleProfiles Profiles
 @inject OwnedItems Owned
 @inject DailyPicks Daily
+@inject BrandPictures Pictures
+@inject NavigationManager Nav
+@inject ILogger<Wardrobe> Log
+
+@*
+    My wardrobe: what to buy next for a wardrobe that works, and what you own (docs/DESIGN.md, My wardrobe).
+    Rendered on the server and streamed; adding and removing are plain forms (WardrobeForms), so no live connection.
+    States: loading, didn't load, no profile, nothing listed (add first), plan, everything covered.
+*@
 
 <PageTitle>My wardrobe · Wearworth</PageTitle>
 
-<div class="page-head">
-    <div>
-        <p class="eyebrow">My wardrobe</p>
-        <h1>What you own, and what to buy next</h1>
-        <p class="lead">List the clothes you wear. Wearworth compares them with a working wardrobe (enough for a week of outfits), says what is missing and in which colour, and only picks deals that fill a gap.</p>
-    </div>
-    <PersonPicker OnPicked="LoadAsync" />
-</div>
-
-@if (_person is not null && _items is not null && _plan is not null)
+@if (_failed)
 {
-    <section class="panel">
-        <h2>Buy next</h2>
-        @if (_items.Count == 0)
+    <div class="page-head">
+        <div>
+            <h1>Your wardrobe didn't load</h1>
+            <p class="lead">Something went wrong on our side. Try again in a minute.</p>
+            <a class="button start" href="@Nav.Uri">Try again</a>
+        </div>
+    </div>
+}
+else if (_people is null)
+{
+    <div class="page-head" aria-busy="true">
+        <div>
+            <h1>My wardrobe</h1>
+            <p class="lead" role="status">Loading…</p>
+        </div>
+    </div>
+    <div class="cards" aria-hidden="true">
+        @for (var i = 0; i < NextBuyCards.Shown; i++)
         {
-            <p class="lead lead-small">Nothing listed yet, so this plan assumes an empty wardrobe. Add a few things you wear below and it becomes yours.</p>
+            <div class="deal skeleton"><div class="tile"></div><span class="bar"></span><span class="bar short"></span></div>
         }
-        <p class="board-say">@_plan.Summary</p>
-        <NextBuys Plan="_plan" Picks="_picks" />
-    </section>
+    </div>
+}
+else if (_person is null)
+{
+    <div class="hero">
+        <div class="hero-text">
+            <h1>A wardrobe that works, one good buy at a time</h1>
+            <p class="lead">Tell us your style, list what you wear, and we say what to buy next.</p>
+            <div class="start-row">
+                <a class="button" href="quiz">Take the style quiz</a>
+                <span class="muted">2 minutes</span>
+            </div>
+        </div>
+        <div class="hero-photos" aria-hidden="true">
+            <img src="looks/men-camel-coat.jpg" alt="" width="600" height="750" fetchpriority="high" />
+            <img src="looks/women-knit.jpg" alt="" width="600" height="750" />
+            <img src="looks/men-denim-jacket.jpg" alt="" width="600" height="750" />
+        </div>
+    </div>
+}
+else
+{
+    var p = _person;
+    var plan = _plan!;
+    <div class="page-head">
+        <div>
+            <h1>@p.Name's wardrobe</h1>
+            <p class="lead">@plan.NextLine</p>
+        </div>
+        <div class="head-side">
+            <PersonPicker People="_people" />
+        </div>
+    </div>
 
-    <section class="panel">
-        <h2>What you own</h2>
-        <p class="muted">The counts are a stylist's rule of thumb for a week of outfits, not a rule. Kinds you said "never" to in the quiz are left out.</p>
-        <div class="slots">
-            @foreach (var state in _plan.Slots)
+    @if (_owned.Count == 0)
+    {
+        <AddForm Plan="plan" Person="p.Id" Added="@(Done == "added")" Title="Add what you wear" Say="Ten pieces take a minute, and the plan becomes yours." />
+    }
+
+    @if (_cards.Count > 0)
+    {
+        <section class="board-part" aria-labelledby="next">
+            <div class="part-head"><h2 id="next">Buy next</h2></div>
+            <div class="cards">
+                @foreach (var card in _cards)
+                {
+                    <NextBuyCardView Card="card" />
+                }
+            </div>
+        </section>
+    }
+
+    @if (_owned.Count > 0)
+    {
+        <section class="board-part" id="own" aria-labelledby="own-title">
+            <div class="part-head"><h2 id="own-title">What you own</h2></div>
+            @if (Done == "removed")
             {
-                var mine = _items.Where(i => i.Slot == state.Slot.Key).ToList();
-                <div class="slot @(state.Full ? "full" : "")">
-                    <div class="slot-head">
-                        <strong>@state.Slot.Name</strong>
-                        <span class="slot-count" role="img" aria-label="@state.Have of @state.Target">
-                            @for (var n = 0; n < Math.Max(state.Target, state.Have); n++)
-                            {
-                                <span class="dot @(n < state.Have ? "on" : "")"></span>
-                            }
-                        </span>
-                    </div>
-                    @if (mine.Count == 0)
+                <p class="saved" role="status">Removed.</p>
+            }
+            <form method="post" action="wardrobe/remove">
+                <AntiforgeryToken />
+                <input type="hidden" name="person" value="@p.Id" />
+                <div class="slots">
+                    @foreach (var state in plan.Slots.Where(s => s.Have > 0))
                     {
-                        <p class="muted">None yet</p>
-                    }
-                    else
-                    {
-                        <ul class="owned">
-                            @foreach (var item in mine)
-                            {
-                                <li>
-                                    @if (item.Colour is not null) { <span class="swatch" style="background:@Hex(item.Colour)"></span> }
-                                    <span>@Label(item)</span>
-                                    <button class="link" @onclick="() => RemoveAsync(item.Id)" aria-label="Remove @Label(item)">Remove</button>
-                                </li>
-                            }
-                        </ul>
+                        <div class="slot @(state.Full ? "full" : "")">
+                            <div class="slot-head">
+                                <h3>@state.Slot.Name</h3>
+                                <span class="slot-count">@(state.Full ? "Enough" : $"{state.Have} of {state.Target}")</span>
+                            </div>
+                            <ul class="owned">
+                                @foreach (var item in _owned.Where(i => i.Slot == state.Slot.Key))
+                                {
+                                    <li>
+                                        <span class="swatch" style="background:@Hex(item.Colour)" aria-hidden="true"></span>
+                                        <span>@Label(item)</span>
+                                        <button class="link" type="submit" name="item" value="@item.Id" aria-label="Remove @Label(item)">Remove</button>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
                     }
                 </div>
+            </form>
+            @if (plan.Slots.Where(s => s.Have == 0).Select(s => s.Slot.Name.ToLowerInvariant()).ToList() is { Count: > 0 } missing)
+            {
+                <p class="muted not-listed">Not listed: @string.Join(", ", missing).</p>
             }
-        </div>
-    </section>
+        </section>
 
-    <section class="panel" id="add">
-        <h2>Add something you own</h2>
-        <p class="label quiz-label">Kind</p>
-        <div class="chips">
-            @foreach (var state in _plan.Slots)
-            {
-                <button class="chip @(_slot == state.Slot.Key ? "like" : "")" aria-pressed="@((_slot == state.Slot.Key) ? "true" : "false")" @onclick="() => _slot = state.Slot.Key">@state.Slot.Name</button>
-            }
-        </div>
-        <p class="label quiz-label">Colour</p>
-        <div class="swatch-grid">
-            @foreach (var c in Looks.Colours)
-            {
-                <button class="swatch-button @(_colour == c.Name ? "on" : "")" aria-pressed="@((_colour == c.Name) ? "true" : "false")" @onclick="() => _colour = _colour == c.Name ? null : c.Name">
-                    <span class="swatch" style="background:@c.Hex"></span>@c.Name
-                </button>
-            }
-        </div>
-        <div class="form-row">
-            <input placeholder="What you call it (optional), e.g. chinos" aria-label="Name" @bind="_name" />
-            <input placeholder="Brand (optional)" aria-label="Brand" @bind="_brand" />
-            <button class="primary" disabled="@(_slot is null)" @onclick="AddAsync">Add to my wardrobe</button>
-        </div>
-    </section>
+        <AddForm Plan="plan" Person="p.Id" Added="@(Done == "added")" Title="Add something you own" />
+    }
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "person")]
+    private long? PersonParam { get; set; }
+
+    /// <summary>"added" or "removed", after a form sends the browser back.</summary>
+    [SupplyParameterFromQuery(Name = "done")]
+    private string? Done { get; set; }
+
+    private bool _failed;
+    private List<StyleProfile>? _people;
     private StyleProfile? _person;
-    private List<OwnedItem>? _items;
     private WardrobePlan? _plan;
-    private IReadOnlyList<Pick> _picks = [];
-    private string? _slot, _colour, _name, _brand;
+    private List<OwnedItem> _owned = [];
+    private IReadOnlyList<NextBuyCard> _cards = [];
 
-    private async Task LoadAsync(StyleProfile person)
+    protected override async Task OnInitializedAsync()
     {
-        _person = person;
-        _items = await Owned.ListAsync(person.Id, CancellationToken.None);
-        _plan = Capsule.Plan(person, _items);
-        _picks = await Daily.PreviewAsync(person.Id, CancellationToken.None);
-    }
+        try
+        {
+            _people = await Profiles.ListAsync(CancellationToken.None);
+            _person = _people.FirstOrDefault(p => p.Id == PersonParam) ?? _people.FirstOrDefault();
+            if (_person is null)
+            {
+                return;
+            }
 
-    private async Task AddAsync()
-    {
-        await Owned.AddAsync(_person!.Id, _slot!, _colour, _name, _brand, CancellationToken.None);
-        _name = _brand = null;
-        await LoadAsync(_person);
-    }
-
-    private async Task RemoveAsync(long id)
-    {
-        await Owned.RemoveAsync(_person!.Id, id, CancellationToken.None);
-        await LoadAsync(_person);
+            _owned = await Owned.ListAsync(_person.Id, CancellationToken.None);
+            _plan = Capsule.Plan(_person, _owned);
+            if (_plan.Next.Count > 0)
+            {
+                var who = _person.ShopsFor;
+                var picks = await Daily.PreviewAsync(_person.Id, CancellationToken.None);
+                var recent = await Pictures.RecentAsync(CancellationToken.None, item => StyleQuiz.ForThem(who, item));
+                _cards = NextBuyCards.For(_person, _plan, picks, recent);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A database that is down shows a plain "didn't load" with a retry, never a crash page.
+            Log.LogError(ex, "My wardrobe did not load");
+            _failed = true;
+        }
     }
 
     private static string Label(OwnedItem item) =>
         string.Join(" ", new[] { item.Colour?.ToLowerInvariant(), Capsule.Describe(item), item.Brand is null ? null : $"· {item.Brand}" }.Where(s => s is not null));
 
-    private static string Hex(string colour) => Looks.Colours.FirstOrDefault(c => c.Name == colour)?.Hex ?? "#CCC";
+    private static string Hex(string? colour) => Looks.Colours.FirstOrDefault(c => c.Name == colour)?.Hex ?? "transparent";
 }

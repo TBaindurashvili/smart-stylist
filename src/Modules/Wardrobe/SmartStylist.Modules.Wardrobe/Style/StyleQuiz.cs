@@ -118,9 +118,19 @@ public static partial class StyleQuiz
     /// "(W)" and "(M)" after a name mean women's and men's (A.P.C. "Standard shirt (W)"). Only in round brackets:
     /// Thursday Boots' "[W]" means a wide fit.
     /// </summary>
-    private static string SexMarks(string text) => BarbourCode().Replace(
+    private static string SexMarks(string text) => ApcCode().Replace(EverlaneCode().Replace(BarbourCode().Replace(
         text.Replace("(W)", " women ", StringComparison.Ordinal).Replace("(M)", " men ", StringComparison.Ordinal),
-        m => char.ToUpperInvariant(m.Value[0]) == 'L' ? " women " : " men ");
+        m => char.ToUpperInvariant(m.Value[0]) == 'L' ? " women " : " men "),
+        m => char.ToLowerInvariant(m.Groups[1].Value[0]) == 'f' ? " women " : " men "),
+        m => char.ToLowerInvariant(m.Value[0]) == 'f' ? " women " : " men ");
+
+    /// <summary>Everlane's style-code addresses start with f- (women) or m- (men): /products/f-ftwr-lthr-bt-msride-cog.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bproducts[/ ]([fm])[- ]", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex EverlaneCode();
+
+    /// <summary>A.P.C.'s codes end the address: h (homme) or f (femme) and five digits, "-h08028_aag"; m is unisex.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<=[\s-])[hf]\d{5}(?=[\s_]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex ApcCode();
 
     /// <summary>Barbour's product codes start with L for ladies and M for men ("...-LDR1039TN43.html", "...-MWX2347NY96.html").</summary>
     [System.Text.RegularExpressions.GeneratedRegex(@"\b[LM][A-Z]{2}\d{4}[A-Z]{2}\d{2}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]

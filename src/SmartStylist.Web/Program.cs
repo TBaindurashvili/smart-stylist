@@ -72,6 +72,8 @@ app.MapGet("/api/drops", async (DateOnly? since, string? sizes, PriceHistoryServ
         sizes?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         cancellationToken));
 
+app.MapWardrobeForms();
+
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

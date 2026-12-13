@@ -21,9 +21,10 @@ public sealed class OwnedItems(WardrobeDbContext db, TimeProvider time)
         {
             ProfileId = profileId,
             Slot = slot,
-            Colour = Clean(colour),
-            Name = Clean(name),
-            Brand = Clean(brand),
+            // Only a colour the page offers; free text is cut to what the columns hold.
+            Colour = Looks.Colours.FirstOrDefault(c => c.Name.Equals(colour?.Trim(), StringComparison.OrdinalIgnoreCase))?.Name,
+            Name = Clean(name, 100),
+            Brand = Clean(brand, 200),
             AddedOn = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime),
         };
         db.OwnedItems.Add(item);
@@ -34,5 +35,6 @@ public sealed class OwnedItems(WardrobeDbContext db, TimeProvider time)
     public Task RemoveAsync(long profileId, long id, CancellationToken cancellationToken) =>
         db.OwnedItems.Where(o => o.ProfileId == profileId && o.Id == id).ExecuteDeleteAsync(cancellationToken);
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim() is var v && v.Length > max ? v[..max] : value.Trim();
 }

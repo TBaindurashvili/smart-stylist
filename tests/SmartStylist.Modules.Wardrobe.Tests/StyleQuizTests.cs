@@ -133,6 +133,14 @@ public class StyleQuizTests
     [InlineData(ShopsFor.Women, "Standard Grand VPC T-shirt (M)", true)]
     [InlineData(ShopsFor.Women, "Ivybridge Mini Dress", false)]
     [InlineData(ShopsFor.Both, "Ivybridge Mini Dress", false)]
+    [InlineData(ShopsFor.Men, "Mid-Shaft Riding Boot | Cognac https://www.everlane.com/products/f-ftwr-lthr-bt-msride-cog", true)]
+    [InlineData(ShopsFor.Men, "Mid-Shaft Riding Boot | Cognac  products f ftwr lthr bt msride cog", true)]
+    [InlineData(ShopsFor.Women, "The Chore Jacket | Olive https://www.everlane.com/products/m-otwr-chore-olv", true)]
+    [InlineData(ShopsFor.Men, "The Chore Jacket | Olive https://www.everlane.com/products/m-otwr-chore-olv", false)]
+    [InlineData(ShopsFor.Women, "Dan chinos https://www.apc-us.com/products/dan-chinos-cohoi-h08028_aag", true)]
+    [InlineData(ShopsFor.Men, "Lise cardigan  products lise cardigan wvbee f22329 plc", true)]
+    [InlineData(ShopsFor.Women, "Lise cardigan https://www.apc-us.com/products/lise-cardigan-wvbee-f22329_plc", false)]
+    [InlineData(ShopsFor.Women, "Anatole parka https://www.apc-us.com/products/anatole-parka-psalj-m30203_jac_xxs", false)]
     public void Items_for_the_other_sex_or_for_pets_are_not_theirs(ShopsFor who, string item, bool excluded) =>
         Assert.Equal(excluded, StyleQuiz.Match(Profile(p => p.ShopsFor = who), Uniqlo, item).Excluded);
 }

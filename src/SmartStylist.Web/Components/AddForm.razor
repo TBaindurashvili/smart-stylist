@@ -1,0 +1,55 @@
+@* My wardrobe's "add" form: a kind and a colour are two taps; name and brand are optional. A plain POST to
+   WardrobeForms, which sends the browser back here at #add with "Added.". *@
+<section class="board-part add-part" id="add" aria-labelledby="add-title">
+    <div class="part-head"><h2 id="add-title">@Title</h2></div>
+    @if (Say is not null)
+    {
+        <p class="lead lead-small">@Say</p>
+    }
+    @if (Added)
+    {
+        <p class="saved" role="status">Added. Add the next one?</p>
+    }
+    <form method="post" action="wardrobe/add">
+        <AntiforgeryToken />
+        <input type="hidden" name="person" value="@Person" />
+        <fieldset class="pick-set">
+            <legend class="label">Kind</legend>
+            <div class="chips">
+                @foreach (var state in Plan.Slots)
+                {
+                    <label class="chip-radio">
+                        <input type="radio" name="slot" value="@state.Slot.Key" required />
+                        <span>@state.Slot.Name</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="pick-set">
+            <legend class="label">Colour</legend>
+            <div class="swatch-grid">
+                @foreach (var c in Looks.Colours)
+                {
+                    <label class="swatch-radio">
+                        <input type="radio" name="colour" value="@c.Name" />
+                        <span class="swatch" style="background:@c.Hex" aria-hidden="true"></span>
+                        <span>@c.Name</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="form-row">
+            <input name="name" maxlength="100" placeholder="What you call it (optional), e.g. chinos" aria-label="What you call it (optional)" autocomplete="off" />
+            <input name="brand" maxlength="200" placeholder="Brand (optional)" aria-label="Brand (optional)" autocomplete="off" />
+            <button class="primary" type="submit">Add</button>
+        </div>
+    </form>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required WardrobePlan Plan { get; set; }
+    [Parameter, EditorRequired] public long Person { get; set; }
+    [Parameter, EditorRequired] public required string Title { get; set; }
+    [Parameter] public string? Say { get; set; }
+    [Parameter] public bool Added { get; set; }
+}

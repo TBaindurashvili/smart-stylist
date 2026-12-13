@@ -73,6 +73,21 @@ public sealed record WardrobePlan(IReadOnlyList<SlotState> Slots, IReadOnlyList<
         }
     }
 
+    /// <summary>My wardrobe's one line: "Next: a grey coat, a navy knit, then a pair of boots.", or that all is covered.</summary>
+    public string NextLine
+    {
+        get
+        {
+            if (Next.Count == 0)
+            {
+                return "Your wardrobe is covered. Only a real low on something you love is worth it.";
+            }
+
+            var what = Next.Take(3).Select(s => s.What).ToList();
+            return what.Count == 1 ? $"Next: {what[0]}." : $"Next: {string.Join(", ", what[..^1])}, then {what[^1]}.";
+        }
+    }
+
     private static string Lower(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
 }
 
@@ -130,7 +145,8 @@ public static class Capsule
     /// <summary>The slot an item belongs to, from its title; null for accessories and anything unclear.</summary>
     public static Slot? Classify(string? title)
     {
-        var words = Tokens(title);
+        // "The Linen Easy Short | Trench Coat Khaki": after a bar comes the colour, whose name can be a kind of item.
+        var words = Tokens(title?.Split(" | ")[0]);
         if (words.Length == 0 || NotClothes.Any(n => Has(words, n)))
         {
             return null;
