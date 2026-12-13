@@ -87,6 +87,53 @@ namespace SmartStylist.Modules.Wardrobe.Persistence.Migrations
                     b.ToTable("fit_entries", "wardrobe");
                 });
 
+            modelBuilder.Entity("SmartStylist.Modules.Wardrobe.Domain.OwnedItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly>("AddedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("added_on");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("brand");
+
+                    b.Property<string>("Colour")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("colour");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("ProfileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("profile_id");
+
+                    b.Property<string>("Slot")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("slot");
+
+                    b.HasKey("Id")
+                        .HasName("pk_owned_items");
+
+                    b.HasIndex("ProfileId")
+                        .HasDatabaseName("ix_owned_items_profile_id");
+
+                    b.ToTable("owned_items", "wardrobe");
+                });
+
             modelBuilder.Entity("SmartStylist.Modules.Wardrobe.Domain.StyleProfile", b =>
                 {
                     b.Property<long>("Id")
@@ -190,6 +237,16 @@ namespace SmartStylist.Modules.Wardrobe.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_fit_entries_style_profiles_profile_id");
+                });
+
+            modelBuilder.Entity("SmartStylist.Modules.Wardrobe.Domain.OwnedItem", b =>
+                {
+                    b.HasOne("SmartStylist.Modules.Wardrobe.Domain.StyleProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_owned_items_style_profiles_profile_id");
                 });
 #pragma warning restore 612, 618
         }

@@ -18,12 +18,14 @@ public sealed record PickJudgement(int Score, bool Tell, string? HeldBack);
 /// <item>Style: <see cref="StyleQuiz.Match"/> finds something of theirs in it (a loved brand, a style word they
 /// like, a kind of item they want) and nothing that excludes it.</item>
 /// <item>Size: their fit ledger or their usual size names a size to buy.</item>
+/// <item>Wardrobe: once they have listed what they own, nothing for a slot that is already full.</item>
 /// </list>
 /// Quality is checked before this: only quality-catalogue brands reach the rule at all.
 /// </summary>
 public static class PickRule
 {
-    public static PickJudgement Judge(DealAssessment deal, decimal price, StyleMatch style, SizeAdvice size)
+    /// <param name="wardrobe">What it means for their wardrobe; a full slot holds the pick back ("skip unless it replaces one").</param>
+    public static PickJudgement Judge(DealAssessment deal, decimal price, StyleMatch style, SizeAdvice size, ItemAdvice? wardrobe = null)
     {
         if (style.Excluded)
         {
@@ -35,6 +37,7 @@ public static class PickRule
             : deal.LowConfidence ? "Price: judged partly from archived or written-down prices; waiting for two weeks of the app's own prices."
             : style.Score < 1 ? $"Style: nothing in it is clearly theirs ({style.Reason})"
             : size.Size is null ? $"Size: {size.Reason}"
+            : wardrobe is { Skip: true } ? $"Wardrobe: {wardrobe.Line}"
             : null;
         return new PickJudgement(score, heldBack is null, heldBack);
     }

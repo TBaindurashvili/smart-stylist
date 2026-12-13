@@ -13,7 +13,9 @@ using SmartStylist.Modules.Wardrobe.Style;
 namespace SmartStylist.Modules.Picks;
 
 /// <summary>A deal on a quality brand, judged for one person.</summary>
-public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement);
+/// <param name="Wardrobe">What it means for their wardrobe plan.</param>
+/// <param name="Why">One plain line: price, size, and how it fits their wardrobe (<see cref="PickAdvice.Why"/>).</param>
+public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "");
 
 /// <summary>A deal good enough to show anyone, with the catalogue's brand name.</summary>
 public sealed record BestDeal(DealRow Deal, string Brand);
@@ -32,7 +34,8 @@ public enum TodayState
 }
 
 /// <summary>Everything the Today page shows. <see cref="BestDeals"/> is empty when there are picks.</summary>
-public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals);
+/// <param name="Plan">The person's wardrobe plan; null for a visitor. <see cref="Owned"/> = 0 means the plan is a guess.</param>
+public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals, WardrobePlan? Plan = null, int Owned = 0);
 
 /// <summary>What the daily run did for one person.</summary>
 public sealed record PicksSent(string Person, int Told, int AlreadyTold, string? Error = null);
@@ -46,6 +49,8 @@ public sealed class DailyPicks(
     QualityCatalogue catalogue,
     StyleProfiles profiles,
     FitAdvisor fit,
+    OwnedItems wardrobe,
+    Reactions reactions,
     PicksDbContext db,
     TelegramBot telegram,
     TimeProvider time,
@@ -74,10 +79,18 @@ public sealed class DailyPicks(
         }
 
         var picks = await JudgeAsync(profile, fresh, cancellationToken);
+        var owned = await wardrobe.ListAsync(profile.Id, cancellationToken);
+        var plan = Capsule.Plan(profile, owned);
         return picks.Any(p => p.Judgement.Tell)
-            ? new TodayView(TodayState.Picks, picks, [])
-            : new TodayView(TodayState.NoMatches, picks, BestDeals(fresh));
+            ? new TodayView(TodayState.Picks, picks, [], plan, owned.Count)
+            : new TodayView(TodayState.NoMatches, picks, BestDeals(fresh), plan, owned.Count);
     }
+
+    /// <summary>The one-line "why" for each deal, for one person: the Deals page's cards when a person is picked.</summary>
+    public async Task<IReadOnlyDictionary<long, Pick>> AdviseAsync(long profileId, IReadOnlyList<DealRow> rows, CancellationToken cancellationToken) =>
+        await profiles.GetAsync(profileId, cancellationToken) is { } profile
+            ? (await JudgeAsync(profile, rows, cancellationToken)).ToDictionary(p => p.Deal.ProductId)
+            : new Dictionary<long, Pick>();
 
     /// <summary>The daily run: link new Telegram chats, then message each linked person the picks not told before.</summary>
     public async Task<IReadOnlyList<PicksSent>> SendAsync(CancellationToken cancellationToken)
@@ -152,6 +165,9 @@ public sealed class DailyPicks(
     private async Task<IReadOnlyList<Pick>> JudgeAsync(StyleProfile profile, IReadOnlyList<DealRow> fresh, CancellationToken cancellationToken)
     {
         var sizeFor = await fit.ForPersonAsync(profile.Id, cancellationToken);
+        var owned = await wardrobe.ListAsync(profile.Id, cancellationToken);
+        var plan = Capsule.Plan(profile, owned);
+        var taps = await reactions.ListAsync(profile.Id, cancellationToken);
         var picks = new List<Pick>();
         foreach (var deal in fresh)
         {
@@ -162,13 +178,17 @@ public sealed class DailyPicks(
             }
 
             // The address often says what the title does not: /womens/, mens-merino-..., LQU (Barbour ladies) does not.
-            var style = StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}");
+            var style = Taste.Adjust(StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}"), taps, brand.Name, deal.ProductId);
             var size = sizeFor(brand.Name, deal.Title);
-            picks.Add(new Pick(deal, brand.Name, style, size, PickRule.Judge(deal.Assessment, deal.Price, style, size)));
+            // The wardrobe can only say "skip" once it knows what they own.
+            var advice = owned.Count > 0 ? Capsule.ForItem(profile, owned, plan, deal.Title) : null;
+            var judgement = PickRule.Judge(deal.Assessment, deal.Price, style, size, advice);
+            picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice)));
         }
 
         return picks
             .OrderByDescending(p => p.Judgement.Tell)
+            .ThenByDescending(p => p.Wardrobe?.FillsGap == true)
             .ThenByDescending(p => p.Judgement.Score)
             .ThenByDescending(p => p.Deal.Assessment.RealDiscount ?? 0)
             .ToList();

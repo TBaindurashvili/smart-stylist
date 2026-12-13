@@ -1,0 +1,29 @@
+@* The wardrobe plan's next three buys, each with the deal that fills it today, if one passed every check. *@
+<ol class="plan-steps">
+    @foreach (var (step, i) in Plan.Next.Take(Shown).Select((s, i) => (s, i)))
+    {
+        var deal = Picks.FirstOrDefault(p => p.Judgement.Tell && p.Wardrobe?.Slot?.Key == step.Slot.Key);
+        <li>
+            <span class="num">@((i + 1).ToString("00"))</span>
+            <span class="plan-what">
+                <strong>@step.Title</strong>
+                <span class="muted">@step.Why@(step.Colour is null ? "" : $" {step.Colour} would be new for you and goes with most things.")</span>
+            </span>
+            @if (deal is not null)
+            {
+                <a class="plan-deal" href="@DealCard.ItemLink(deal.Deal)">Buy this first: @deal.Deal.Title, @MoneyText.Short(deal.Deal.Price, deal.Deal.Currency)</a>
+            }
+            else
+            {
+                <span class="plan-deal muted">No deal at a real low for this yet. We are watching.</span>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public required WardrobePlan Plan { get; set; }
+    [Parameter] public IReadOnlyList<Pick> Picks { get; set; } = [];
+    [Parameter] public int Shown { get; set; } = 3;
+
+}

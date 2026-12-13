@@ -11,6 +11,8 @@ public sealed class WardrobeDbContext(DbContextOptions<WardrobeDbContext> option
 
     public DbSet<StyleProfile> StyleProfiles => Set<StyleProfile>();
 
+    public DbSet<OwnedItem> OwnedItems => Set<OwnedItem>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -25,6 +27,16 @@ public sealed class WardrobeDbContext(DbContextOptions<WardrobeDbContext> option
             fit.Property(f => f.Size).HasMaxLength(50);
             fit.Property(f => f.Verdict).HasConversion<string>().HasMaxLength(16);
             fit.Property(f => f.Note).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<OwnedItem>(item =>
+        {
+            item.HasIndex(o => o.ProfileId);
+            item.HasOne<StyleProfile>().WithMany().HasForeignKey(o => o.ProfileId).OnDelete(DeleteBehavior.Cascade);
+            item.Property(o => o.Slot).HasMaxLength(32);
+            item.Property(o => o.Colour).HasMaxLength(32);
+            item.Property(o => o.Name).HasMaxLength(100);
+            item.Property(o => o.Brand).HasMaxLength(200);
         });
 
         modelBuilder.Entity<StyleProfile>(profile =>

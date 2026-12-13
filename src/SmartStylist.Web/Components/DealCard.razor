@@ -1,5 +1,7 @@
 @* One deal: picture, brand, name, price, one reason and the person's size (docs/DESIGN.md, Deal card).
    Shape from the Atelier Kō product card (MIT): 4:5 picture, a hairline that turns green on hover, price on the right. *@
+@inject SmartStylist.Modules.Picks.Georgia.GeorgiaPrice Georgia
+
 <article class="deal">
     <a class="deal-link" href="@ItemLink(Deal)">
         <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="Deal.Assessment.Verdict" />
@@ -22,12 +24,23 @@
             </span>
         </span>
     </a>
-    <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency)</span>
-    @if (Size is not null)
+    @if (Georgia.For(Deal.Price, Deal.Currency, Deal.Title) is { } cost)
+    {
+        <span class="georgia" title="@cost.Explain">@cost.Short@(cost.Taxed ? ", VAT included" : "")</span>
+    }
+    <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@(Why ?? DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency))</span>
+    @if (Size is not null && Why is null)
     {
         <span class="size" title="@SizeReason">Your size: <strong>@Size</strong></span>
     }
-    <a class="link link-small actions" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a>
+    <span class="deal-actions">
+        <a class="link link-small" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a>
+        @if (OnTap.HasDelegate)
+        {
+            <button class="tap @(Tapped == true ? "on" : "")" aria-pressed="@(Tapped == true)" @onclick="() => OnTap.InvokeAsync(true)">Love it</button>
+            <button class="tap @(Tapped == false ? "on not" : "")" aria-pressed="@(Tapped == false)" @onclick="() => OnTap.InvokeAsync(false)">Not for me</button>
+        }
+    </span>
 </article>
 
 @code {
@@ -38,6 +51,14 @@
 
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? SizeReason { get; set; }
+
+    /// <summary>The stylist's line for one person (price, size, wardrobe); replaces the plain price line and the size.</summary>
+    [Parameter] public string? Why { get; set; }
+
+    /// <summary>"Love it" (true) or "Not for me" (false); the buttons show only when a person is picked.</summary>
+    [Parameter] public EventCallback<bool> OnTap { get; set; }
+
+    [Parameter] public bool? Tapped { get; set; }
 
     /// <summary>The usual price from the history, else the shop's crossed-out price.</summary>
     private decimal? Usual => Deal.Assessment.UsualPrice ?? Deal.ListPrice;

@@ -24,6 +24,7 @@ public static class WardrobeModule
         services.AddScoped<FitLedger>();
         services.AddScoped<FitAdvisor>();
         services.AddScoped<StyleProfiles>();
+        services.AddScoped<OwnedItems>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

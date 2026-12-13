@@ -78,8 +78,11 @@ not boxes. No shadows, no coloured left borders. Content is up to 1280 px wide w
 ## Pieces
 
 **Deal card.** Picture tile (4:5) with the verdict tag in its top-left corner; under it the brand in small caps,
-the name in Fraunces, the price with "usually X" and "save Y" beside it (a saving only against the item's own usual price), one reason line (the verdict's headline, in the verdict
-colour), and the person's size. The whole card links to the item page; "View at shop" is the only button. No
+the name in Fraunces, the price with "usually X" and "save Y" beside it (a saving only against the item's own usual price), one "why" line in the verdict colour
+(for a person: price, size and wardrobe in one sentence, e.g. "Matches its lowest price in 32 days, in your size L,
+and it goes with your navy chinos. Fills a gap: your second shirt of 3."), and "≈ X GEL in Georgia" with shipping,
+fees and VAT added (hover for the sum). For a person, "Love it" / "Not for me" buttons: taps nudge that brand's picks
+and hide the item; tapping again takes it back. The whole card links to the item page; "View at shop" is the only button. No
 picture: the tile shows the brand's initial on `--tile`.
 
 **Price bar** (from direction B). A thin bar from the lowest price we've seen (left, green) to the usual price
@@ -96,7 +99,7 @@ watched, prices read today, days of price history of the 15 needed) and one plai
 nothing read yet, last read on a past day, or when the first verdicts can come. On Today and Deals, so an empty page
 always says what is happening and what comes next.
 
-**Navigation.** Five links for the shopper: **Today**, **Deals**, **My style**, **My sizes**, **Style quiz**, and the
+**Navigation.** Six links for the shopper: **Today**, **Deals**, **My style**, **My wardrobe**, **My sizes**, **Style quiz**, and the
 person's name on the right (whose screens these are). The operator pages (data quality, catalogue, jobs) sit under **Admin**,
 a quiet link in the footer. On phones the links stay on one scrolling row under the logo.
 
@@ -105,18 +108,22 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
 - **Today** (`/`): three states. **No profile yet:** a welcome hero (three outfit photos, how it works in three
   numbered lines, one "Take the style quiz" button), the status panel, then "Today's best deals". **Profile, no picks today:** "Worth buying today" with one plain line
   saying nothing matched, then "Today's best deals". **Picks:** the picks that passed price, style and size, as deal
-  cards. Below, for a person: "Worth waiting for" as a short list, then the Telegram link. "Today's best deals" are for
+  cards, gap-fillers first. Then "Your next buys" (the wardrobe plan). Below, for a person: "Worth waiting for" as a short list, then the Telegram link. "Today's best deals" are for
   anyone: up to 6 verified "buy now" deals (read twice, judged on our own history) on catalogue brands, biggest saving first.
 - **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
   verdicts under the tabs.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three
-  facts (lowest, usual, days watched), and "View at shop".
+  facts (lowest, usual, days watched), "Delivered to Georgia" with the sum spelled out, a plain line that a brand's
+  sale season needs a year of prices, and "View at shop".
 - **Style quiz** (`/quiz`, `/quiz/new`, `/quiz/{id}`): six steps with a progress line. About you; outfits one at a
   time ("I'd wear it" / "Not me", 11 real photos per audience bundled in `wwwroot/looks`, Pexels); brands as real
   product photos from the database (tap: love, not me, clear) and colours; what to buy and never; usual sizes; a review
   that says "You lean X and Y" with the liked outfits, editable style words and the brands that fit.
 - **My style** (`/style`): a mood board per person: liked outfits, style words, loved brands with a product photo,
   colours, wants, never, sizes, and "Retake the quiz". With nobody yet: a photo hero and one quiz button.
+- **My wardrobe** (`/wardrobe`): "Buy next" (the plan in one sentence, then the top three steps, each with a told
+  pick that fills it or "No deal at a real low for this yet"), "What you own" as slot cards with dots for owned of
+  needed (a week of outfits, a rule of thumb), and "Add something you own" (kind chips, colour swatches, name, brand).
 - **My sizes** (`/fit`): usual sizes as figures, the fits recorded as hairline rows with "Record a fit" under them,
   then "Which size should I buy?".
 - **Admin** (`/admin`, `/catalogue`, `/shops/{key}`): tables are fine here; same tokens.

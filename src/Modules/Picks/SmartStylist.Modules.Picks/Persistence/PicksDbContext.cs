@@ -11,6 +11,8 @@ public sealed class PicksDbContext(DbContextOptions<PicksDbContext> options) : D
 
     public DbSet<SentPick> SentPicks => Set<SentPick>();
 
+    public DbSet<DealReaction> DealReactions => Set<DealReaction>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -20,6 +22,12 @@ public sealed class PicksDbContext(DbContextOptions<PicksDbContext> options) : D
             subscriber.HasIndex(s => s.ProfileId).IsUnique();
             subscriber.HasIndex(s => s.LinkCode).IsUnique();
             subscriber.Property(s => s.LinkCode).HasMaxLength(32);
+        });
+
+        modelBuilder.Entity<DealReaction>(reaction =>
+        {
+            reaction.HasIndex(r => new { r.ProfileId, r.ProductId }).IsUnique();
+            reaction.Property(r => r.Brand).HasMaxLength(200);
         });
 
         modelBuilder.Entity<SentPick>(pick =>

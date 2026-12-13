@@ -113,10 +113,19 @@ applications, so the app must read product data itself. Do these in order.
 
 Later: shared brand inbox (one app Gmail subscribed to every catalogue shop), first outside user
 (sign-up, own profile, own picks), Sovrn price comparison once there is an API key, picks judged
-per size, close the catalogue's gaps, landed cost in GEL, forwarder declarations and tracking,
+per size, close the catalogue's gaps, landed cost per forwarder (a first GEL estimate is done), forwarder declarations and tracking,
 phone app, Armenia.
 
 ## Done
+
+- **Pages that explain themselves, picture quiz, stylist layer** (2026-12-13, Temo's ask). Every page says what it is,
+  what the app is doing (status panel: shops, items, prices read today, days of history, when verdicts can come) and
+  what to do next. "Style quiz" is in the menu: outfit photos one at a time, brands as product photos, colours.
+  New **My wardrobe** page: what you own per slot, a plan toward a working wardrobe ("First a navy coat… then a pair of
+  boots"), and picks that would overfill a slot are held back. Every pick says why in one line (price, size, what it
+  goes with, gap it fills). Georgia price with forwarder shipping, fees and 18% VAT over 300 GEL (rates of 11 Dec in
+  `Picks:Georgia`). "Love it" / "Not for me" taps on deals nudge brands and hide items. Not built: "this brand drops in
+  January" advice (needs a year of prices; pages say so), and quiz option C (photos of your own clothes), later.
 
 - **Reddit deal tips** (2026-12-13, Temo's ask). `tips` CLI and a step in Collect prices: new r/frugalmalefashion posts
   that name a catalogue brand are leads. A linked product page on that brand's shop is read on the shop, and from then

@@ -58,7 +58,7 @@ else
             <h2>While you wait</h2>
             <div class="next">
                 <a class="next-item" href="deals"><span class="label">Deals</span><strong>See everything we're watching</strong><span class="muted">Each item says how many days of prices it has and when it can get a verdict.</span></a>
-                <a class="next-item" href="fit?person=@_personId"><span class="label">My sizes</span><strong>Record how your clothes fit</strong><span class="muted">So the size we suggest is right the first time.</span></a>
+                <a class="next-item" href="wardrobe?person=@_personId"><span class="label">My wardrobe</span><strong>Add what you own</strong><span class="muted">So picks plan a full wardrobe: what's missing, and what goes with what.</span></a>
                 <a class="next-item" href="quiz?person=@_personId"><span class="label">Style quiz</span><strong>Sharpen your style</strong><span class="muted">Picks follow the outfits, brands and colours you choose.</span></a>
             </div>
         </section>
@@ -69,9 +69,25 @@ else
         <div class="cards">
             @foreach (var pick in Told)
             {
-                <DealCard Deal="pick.Deal" Brand="@pick.Brand" Size="@pick.Size.Size" SizeReason="@pick.Size.Reason" />
+                <DealCard Deal="pick.Deal" Brand="@pick.Brand" Why="@pick.Why" />
             }
         </div>
+    }
+
+    @if (_view?.Plan is { } plan)
+    {
+        <section class="section">
+            <h2>Your next buys</h2>
+            @if (_view.Owned == 0)
+            {
+                <p class="lead">Tell us what you already own and Wearworth plans a whole wardrobe instead of single buys: what is missing, in which colour, and which deal fills it first. <a href="wardrobe?person=@_personId">Add what you own</a>.</p>
+            }
+            else
+            {
+                <p class="lead">@plan.Summary</p>
+                <NextBuys Plan="plan" Picks="_view.Picks" />
+            }
+        </section>
     }
 
     @if (_view is not null && Waiting.Count > 0)

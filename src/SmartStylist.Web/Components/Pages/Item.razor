@@ -2,6 +2,7 @@
 @inject DealsReport Report
 @inject PriceHistoryService History
 @inject TimeProvider Time
+@inject SmartStylist.Modules.Picks.Georgia.GeorgiaPrice Georgia
 
 <PageTitle>@(_history?.Title ?? "Item") · Wearworth</PageTitle>
 
@@ -64,8 +65,21 @@ else
                 <div><dt>Watched</dt><dd>@_history.Days days</dd></div>
             </dl>
 
+            @if (Georgia.For(price, currency, _history.Title) is { } cost)
+            {
+                <div class="verdict">
+                    <p class="label">Delivered to Georgia</p>
+                    <p class="price">@cost.Short.Replace(" in Georgia", "")</p>
+                    <p class="muted">@cost.Explain</p>
+                </div>
+            }
+            else
+            {
+                <p class="muted">No Georgia price: there is no exchange rate set for @currency.</p>
+            }
+            <p class="muted">When this brand usually goes on sale needs a year of its prices; we have @_history.Days day@(_history.Days == 1 ? "" : "s"), so we don't guess.</p>
+
             <a class="button wide" href="@_history.Url" target="_blank" rel="noopener">View at shop</a>
-            <p class="label note">Price before delivery and import fees</p>
         </div>
     </div>
 }

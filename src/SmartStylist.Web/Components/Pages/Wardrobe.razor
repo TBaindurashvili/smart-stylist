@@ -1,0 +1,126 @@
+@page "/wardrobe"
+@rendermode InteractiveServer
+@inject OwnedItems Owned
+@inject DailyPicks Daily
+
+<PageTitle>My wardrobe · Wearworth</PageTitle>
+
+<div class="page-head">
+    <div>
+        <p class="eyebrow">My wardrobe</p>
+        <h1>What you own, and what to buy next</h1>
+        <p class="lead">List the clothes you wear. Wearworth compares them with a working wardrobe (enough for a week of outfits), says what is missing and in which colour, and only picks deals that fill a gap.</p>
+    </div>
+    <PersonPicker OnPicked="LoadAsync" />
+</div>
+
+@if (_person is not null && _items is not null && _plan is not null)
+{
+    <section class="panel">
+        <h2>Buy next</h2>
+        @if (_items.Count == 0)
+        {
+            <p class="lead lead-small">Nothing listed yet, so this plan assumes an empty wardrobe. Add a few things you wear below and it becomes yours.</p>
+        }
+        <p class="board-say">@_plan.Summary</p>
+        <NextBuys Plan="_plan" Picks="_picks" />
+    </section>
+
+    <section class="panel">
+        <h2>What you own</h2>
+        <p class="muted">The counts are a stylist's rule of thumb for a week of outfits, not a rule. Kinds you said "never" to in the quiz are left out.</p>
+        <div class="slots">
+            @foreach (var state in _plan.Slots)
+            {
+                var mine = _items.Where(i => i.Slot == state.Slot.Key).ToList();
+                <div class="slot @(state.Full ? "full" : "")">
+                    <div class="slot-head">
+                        <strong>@state.Slot.Name</strong>
+                        <span class="slot-count" aria-label="@state.Have of @state.Target">
+                            @for (var n = 0; n < Math.Max(state.Target, state.Have); n++)
+                            {
+                                <span class="dot @(n < state.Have ? "on" : "")"></span>
+                            }
+                        </span>
+                    </div>
+                    @if (mine.Count == 0)
+                    {
+                        <p class="muted">None yet</p>
+                    }
+                    else
+                    {
+                        <ul class="owned">
+                            @foreach (var item in mine)
+                            {
+                                <li>
+                                    @if (item.Colour is not null) { <span class="swatch" style="background:@Hex(item.Colour)"></span> }
+                                    <span>@Label(item)</span>
+                                    <button class="link" @onclick="() => RemoveAsync(item.Id)" aria-label="Remove @Label(item)">Remove</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="panel" id="add">
+        <h2>Add something you own</h2>
+        <p class="label quiz-label">Kind</p>
+        <div class="chips">
+            @foreach (var state in _plan.Slots)
+            {
+                <button class="chip @(_slot == state.Slot.Key ? "like" : "")" aria-pressed="@(_slot == state.Slot.Key)" @onclick="() => _slot = state.Slot.Key">@state.Slot.Name</button>
+            }
+        </div>
+        <p class="label quiz-label">Colour</p>
+        <div class="swatch-grid">
+            @foreach (var c in Looks.Colours)
+            {
+                <button class="swatch-button @(_colour == c.Name ? "on" : "")" aria-pressed="@(_colour == c.Name)" @onclick="() => _colour = _colour == c.Name ? null : c.Name">
+                    <span class="swatch" style="background:@c.Hex"></span>@c.Name
+                </button>
+            }
+        </div>
+        <div class="form-row">
+            <input placeholder="What you call it (optional), e.g. chinos" aria-label="Name" @bind="_name" />
+            <input placeholder="Brand (optional)" aria-label="Brand" @bind="_brand" />
+            <button class="primary" disabled="@(_slot is null)" @onclick="AddAsync">Add to my wardrobe</button>
+        </div>
+    </section>
+}
+
+@code {
+    private StyleProfile? _person;
+    private List<OwnedItem>? _items;
+    private WardrobePlan? _plan;
+    private IReadOnlyList<Pick> _picks = [];
+    private string? _slot, _colour, _name, _brand;
+
+    private async Task LoadAsync(StyleProfile person)
+    {
+        _person = person;
+        _items = await Owned.ListAsync(person.Id, CancellationToken.None);
+        _plan = Capsule.Plan(person, _items);
+        _picks = await Daily.PreviewAsync(person.Id, CancellationToken.None);
+    }
+
+    private async Task AddAsync()
+    {
+        await Owned.AddAsync(_person!.Id, _slot!, _colour, _name, _brand, CancellationToken.None);
+        _name = _brand = null;
+        await LoadAsync(_person);
+    }
+
+    private async Task RemoveAsync(long id)
+    {
+        await Owned.RemoveAsync(_person!.Id, id, CancellationToken.None);
+        await LoadAsync(_person);
+    }
+
+    private static string Label(OwnedItem item) =>
+        string.Join(" ", new[] { item.Colour?.ToLowerInvariant(), Capsule.Describe(item), item.Brand is null ? null : $"· {item.Brand}" }.Where(s => s is not null));
+
+    private static string Hex(string colour) => Looks.Colours.FirstOrDefault(c => c.Name == colour)?.Hex ?? "#CCC";
+}

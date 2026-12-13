@@ -26,6 +26,8 @@ public static class PicksModule
     internal static IServiceCollection AddPicksServices(this IServiceCollection services)
     {
         services.AddHttpClient<TelegramBot>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<Georgia.GeorgiaPrice>();
+        services.AddScoped<Reactions>();
         services.AddScoped<DailyPicks>();
         services.AddScoped<PickOutcomes>();
         services.AddScoped<DailyPicksJob>();

@@ -1,7 +1,8 @@
 @page "/deals"
 @rendermode InteractiveServer
 @inject DealsReport Report
-@inject SmartStylist.Modules.Wardrobe.Fit.FitAdvisor Advisor
+@inject DailyPicks Daily
+@inject Reactions Taps
 
 <PageTitle>Deals · Wearworth</PageTitle>
 
@@ -11,7 +12,7 @@
         <h1>Deals</h1>
         <p class="lead">Every item seen on sale or watched in the last @DealsReport.RecentDays days, each judged against its own price history, never the shop's percentage. Today's picks for you are on <a href="">Today</a>.</p>
     </div>
-    <PersonPicker OnPicked="SizesForAsync" />
+    <PersonPicker OnPicked="AdviseAsync" />
 </div>
 
 <WatchPanel />
@@ -37,6 +38,10 @@ else
             }
         </div>
         <p class="tab-say">@Explain(_filter)</p>
+        @if (_person is not null)
+        {
+            <p class="muted">Tap "Love it" or "Not for me" on anything: your picks learn from it, and "not for me" items are never picked for you.</p>
+        }
         @if (_filter != DealVerdict.BuyNow && !_rows.Any(r => r.Assessment.Verdict == DealVerdict.BuyNow))
         {
             <p class="muted">No item is a "Buy now" yet, so this opens on the first list that has something.</p>
@@ -45,8 +50,16 @@ else
         <div class="cards" style="margin-top: 32px">
             @foreach (var row in Shown)
             {
-                var advice = row.Brand is not null && _sizes.TryGetValue(row.Brand, out var a) ? a : null;
-                <DealCard Deal="row" Size="@advice?.Size" SizeReason="@advice?.Reason" />
+                var pick = _advice.GetValueOrDefault(row.ProductId);
+                @if (_person is null)
+                {
+                    <DealCard Deal="row" />
+                }
+                else
+                {
+                    <DealCard Deal="row" Brand="@pick?.Brand" Why="@pick?.Why" Size="@pick?.Size.Size" SizeReason="@pick?.Size.Reason"
+                              Tapped="@_taps.GetValueOrDefault(row.ProductId)" OnTap="liked => TapAsync(row, pick?.Brand, liked)" />
+                }
             }
         </div>
         @if (InTab > _shown)
@@ -68,7 +81,9 @@ else
     private IReadOnlyList<DealRow>? _rows;
     private DealVerdict _filter = DealVerdict.BuyNow;
     private int _shown = PageSize;
-    private IReadOnlyDictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice> _sizes = new Dictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice>();
+    private StyleProfile? _person;
+    private IReadOnlyDictionary<long, Pick> _advice = new Dictionary<long, Pick>();
+    private Dictionary<long, bool?> _taps = [];
     private Task<IReadOnlyList<DealRow>>? _loading;
 
     private IEnumerable<DealRow> InFilter => _rows!.Where(r => r.Assessment.Verdict == _filter);
@@ -88,17 +103,25 @@ else
         _shown = PageSize;
     }
 
-    /// <summary>Sizes are personal: shown for the person picked at the top.</summary>
-    private async Task SizesForAsync(StyleProfile person)
+    /// <summary>Sizes, the stylist's line and taps are personal: shown for the person picked at the top.</summary>
+    private async Task AdviseAsync(StyleProfile person)
     {
+        _person = person;
         var rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
-        _sizes = await Advisor.SuggestForBrandsAsync(person.Id, rows.Select(r => r.Brand), CancellationToken.None);
+        _advice = await Daily.AdviseAsync(person.Id, rows, CancellationToken.None);
+        _taps = (await Taps.ListAsync(person.Id, CancellationToken.None)).ToDictionary(r => r.ProductId, r => (bool?)r.Liked);
+    }
+
+    private async Task TapAsync(DealRow row, string? brand, bool liked)
+    {
+        _taps[row.ProductId] = await Taps.TapAsync(_person!.Id, row.ProductId, brand ?? row.Brand ?? row.ShopName, liked, CancellationToken.None);
+        _advice = await Daily.AdviseAsync(_person.Id, _rows!, CancellationToken.None);
     }
 
     private static string Explain(DealVerdict verdict) => verdict switch
     {
         DealVerdict.BuyNow => "Buy now: never been cheaper, or a rare sale on an item that is usually full price. The price was read twice.",
-        DealVerdict.Wait => "Wait: below the usual price, but it has been cheaper, so that price is likely to come back.",
+        DealVerdict.Wait => "Wait: below the usual price, but it has been cheaper, so that price is likely to come back. When a brand usually goes on sale needs a year of its prices; until then we only say what we have seen.",
         DealVerdict.Unverified => "Checking again: it would be Buy now, but the price was read only once. It counts after a second read tomorrow.",
         DealVerdict.StillLearning => $"Still learning: fewer than {DealsReport.MinHistoryDays} days of this item's prices, so it's too early to say whether a sale is real. Each card says how many days it has.",
         _ => "Not a real sale: the shop shows a crossed-out price, but this is what the item usually costs.",

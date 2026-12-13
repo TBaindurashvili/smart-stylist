@@ -120,6 +120,51 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_pick_says_why_in_one_line_with_size_and_what_it_goes_with()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        await new OwnedItems(_wardrobe, _time).AddAsync(profileId, "trousers", "Navy", "chinos", null, CancellationToken.None);
+
+        var today = await Picks(Bot()).TodayAsync(profileId, CancellationToken.None);
+
+        var pick = today.Picks.First(p => p.Judgement.Tell);
+        Assert.Equal("Lowest price in 31 days, in your size M, and it goes with your navy chinos. Fills a gap: you have no knitwear yet.", pick.Why);
+        Assert.Equal(1, today.Owned);
+        Assert.Equal("coat", today.Plan!.Next[0].Slot.Key);
+    }
+
+    [Fact]
+    public async Task A_full_wardrobe_slot_holds_the_pick_back()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        var owned = new OwnedItems(_wardrobe, _time);
+        await owned.AddAsync(profileId, "knit", "Navy", null, null, CancellationToken.None);
+        await owned.AddAsync(profileId, "knit", "Grey", null, null, CancellationToken.None);
+
+        var picks = await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None);
+
+        var merino = picks.Single(p => p.Deal.Title.Contains("Merino"));
+        Assert.False(merino.Judgement.Tell);
+        Assert.Equal("Wardrobe: You already have 2 knitwear: skip it unless it replaces one.", merino.Judgement.HeldBack);
+        Assert.StartsWith("Lowest price in 31 days, but you already have 2 knitwear", merino.Why);
+    }
+
+    [Fact]
+    public async Task Not_for_me_on_a_deal_is_never_picked_again_and_tapping_again_takes_it_back()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        var merinoId = (await _catalog.Products.SingleAsync(p => p.Title.Contains("Merino"))).Id;
+        var taps = new Reactions(_picks, _time);
+
+        Assert.False(await taps.TapAsync(profileId, merinoId, "Uniqlo", liked: false, CancellationToken.None));
+        var picks = await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None);
+        Assert.Equal("You said this one is not for you.", picks.Single(p => p.Deal.ProductId == merinoId).Judgement.HeldBack);
+
+        Assert.Null(await taps.TapAsync(profileId, merinoId, "Uniqlo", liked: false, CancellationToken.None));
+        Assert.True((await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None)).Single(p => p.Deal.ProductId == merinoId).Judgement.Tell);
+    }
+
+    [Fact]
     public async Task Today_without_a_profile_welcomes_and_shows_the_best_real_deals()
     {
         var today = await Picks(Bot()).TodayAsync(null, CancellationToken.None);
@@ -218,7 +263,7 @@ public sealed class DailyPicksTests : IAsyncLifetime
             Brands = [new BrandOptions { Key = "uniqlo", Name = "Uniqlo", For = [Audience.Men, Audience.Women], Styles = ["minimal", "basics"], Categories = ["knitwear", "basics"] }],
         }));
         return new DailyPicks(new DealsReport(_catalog, _time), catalogue, new StyleProfiles(_wardrobe, _time), new FitAdvisor(_wardrobe),
-            _picks, bot, _time, NullLogger<DailyPicks>.Instance);
+            new OwnedItems(_wardrobe, _time), new Reactions(_picks, _time), _picks, bot, _time, NullLogger<DailyPicks>.Instance);
     }
 
     public async Task DisposeAsync()
