@@ -46,12 +46,16 @@ jobs:
               return {r[1].strip(): r for r in rows if len(r) > 6}
           before, now = table("/tmp/before.md"), table("docs/stores-read.md")
           methods = {3: "Shopify .json", 4: "page JSON-LD"}
-          broken = [f"{s} ({name})" for s, r in now.items() for col, name in methods.items()
-                    if s in before and before[s][col].strip().startswith("Works") and not r[col].strip().startswith("Works")]
+          # A rate limit (HTTP 429) is the shop asking the runner to slow down, not a broken reader: report it, don't fail.
+          stopped = [(s, name, r[col]) for s, r in now.items() for col, name in methods.items()
+                     if s in before and before[s][col].strip().startswith("Works") and not r[col].strip().startswith("Works")]
+          broken = [f"{s} ({name})" for s, name, cell in stopped if "HTTP 429" not in cell]
+          limited = [f"{s} ({name})" for s, name, cell in stopped if "HTTP 429" in cell]
           unread = [s for s, r in now.items() if r[6].strip() == "-"]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write(f"Read: {len(now) - len(unread)} of {len(now)} stores.\n\n")
               out.write("Broke since the last run: " + (", ".join(broken) or "none") + "\n\n")
+              out.write("Rate-limited this run (HTTP 429, not counted as broken): " + (", ".join(limited) or "none") + "\n\n")
               out.write("No working method: " + ", ".join(unread) + "\n")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"broken={', '.join(broken)}\n")
