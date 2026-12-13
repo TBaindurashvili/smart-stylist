@@ -18,7 +18,7 @@ public sealed class BrandPictures(CatalogDbContext db, QualityCatalogue catalogu
             .Where(p => p.ImageUrl != null && p.ImageUrl != "" && !p.Shop.Dropped)
             .OrderByDescending(p => p.Id)
             .Take(Scan)
-            .Select(p => new { p.Brand, p.Title, p.ImageUrl, ShopKey = p.Shop.Key })
+            .Select(p => new { p.Brand, p.Title, p.Url, p.ImageUrl, ShopKey = p.Shop.Key })
             .ToListAsync(cancellationToken);
 
         // A shop that only one catalogue brand sells through is that brand's own store.
@@ -29,7 +29,8 @@ public sealed class BrandPictures(CatalogDbContext db, QualityCatalogue catalogu
             .ToDictionary(g => g.Key, g => g.Single().Brand, StringComparer.OrdinalIgnoreCase);
 
         var pictures = new Dictionary<string, BrandPicture>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in products)
+        // A brand's picture is one of its adult clothes, never a kids' shoe or a candle.
+        foreach (var p in products.Where(p => !Reporting.AdultClothing.IsNot(p.Title, p.Url)))
         {
             var brand = catalogue.FindBrand(p.Brand, p.Title) ?? ownStores.GetValueOrDefault(p.ShopKey);
             if (brand is not null && !pictures.ContainsKey(brand.Name))

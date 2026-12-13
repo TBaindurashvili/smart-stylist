@@ -186,3 +186,24 @@ public class DealsCacheTests
         Assert.Equal(3, builds);
     }
 }
+
+public class AdultClothingTests
+{
+    [Theory]
+    [InlineData("Classic Leather Shoes - Little Kids", "https://www.reebok.com/products/classic-leather-shoes-little-kids-1")]
+    [InlineData("Original Sweatpants", "https://www.gant.com.au/products/boys-original-sweatpants-evening-blue-g811202")]
+    [InlineData("FURED Leather Silver", "https://www.veja-store.com/en_us/p/baby-fured-leather-silver-pierre-BA0221788.html")]
+    [InlineData("Mimosa Candle", "https://www.quince.com/home/mimosa-candle")]
+    [InlineData("Retinol Youth Renewal Night Cream by Murad", "https://www.quince.com/beauty-&-wellness/murad-night-cream")]
+    [InlineData("European Linen Duvet Cover", "https://www.quince.com/home/linen-duvet-cover")]
+    public void Childrens_home_and_beauty_items_are_not_deals(string title, string url) =>
+        Assert.True(AdultClothing.IsNot(title, url));
+
+    [Theory]
+    [InlineData("100% Organic Cotton Terry Towel Button Down Polo", "https://www.quince.com/men/terry-towel-polo")]
+    [InlineData("Men's Merino Twisted Stitch Jumper in Navy", "https://www.sunspel.com/products/mens-merino-twisted-stitch-jumper")]
+    [InlineData("Kilnwick Quilted Jacket", "https://www.barbour.com/us/kilnwick-quilted-jacket-LQU1933OL71.html")]
+    [InlineData("Classic Moc", "https://www.redwingshoes.com/mens/heritage/classic-moc/classic-moc-08800.html")]
+    public void Adult_clothes_are(string title, string url) =>
+        Assert.False(AdultClothing.IsNot(title, url));
+}

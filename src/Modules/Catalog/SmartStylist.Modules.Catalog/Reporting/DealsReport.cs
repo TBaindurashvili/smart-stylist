@@ -223,7 +223,7 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
             .ToListAsync(cancellationToken);
 
         var rows = new List<DealRow>();
-        foreach (var p in products)
+        foreach (var p in products.Where(p => !AdultClothing.IsNot(p.Title, p.Url)))
         {
             DealRow? best = null;
             foreach (var variant in p.Snapshots.GroupBy(s => (s.VariantKey, s.Currency)))
