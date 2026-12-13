@@ -7,6 +7,29 @@ deleted (git history keeps them).
 
 <!-- entries below -->
 
+## 2026-12-13 - Stage 1 Foundation (week 2 of December; plan reordered by Temo on Dec 11)
+
+**Stage check** (the Roadmap's Stage 1 checks no longer match Next up: Temo moved the shared inbox to Later and the domain to last):
+- Channel posts 3+ real deals a week: not yet. No channel; Telegram is Next up 2, waiting for deals.
+- Shared inbox brings sale prices daily: not yet, and now parked under Later. The check should change or go.
+- Applications sent to every listed network: at risk. NETWORKS.md tracker untouched since Nov 25: FlexOffers, Sovrn, Admitad still "Not applied".
+
+**Signals**
+- Coverage: 17 of 50 shops have a working price source (9 Shopify .json, 7 page JSON-LD, Uniqlo API), up from ~3 on Nov 25; source docs/stores-read.md. Sale emails: 0 shops read in 60 days from the runner (personal inbox only). Networks accepted: 1 (Awin).
+- Value: picks sent 0 (no bot token). Buy-now hit rate and money saved not measured: price history is Dec 11-12 only, so no real "buy now" exists yet.
+- Reach: channel followers not measured (no channel); outside users 0.
+- Health: CI green (run 77, 4cee536). Collect prices: 4 of 4 runs failed (data saved, but the store check failed: Red Wing 62 vs 190 products). **Scheduled runs: 0 ever** in the repo; every collect/read run was started by hand, none since Dec 12 10:00 UTC, so the "daily" history is not growing. C#/Razor 16.7k -> 20.5k lines (+23%). Temo's hours not measured.
+
+**Moved:** 58 commits Dec 11-12: store reader (ticked), daily store check, collect-prices workflow with a lasting price DB, "verified twice" rule, real store samples as tests, robots.txt, retries, redesign on Atelier Kō, Today page.
+**Stalled:** the daily pipeline (Next up 1) is not ticked: no scheduled run, no post text. All of Temo's Stage 1 steps (channel, bot, three applications).
+
+**Drift:** the redesign and Today page (UI) came before the pipeline produces a single real deal; they show "No deal passed our checks" for at least two more weeks. +3.8k lines in a week again pulls against "keep the codebase small". Nobody owns: fixing the Roadmap's Stage 1 check to match the Dec 11 plan.
+
+**Temo's next actions:** 1) Open the Actions tab and confirm Collect prices and Read stores start on schedule (GitHub may hold new cron schedules; a manual run or a push to the workflow file usually wakes them). 2) Create the bot and public channel with @BotFather (5 minutes; Next up 2 needs them). 3) Apply to FlexOffers, Sovrn Commerce, Admitad, or strike them from the plan.
+**Next worker thread:** Next up 1, daily pipeline: make the scheduled run actually fire and pass (Red Wing threshold), then the small-model post text; also align the Stage 1 check with the Dec 11 plan.
+
+**Verdict:** Drifting slightly: the store reader was a real coverage jump, but the price history that every deal depends on is not being collected daily, and UI work got ahead of it.
+
 ## 2026-12-06 - Stage 1 Foundation (week 1 of December)
 
 **Stage check:**
