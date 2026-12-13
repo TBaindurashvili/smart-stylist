@@ -90,6 +90,8 @@ public class StyleQuizTests
     [InlineData("jeans", "W32 L32")]
     [InlineData("trainers", "EU 44")]
     [InlineData("knit", "L")]
+    [InlineData("Nimbus Wellingtons", "EU 44")]
+    [InlineData("Everlee Slippers", "EU 44")]
     public void With_no_fit_records_the_usual_size_is_used(string category, string size)
     {
         var profile = Profile(p => { p.TopSize = "L"; p.BottomSize = "W32 L32"; p.ShoeSize = "EU 44"; });
@@ -102,4 +104,28 @@ public class StyleQuizTests
     [Fact]
     public void The_usual_size_needs_a_kind_of_item() =>
         Assert.Null(FitAdvisor.Suggest([], "Levi's", null, null, Profile(p => p.TopSize = "L")).Size);
+
+    [Theory]
+    [InlineData("Vintage Winter Plaid Scarf")]
+    [InlineData("Rho Balaclava")]
+    [InlineData("Ettinger Black Capra Luggage Tag")]
+    public void Accessories_are_one_size_never_the_usual_top_size(string title)
+    {
+        var advice = FitAdvisor.Suggest([], "Barbour", null, title, Profile(p => p.TopSize = "L"));
+
+        Assert.Equal("One size", advice.Size);
+    }
+
+    [Theory]
+    [InlineData(ShopsFor.Men, "Ivybridge Mini Dress /us/ivybridge mini dress LDR1039TN43.html", true)]
+    [InlineData(ShopsFor.Men, "Women's Bedale Jacket", true)]
+    [InlineData(ShopsFor.Men, "Saltburn Dog Jumper", true)]
+    [InlineData(ShopsFor.Men, "Men's Merino Twisted Stitch Jumper", false)]
+    [InlineData(ShopsFor.Men, "Oxford Shirt /products/mens oxford shirt", false)]
+    [InlineData(ShopsFor.Women, "Men's Merino Twisted Stitch Jumper", true)]
+    [InlineData(ShopsFor.Women, "[W] Legend /products/w mens legend black matte", true)]
+    [InlineData(ShopsFor.Women, "Ivybridge Mini Dress", false)]
+    [InlineData(ShopsFor.Both, "Ivybridge Mini Dress", false)]
+    public void Items_for_the_other_sex_or_for_pets_are_not_theirs(ShopsFor who, string item, bool excluded) =>
+        Assert.Equal(excluded, StyleQuiz.Match(Profile(p => p.ShopsFor = who), Uniqlo, item).Excluded);
 }

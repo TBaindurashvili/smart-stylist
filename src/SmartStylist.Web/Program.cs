@@ -33,9 +33,10 @@ builder.Services.AddHangfire(config => config
 
 var app = builder.Build();
 
-// The fit ledger and picks live in their own schemas; create them here too so the page works before the worker has run.
+// Create every module's schema here too, so the pages work on a fresh database before the worker has run.
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    await scope.ServiceProvider.GetRequiredService<SmartStylist.Modules.Catalog.Persistence.CatalogDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<SmartStylist.Modules.Wardrobe.Persistence.WardrobeDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<SmartStylist.Modules.Picks.Persistence.PicksDbContext>().Database.MigrateAsync();
 }

@@ -161,7 +161,8 @@ public sealed class DailyPicks(
                 continue;
             }
 
-            var style = StyleQuiz.Match(profile, BrandCards.Of(brand), deal.Title);
+            // The address often says what the title does not: /womens/, mens-merino-..., LQU (Barbour ladies) does not.
+            var style = StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}");
             var size = sizeFor(brand.Name, deal.Title);
             picks.Add(new Pick(deal, brand.Name, style, size, PickRule.Judge(deal.Assessment, deal.Price, style, size)));
         }
@@ -190,6 +191,9 @@ public sealed class DailyPicks(
         var since = Today().AddDays(-FreshDays);
         return (await deals.BuildAsync(cancellationToken)).Where(d => d.ObservedOn >= since).ToList();
     }
+
+    private static string UrlWords(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.AbsolutePath.Replace('-', ' ').Replace('/', ' ').Replace('_', ' ') : "";
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 }

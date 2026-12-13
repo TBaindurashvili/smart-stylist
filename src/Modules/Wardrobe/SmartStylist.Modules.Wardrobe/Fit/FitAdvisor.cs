@@ -21,8 +21,9 @@ public sealed record SizeAdvice(string? Size, FitConfidence Confidence, string R
         new(null, FitConfidence.None, $"No fit records for {brand} yet. Use the size chart, then record how it fits.", []);
 
     /// <summary>No records for the brand, but the person gave a usual size for this kind of item in the quiz.</summary>
-    public static SizeAdvice Usual(string brand, string size, string kind) =>
-        new(size, FitConfidence.Low, $"{size} is their usual {kind} size; no fit records for {brand} yet, so check the size chart.", []);
+    public static SizeAdvice Usual(string brand, string size, string kind) => kind == "accessory"
+        ? new(size, FitConfidence.Medium, "One size: nothing to choose.", [])
+        : new(size, FitConfidence.Low, $"{size} is their usual {kind} size; no fit records for {brand} yet, so check the size chart.", []);
 }
 
 /// <summary>
@@ -32,10 +33,15 @@ public sealed record SizeAdvice(string? Size, FitConfidence Confidence, string R
 public sealed partial class FitAdvisor(WardrobeDbContext db)
 {
     private static readonly string[] LetterSizes = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-    private static readonly string[] ShoeWords = ["shoe", "sneaker", "trainer", "boot", "loafer", "sandal", "heel"];
+    private static readonly string[] ShoeWords =
+        ["shoe", "sneaker", "trainer", "boot", "loafer", "sandal", "heel", "wellington", "welly", "slipper", "mule", "moc", "moccasin", "clog", "espadrille"];
+    // No size to choose, so the usual top size must never be offered for them.
+    private static readonly string[] OneSizeWords =
+        ["scarf", "scarve", "hat", "cap", "beanie", "balaclava", "bag", "tote", "backpack", "wallet", "cardholder", "tag", "keyring",
+         "umbrella", "tie", "bandana", "sunglass"];
     private static readonly string[] BottomWords = ["jean", "trouser", "chino", "pant", "short", "skirt", "legging", "jogger"];
 
-    private enum ItemKind { Top, Bottom, Shoe }
+    private enum ItemKind { Top, Bottom, Shoe, OneSize }
 
     public async Task<SizeAdvice> SuggestAsync(long profileId, string brand, string? model, string? category, CancellationToken cancellationToken)
     {
@@ -122,6 +128,7 @@ public sealed partial class FitAdvisor(WardrobeDbContext db)
 
         var (size, kind) = KindOf(category) switch
         {
+            ItemKind.OneSize => ("One size", "accessory"),
             ItemKind.Shoe => (profile.ShoeSize, "shoe"),
             ItemKind.Bottom => (profile.BottomSize, "bottoms"),
             _ => (profile.TopSize, "tops"),
@@ -141,6 +148,7 @@ public sealed partial class FitAdvisor(WardrobeDbContext db)
             && !(Is(w, "short") && i + 1 < words.Count && words[i + 1].StartsWith("sleeve", StringComparison.Ordinal)));
         return bottom.Any() ? ItemKind.Bottom
             : words.Any(w => ShoeWords.Any(s => Is(w, s))) ? ItemKind.Shoe
+            : words.Any(w => OneSizeWords.Any(s => Is(w, s))) ? ItemKind.OneSize
             : ItemKind.Top;
     }
 
