@@ -24,7 +24,7 @@
 <div class="quiz">
     <div class="quiz-top">
         <p class="eyebrow">Style quiz · step @((int)_step + 1) of @StepCount · @StepName(_step)</p>
-        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="@StepCount" aria-valuenow="@((int)_step + 1)"><span style="width: @(((int)_step + 1) * 100 / StepCount)%"></span></div>
+        <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="@StepCount" aria-valuenow="@((int)_step + 1)"><span style="width: @(((int)_step + 1) * 100 / StepCount)%"></span></div>
     </div>
 
     @switch (_step)
@@ -39,7 +39,7 @@
                     <div class="chips" role="radiogroup" aria-label="I shop for">
                         @foreach (var (value, text) in Audiences)
                         {
-                            <button class="chip @(_p.ShopsFor == value ? "like" : "")" role="radio" aria-checked="@(_p.ShopsFor == value)" @onclick="() => SetAudience(value)">@text</button>
+                            <button class="chip @(_p.ShopsFor == value ? "like" : "")" role="radio" aria-checked="@((_p.ShopsFor == value) ? "true" : "false")" @onclick="() => SetAudience(value)">@text</button>
                         }
                     </div>
                 </div>
@@ -92,7 +92,7 @@
                 {
                     var state = _loved.Contains(b.Name) ? "like" : _skipped.Contains(b.Name) ? "avoid" : "";
                     var picture = _pictures.GetValueOrDefault(b.Name);
-                    <button class="piece @state" aria-pressed="@(state == "like")" @onclick="() => Rate(b.Name)">
+                    <button class="piece @state" aria-pressed="@(state == "like" ? "true" : "false")" @onclick="() => Rate(b.Name)">
                         <span class="piece-photo">
                             @if (picture is null) { <span class="piece-name" aria-hidden="true">@b.Name</span> }
                             else { <img src="@picture.ImageUrl" alt="" loading="lazy" /> }
@@ -110,7 +110,7 @@
                 @foreach (var c in Looks.Colours)
                 {
                     var on = Has(_p.Colours, c.Name);
-                    <button class="swatch-button @(on ? "on" : "")" aria-pressed="@on" @onclick="() => Toggle(_p.Colours, c.Name)">
+                    <button class="swatch-button @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => Toggle(_p.Colours, c.Name)">
                         <span class="swatch" style="background:@c.Hex"></span>@c.Name
                     </button>
                 }

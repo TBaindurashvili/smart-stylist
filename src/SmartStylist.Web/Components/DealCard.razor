@@ -37,8 +37,8 @@
         <a class="link link-small" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a>
         @if (OnTap.HasDelegate)
         {
-            <button class="tap @(Tapped == true ? "on" : "")" aria-pressed="@(Tapped == true)" @onclick="() => OnTap.InvokeAsync(true)">Love it</button>
-            <button class="tap @(Tapped == false ? "on not" : "")" aria-pressed="@(Tapped == false)" @onclick="() => OnTap.InvokeAsync(false)">Not for me</button>
+            <button class="tap @(Tapped == true ? "on" : "")" aria-pressed="@((Tapped == true) ? "true" : "false")" @onclick="() => OnTap.InvokeAsync(true)">Love it</button>
+            <button class="tap @(Tapped == false ? "on not" : "")" aria-pressed="@((Tapped == false) ? "true" : "false")" @onclick="() => OnTap.InvokeAsync(false)">Not for me</button>
         }
     </span>
 </article>

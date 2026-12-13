@@ -36,7 +36,7 @@
                 <div class="slot @(state.Full ? "full" : "")">
                     <div class="slot-head">
                         <strong>@state.Slot.Name</strong>
-                        <span class="slot-count" aria-label="@state.Have of @state.Target">
+                        <span class="slot-count" role="img" aria-label="@state.Have of @state.Target">
                             @for (var n = 0; n < Math.Max(state.Target, state.Have); n++)
                             {
                                 <span class="dot @(n < state.Have ? "on" : "")"></span>
@@ -71,14 +71,14 @@
         <div class="chips">
             @foreach (var state in _plan.Slots)
             {
-                <button class="chip @(_slot == state.Slot.Key ? "like" : "")" aria-pressed="@(_slot == state.Slot.Key)" @onclick="() => _slot = state.Slot.Key">@state.Slot.Name</button>
+                <button class="chip @(_slot == state.Slot.Key ? "like" : "")" aria-pressed="@((_slot == state.Slot.Key) ? "true" : "false")" @onclick="() => _slot = state.Slot.Key">@state.Slot.Name</button>
             }
         </div>
         <p class="label quiz-label">Colour</p>
         <div class="swatch-grid">
             @foreach (var c in Looks.Colours)
             {
-                <button class="swatch-button @(_colour == c.Name ? "on" : "")" aria-pressed="@(_colour == c.Name)" @onclick="() => _colour = _colour == c.Name ? null : c.Name">
+                <button class="swatch-button @(_colour == c.Name ? "on" : "")" aria-pressed="@((_colour == c.Name) ? "true" : "false")" @onclick="() => _colour = _colour == c.Name ? null : c.Name">
                     <span class="swatch" style="background:@c.Hex"></span>@c.Name
                 </button>
             }

@@ -32,7 +32,7 @@ else
             @foreach (var verdict in Verdicts)
             {
                 var count = _rows.Count(r => r.Assessment.Verdict == verdict);
-                <button role="tab" aria-selected="@(_filter == verdict)" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(verdict)">
+                <button role="tab" aria-selected="@((_filter == verdict) ? "true" : "false")" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(verdict)">
                     @DealHeadline.Tag(verdict) · @count
                 </button>
             }
