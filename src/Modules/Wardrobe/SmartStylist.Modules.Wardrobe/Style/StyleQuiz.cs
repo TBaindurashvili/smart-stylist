@@ -68,6 +68,11 @@ public static class StyleQuiz
             return new StyleMatch(0, true, $"{brand.Name} is not them (skipped in the quiz).");
         }
 
+        if (NotForThem(profile.ShopsFor, Words(itemText ?? "")) is { } notForThem)
+        {
+            return new StyleMatch(0, true, notForThem);
+        }
+
         var text = Words(string.Join(" ", brand.Categories.Append(itemText ?? "")));
         if (profile.NoGo.FirstOrDefault(n => Words(n).Trim().Length > 0 && text.Contains(Words(n), StringComparison.Ordinal)) is { } noGo)
         {
@@ -87,6 +92,20 @@ public static class StyleQuiz
         if (avoided.Count > 0) why.Add($"but {string.Join(", ", avoided)} is not them");
         return new StyleMatch(score, false, why.Count == 0 ? "Nothing in their style either way." : Capitalize(string.Join("; ", why)) + ".");
     }
+
+    private static readonly string[] WomenWords = [" women ", " woman ", " ladie ", " dress ", " dresse ", " skirt ", " blouse ", " bra "];
+    private static readonly string[] MenWords = [" men ", " man "];
+    private static readonly string[] NotPeopleWords = [" dog ", " pet "];
+
+    /// <summary>
+    /// An item a brand that dresses both makes for the other sex ("Ivybridge Mini Dress" for a man, "Men's Merino Jumper"
+    /// for a woman), or one not worn by people at all ("Saltburn Dog Jumper"). Reads the item's own title and address.
+    /// </summary>
+    private static string? NotForThem(ShopsFor who, string words) =>
+        NotPeopleWords.FirstOrDefault(words.Contains) is { } pet ? $"Not clothing for people ({pet.Trim()})."
+        : who == ShopsFor.Men && WomenWords.FirstOrDefault(words.Contains) is not null ? "A women's item; they shop for men's clothes."
+        : who == ShopsFor.Women && MenWords.FirstOrDefault(words.Contains) is not null ? "A men's item; they shop for women's clothes."
+        : null;
 
     private static bool Has(IEnumerable<string> list, string value) =>
         list.Any(v => string.Equals(v.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));
