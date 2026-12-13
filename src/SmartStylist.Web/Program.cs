@@ -18,6 +18,7 @@ builder.Services.AddRazorComponents()
 
 builder.Configuration.AddQualityCatalogue();
 builder.Services.AddCatalogModule(builder.Configuration);
+builder.Services.AddSingleton<DealsCache>(); // pages share the deals for a few minutes; the worker never caches
 builder.Services.AddWardrobeModule(CatalogModule.GetConnectionString(builder.Configuration));
 builder.Services.AddPicksModule(builder.Configuration, CatalogModule.GetConnectionString(builder.Configuration));
 builder.Services.Configure<JsonOptions>(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

@@ -99,7 +99,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         // The same verdict as on the Deals page: the product's best variant, judged on its own history.
-        _deal = (await Report.BuildAsync(CancellationToken.None)).FirstOrDefault(r => r.ProductId == Id);
+        _deal = await Report.ForProductAsync(Id, CancellationToken.None);
         _history = await History.GetHistoryAsync(Id, _deal?.Colour, _deal?.SizeLabel, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime), CancellationToken.None);
         _missing = _history is null;
     }

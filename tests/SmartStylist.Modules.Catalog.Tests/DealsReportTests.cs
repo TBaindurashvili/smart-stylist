@@ -159,3 +159,30 @@ public class DealsReportTests
         Assert.Equal(DealVerdict.BuyNow, DealsReport.RequireSecondRead(buyNow, seenTwice: true).Verdict);
     }
 }
+
+public class DealsCacheTests
+{
+    [Fact]
+    public async Task Pages_share_one_result_for_a_few_minutes_and_a_failure_is_not_kept()
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.Parse("2026-12-13T08:00:00Z"));
+        var cache = new DealsCache(time);
+        var builds = 0;
+        Task<IReadOnlyList<DealRow>> Build() { builds++; return Task.FromResult<IReadOnlyList<DealRow>>([]); }
+
+        await cache.GetOrBuild(Build);
+        await cache.GetOrBuild(Build);
+        Assert.Equal(1, builds);
+
+        time.Advance(DealsCache.Lifetime);
+        await cache.GetOrBuild(Build);
+        Assert.Equal(2, builds);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new DealsCache(time).GetOrBuild(() => Task.FromException<IReadOnlyList<DealRow>>(new InvalidOperationException())));
+        var failing = new DealsCache(time);
+        _ = failing.GetOrBuild(() => Task.FromException<IReadOnlyList<DealRow>>(new InvalidOperationException()));
+        await failing.GetOrBuild(Build);
+        Assert.Equal(3, builds);
+    }
+}

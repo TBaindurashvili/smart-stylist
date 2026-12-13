@@ -67,11 +67,15 @@ else
     else
     {
         <div class="cards">
-            @foreach (var pick in Told)
+            @foreach (var pick in Told.Take(MaxShown))
             {
                 <DealCard Deal="pick.Deal" Brand="@pick.Brand" Why="@pick.Why" />
             }
         </div>
+        @if (Told.Count > MaxShown)
+        {
+            <p class="muted">The best @MaxShown are shown; @(Told.Count - MaxShown) more are on <a class="link" href="deals">Deals</a>.</p>
+        }
     }
 
     @if (_view?.Plan is { } plan)
@@ -130,9 +134,13 @@ else
                 <details>
                     <summary class="muted">Why @Held.Count other deals were not picked for you</summary>
                     <ul class="muted">
-                        @foreach (var pick in Held)
+                        @foreach (var pick in Held.Take(MaxHeldListed))
                         {
                             <li>@pick.Deal.Title (@pick.Brand): @pick.Judgement.HeldBack</li>
+                        }
+                        @if (Held.Count > MaxHeldListed)
+                        {
+                            <li>…and @(Held.Count - MaxHeldListed) more.</li>
                         }
                     </ul>
                 </details>
@@ -143,6 +151,9 @@ else
 
 @code {
     private const int MaxWaiting = 6;
+    // A big sale day can match hundreds of items: a page of thousands of cards is slow on a phone and unreadable.
+    private const int MaxShown = 24;
+    private const int MaxHeldListed = 50;
 
     private TodayView? _view;
     private long? _personId;

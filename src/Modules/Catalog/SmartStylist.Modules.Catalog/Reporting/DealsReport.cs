@@ -71,8 +71,38 @@ public sealed record DealRow(
 /// Buy now when the price is the lowest seen, or when an item that is rarely discounted is below its usual price.
 /// Wait when it has been cheaper before. "Usual" is the median of the daily lowest price on earlier days.
 /// </summary>
-public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
+/// <summary>
+/// The web pages' shared deals for a few minutes. Prices arrive twice a day and judging every product reads every
+/// price of the last year, so pages share one result instead of each reading it again. Registered by the web host
+/// only: the worker writes prices and must always judge the newest ones.
+/// </summary>
+public sealed class DealsCache(TimeProvider time)
 {
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    private readonly Lock _gate = new();
+    private (DateTimeOffset At, Task<IReadOnlyList<DealRow>> Rows)? _last;
+
+    public Task<IReadOnlyList<DealRow>> GetOrBuild(Func<Task<IReadOnlyList<DealRow>>> build)
+    {
+        lock (_gate)
+        {
+            var now = time.GetUtcNow();
+            if (_last is { } last && now - last.At < Lifetime && !last.Rows.IsFaulted && !last.Rows.IsCanceled)
+            {
+                return last.Rows;
+            }
+
+            var rows = build();
+            _last = (now, rows);
+            return rows;
+        }
+    }
+}
+
+public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCache? cache = null)
+{
+
     /// <summary>Days of earlier prices needed before a verdict, about two weeks of daily prices.</summary>
     public const int MinHistoryDays = 14;
 
@@ -166,13 +196,21 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time)
     /// Every product's best variant: each size and colour is judged on its own history (a sold-out size or another
     /// colour never makes a fake low), and the product's row is the variant with the best verdict.
     /// </summary>
-    public async Task<IReadOnlyList<DealRow>> BuildAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<DealRow>> BuildAsync(CancellationToken cancellationToken) =>
+        cache is null ? BuildAsync(null, cancellationToken) : cache.GetOrBuild(() => BuildAsync(null, CancellationToken.None));
+
+    /// <summary>One product's row, or null when it has no deal: reads only that product's prices.</summary>
+    public async Task<DealRow?> ForProductAsync(long productId, CancellationToken cancellationToken) =>
+        (await BuildAsync(productId, cancellationToken)).FirstOrDefault();
+
+    private async Task<IReadOnlyList<DealRow>> BuildAsync(long? productId, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         var recentFrom = today.AddDays(-RecentDays);
         var historyFrom = today.AddDays(-HistoryDays);
 
         var products = await db.Products.AsNoTracking()
+            .Where(p => productId == null || p.Id == productId)
             .Where(p => !p.Shop.Dropped && p.Snapshots.Any(s => s.ObservedOn >= recentFrom))
             .Select(p => new
             {

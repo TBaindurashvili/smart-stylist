@@ -22,7 +22,7 @@ public sealed record SizeAdvice(string? Size, FitConfidence Confidence, string R
 
     /// <summary>No records for the brand, but the person gave a usual size for this kind of item in the quiz.</summary>
     public static SizeAdvice Usual(string brand, string size, string kind) => kind == "accessory"
-        ? new(size, FitConfidence.Medium, "One size: nothing to choose.", [])
+        ? new(size, FitConfidence.Low, "One size: nothing to choose.", [])
         : new(size, FitConfidence.Low, $"{size} is their usual {kind} size; no fit records for {brand} yet, so check the size chart.", []);
 }
 
