@@ -3,7 +3,7 @@ using SmartStylist.Modules.Wardrobe.Domain;
 namespace SmartStylist.Modules.Wardrobe.Style;
 
 /// <summary>A catalogue brand as the quiz sees it. The host builds these from the quality catalogue.</summary>
-public sealed record BrandCard(string Name, IReadOnlyList<string> Styles, IReadOnlyList<string> Categories, bool ForMen, bool ForWomen)
+public sealed record BrandCard(string Name, IReadOnlyList<string> Styles, IReadOnlyList<string> Categories, bool ForMen, bool ForWomen) : IStyled
 {
     public bool Dresses(ShopsFor who) => who switch
     {
@@ -13,9 +13,9 @@ public sealed record BrandCard(string Name, IReadOnlyList<string> Styles, IReadO
     };
 }
 
-/// <param name="Liked">Style words of loved brands that skipped brands did not cancel out, most frequent first.</param>
-/// <param name="Avoided">Style words that came up more in skipped brands than loved ones.</param>
-/// <param name="Categories">What the loved brands are good at, most frequent first.</param>
+/// <param name="Liked">Style words of loved brands and liked looks that skipped ones did not cancel out, most frequent first.</param>
+/// <param name="Avoided">Style words that came up more in skipped brands and looks than loved ones.</param>
+/// <param name="Categories">What the loved brands and liked looks are made of, most frequent first.</param>
 public sealed record DetectedStyle(IReadOnlyList<string> Liked, IReadOnlyList<string> Avoided, IReadOnlyList<string> Categories);
 
 /// <param name="Score">Higher fits better; 0 is neutral. Meaningless when Excluded.</param>
@@ -24,12 +24,12 @@ public sealed record DetectedStyle(IReadOnlyList<string> Liked, IReadOnlyList<st
 public sealed record StyleMatch(int Score, bool Excluded, string Reason);
 
 /// <summary>
-/// Detects a style from the brands a person loves or skips, and matches a brand (and optionally an item's words)
+/// Detects a style from the brands and outfit photos a person loves or skips, and matches a brand (and optionally an item's words)
 /// against a profile. Pure functions on the catalogue's Styles and Categories words.
 /// </summary>
 public static class StyleQuiz
 {
-    public static DetectedStyle Detect(IEnumerable<BrandCard> loved, IEnumerable<BrandCard> skipped)
+    public static DetectedStyle Detect(IEnumerable<IStyled> loved, IEnumerable<IStyled> skipped)
     {
         var lovedList = loved.ToList();
         var scores = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -78,12 +78,16 @@ public static class StyleQuiz
         var avoided = brand.Styles.Where(s => Has(profile.AvoidedStyles, s)).ToList();
         var wanted = profile.WantedCategories.Where(c => Words(c).Trim().Length > 0 && text.Contains(Words(c), StringComparison.Ordinal)).ToList();
         var loved = Has(profile.LovedBrands, brand.Name);
+        // A colour counts only on an item: a brand makes every colour.
+        var item = Words(itemText ?? "");
+        var colour = profile.Colours.FirstOrDefault(c => Words(c).Trim().Length > 0 && item.Contains(Words(c), StringComparison.Ordinal));
 
-        var score = (loved ? 2 : 0) + liked.Count - 2 * avoided.Count + (wanted.Count > 0 ? 1 : 0);
+        var score = (loved ? 2 : 0) + liked.Count - 2 * avoided.Count + (wanted.Count > 0 ? 1 : 0) + (colour is null ? 0 : 1);
         var why = new List<string>();
         if (loved) why.Add("a brand they love");
         if (liked.Count > 0) why.Add(string.Join(", ", liked));
         if (wanted.Count > 0) why.Add($"wants {string.Join(", ", wanted)}");
+        if (colour is not null) why.Add($"in {colour.ToLowerInvariant()}, a colour they wear");
         if (avoided.Count > 0) why.Add($"but {string.Join(", ", avoided)} is not them");
         return new StyleMatch(score, false, why.Count == 0 ? "Nothing in their style either way." : Capitalize(string.Join("; ", why)) + ".");
     }

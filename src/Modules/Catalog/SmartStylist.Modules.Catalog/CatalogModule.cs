@@ -115,7 +115,9 @@ public static class CatalogModule
         services.AddScoped<PlatformDetector>();
         services.AddScoped<DataQualityReport>();
         services.AddScoped<DealsReport>();
+        services.AddScoped<WatchReport>();
         services.AddSingleton<QualityCatalogue>();
+        services.AddScoped<BrandPictures>();
         services.AddScoped<CatalogueReport>();
         services.AddScoped<PriceHistoryService>();
         services.AddSingleton(TimeProvider.System);

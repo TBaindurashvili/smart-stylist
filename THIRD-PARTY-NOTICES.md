@@ -27,3 +27,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Style quiz outfit photos (Pexels)
+
+The outfit photos in `src/SmartStylist.Web/wwwroot/looks/` are from [Pexels](https://www.pexels.com) under the
+[Pexels licence](https://www.pexels.com/license/) (free to use, no attribution required; credited anyway). Each file's
+Pexels photo id is in `Looks.All` (`src/Modules/Wardrobe/SmartStylist.Modules.Wardrobe/Style/Looks.cs`); the photo
+page is `https://www.pexels.com/photo/<id>/`. Resized to 640x800.

@@ -7,11 +7,14 @@
 
 <div class="page-head">
     <div>
+        <p class="eyebrow">Everything we watch</p>
         <h1>Deals</h1>
-        <p class="lead">Everything on sale in the last @DealsReport.RecentDays days, judged against each item's own price history, not the shop's percentage.</p>
+        <p class="lead">Every item seen on sale or watched in the last @DealsReport.RecentDays days, each judged against its own price history, never the shop's percentage. Today's picks for you are on <a href="">Today</a>.</p>
     </div>
     <PersonPicker OnPicked="SizesForAsync" />
 </div>
+
+<WatchPanel />
 
 @if (_rows is null)
 {
@@ -19,38 +22,58 @@
 }
 else if (_rows.Count == 0)
 {
-    <div class="empty"><h2>No deals yet</h2><p>Prices arrive from the daily store read, sale emails and the browser extension.</p></div>
+    <div class="empty"><h2>Nothing to judge yet</h2><p>Items appear here after the first daily price read. Each one then needs two weeks of its own prices before it gets a verdict.</p></div>
 }
 else
 {
-    <div class="tabs" role="tablist" aria-label="Verdict">
-        @foreach (var verdict in Verdicts)
+    <section class="section">
+        <div class="tabs" role="tablist" aria-label="Verdict">
+            @foreach (var verdict in Verdicts)
+            {
+                var count = _rows.Count(r => r.Assessment.Verdict == verdict);
+                <button role="tab" aria-selected="@(_filter == verdict)" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(verdict)">
+                    @DealHeadline.Tag(verdict) · @count
+                </button>
+            }
+        </div>
+        <p class="tab-say">@Explain(_filter)</p>
+        @if (_filter != DealVerdict.BuyNow && !_rows.Any(r => r.Assessment.Verdict == DealVerdict.BuyNow))
         {
-            var count = _rows.Count(r => r.Assessment.Verdict == verdict);
-            <button role="tab" aria-selected="@(_filter == verdict)" class="tab @(_filter == verdict ? "selected" : "")" disabled="@(count == 0)" @onclick="() => _filter = verdict">
-                @DealHeadline.Tag(verdict) · @count
-            </button>
+            <p class="muted">No item is a "Buy now" yet, so this opens on the first list that has something.</p>
         }
-    </div>
-    <p class="muted">@Explain(_filter)</p>
 
-    <div class="cards" style="margin-top: 24px">
-        @foreach (var row in _rows.Where(r => r.Assessment.Verdict == _filter))
+        <div class="cards" style="margin-top: 32px">
+            @foreach (var row in Shown)
+            {
+                var advice = row.Brand is not null && _sizes.TryGetValue(row.Brand, out var a) ? a : null;
+                <DealCard Deal="row" Size="@advice?.Size" SizeReason="@advice?.Reason" />
+            }
+        </div>
+        @if (InTab > _shown)
         {
-            var advice = row.Brand is not null && _sizes.TryGetValue(row.Brand, out var a) ? a : null;
-            <DealCard Deal="row" Size="@advice?.Size" SizeReason="@advice?.Reason" />
+            <div class="more">
+                <p class="muted">Showing @_shown of @InTab</p>
+                <button class="button quiet" @onclick="() => _shown += PageSize">Show @Math.Min(PageSize, InTab - _shown) more</button>
+            </div>
         }
-    </div>
+    </section>
 }
 
 @code {
+    private const int PageSize = 24;
+
     private static readonly DealVerdict[] Verdicts =
         [DealVerdict.BuyNow, DealVerdict.Wait, DealVerdict.Unverified, DealVerdict.StillLearning, DealVerdict.FakeSale];
 
     private IReadOnlyList<DealRow>? _rows;
     private DealVerdict _filter = DealVerdict.BuyNow;
+    private int _shown = PageSize;
     private IReadOnlyDictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice> _sizes = new Dictionary<string, SmartStylist.Modules.Wardrobe.Fit.SizeAdvice>();
     private Task<IReadOnlyList<DealRow>>? _loading;
+
+    private IEnumerable<DealRow> InFilter => _rows!.Where(r => r.Assessment.Verdict == _filter);
+    private int InTab => InFilter.Count();
+    private IEnumerable<DealRow> Shown => InFilter.Take(_shown);
 
     protected override async Task OnInitializedAsync()
     {
@@ -59,8 +82,14 @@ else
         _filter = Verdicts.FirstOrDefault(v => _rows.Any(r => r.Assessment.Verdict == v), DealVerdict.BuyNow);
     }
 
+    private void Show(DealVerdict verdict)
+    {
+        _filter = verdict;
+        _shown = PageSize;
+    }
+
     /// <summary>Sizes are personal: shown for the person picked at the top.</summary>
-    private async Task SizesForAsync(SmartStylist.Modules.Wardrobe.Domain.StyleProfile person)
+    private async Task SizesForAsync(StyleProfile person)
     {
         var rows = await (_loading ??= Report.BuildAsync(CancellationToken.None));
         _sizes = await Advisor.SuggestForBrandsAsync(person.Id, rows.Select(r => r.Brand), CancellationToken.None);
@@ -68,10 +97,10 @@ else
 
     private static string Explain(DealVerdict verdict) => verdict switch
     {
-        DealVerdict.BuyNow => "Never been cheaper, or a rare sale on an item that is usually full price.",
-        DealVerdict.Wait => "Below the usual price, but it has been cheaper, so that price is likely to come back.",
-        DealVerdict.Unverified => "Would be Buy now, but the price was read only once. It counts after a second read.",
-        DealVerdict.StillLearning => $"Fewer than {DealsReport.MinHistoryDays} days of prices, so it's too early to say whether the sale is real.",
-        _ => "The shop shows a crossed-out price, but this is about what the item usually costs.",
+        DealVerdict.BuyNow => "Buy now: never been cheaper, or a rare sale on an item that is usually full price. The price was read twice.",
+        DealVerdict.Wait => "Wait: below the usual price, but it has been cheaper, so that price is likely to come back.",
+        DealVerdict.Unverified => "Checking again: it would be Buy now, but the price was read only once. It counts after a second read tomorrow.",
+        DealVerdict.StillLearning => $"Still learning: fewer than {DealsReport.MinHistoryDays} days of this item's prices, so it's too early to say whether a sale is real. Each card says how many days it has.",
+        _ => "Not a real sale: the shop shows a crossed-out price, but this is what the item usually costs.",
     };
 }

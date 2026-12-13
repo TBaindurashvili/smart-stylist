@@ -1,0 +1,32 @@
+@* What Wearworth is doing right now: the honest state behind an empty Today or Deals page (docs/DESIGN.md, Status). *@
+@* Its own scope (and so its own database context): it renders beside pages that query the catalogue at the same time. *@
+@inherits OwningComponentBase<WatchReport>
+@inject TimeProvider Time
+
+<section class="watch" aria-labelledby="watch-title">
+    <p class="eyebrow" id="watch-title">@Title</p>
+    @if (_status is null)
+    {
+        <p class="muted">Reading today's numbers…</p>
+    }
+    else
+    {
+        <dl class="figures">
+            <div><dt>Shops giving prices</dt><dd>@_status.ShopsWithPrices <span>of @_status.ShopsSetUp set up</span></dd></div>
+            <div><dt>Items watched</dt><dd>@_status.ItemsWatched.ToString("#,0")</dd></div>
+            <div><dt>Prices read today</dt><dd>@_status.PricesToday.ToString("#,0")</dd></div>
+            <div><dt>Days of price history</dt><dd>@_status.DaysOfPrices <span>of @(DealsReport.MinHistoryDays + 1) needed</span></dd></div>
+        </dl>
+        <p class="watch-say">@_status.Summary(Today)</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = "What Wearworth is doing";
+
+    private WatchStatus? _status;
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime);
+
+    protected override async Task OnInitializedAsync() => _status = await Service.BuildAsync(CancellationToken.None);
+}

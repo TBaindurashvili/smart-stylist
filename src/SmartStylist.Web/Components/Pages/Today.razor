@@ -9,18 +9,33 @@
 
 <PageTitle>Today · Wearworth</PageTitle>
 
-<div class="page-head">
-    @if (_view?.State == TodayState.Welcome)
-    {
-        <div>
+@if (_view?.State == TodayState.Welcome)
+{
+    @* A first visit: what this is, how it works, what to do first. *@
+    <div class="hero">
+        <div class="hero-text">
             <p class="eyebrow">Welcome to Wearworth</p>
             <h1>Good clothes, at a price they rarely reach</h1>
-            <p class="lead">Wearworth watches quality shops every day and tells you when something in your style and your size is at a real low, not just marked down. Start with your style and sizes; it takes a few minutes.</p>
-            <a class="button start" href="style/new">Take the style quiz</a>
+            <p class="lead">Wearworth watches quality shops every day and tells you when something in your style and your size is at a real low, not just marked down.</p>
+            <ol class="steps">
+                <li><span class="num">01</span><span><strong>Show us your style.</strong> Tap the outfits and pieces you like. About two minutes.</span></li>
+                <li><span class="num">02</span><span><strong>We watch the shops.</strong> Prices are read every morning and kept as each item's history.</span></li>
+                <li><span class="num">03</span><span><strong>You hear when it's worth it.</strong> Only items in your style and size, at a price near their real low.</span></li>
+            </ol>
+            <a class="button start" href="quiz">Take the style quiz</a>
         </div>
-    }
-    else
-    {
+        <div class="hero-photos" aria-hidden="true">
+            <img src="looks/women-trench.jpg" alt="" />
+            <img src="looks/men-camel-coat.jpg" alt="" />
+            <img src="looks/women-white-shirt.jpg" alt="" />
+        </div>
+    </div>
+    <WatchPanel />
+    <BestDeals Deals="_view.BestDeals" />
+}
+else
+{
+    <div class="page-head">
         <div>
             <p class="eyebrow">@Time.GetLocalNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture)</p>
             <h1>Worth buying today</h1>
@@ -29,22 +44,24 @@
                 <p class="lead">@Summary</p>
             }
         </div>
-    }
-    <PersonPicker OnPicked="LoadAsync" OnNobody="WelcomeAsync" />
-</div>
+        <PersonPicker OnPicked="LoadAsync" OnNobody="WelcomeAsync" />
+    </div>
 
-@if (_view is null)
-{
-    <p class="muted">Loading…</p>
-}
-else if (_view.State == TodayState.Welcome)
-{
-    <BestDeals Deals="_view.BestDeals" />
-}
-else
-{
-    @if (_view.State == TodayState.NoMatches)
+    @if (_view is null)
     {
+        <p class="muted">Loading…</p>
+    }
+    else if (_view.State == TodayState.NoMatches)
+    {
+        <WatchPanel />
+        <section class="section">
+            <h2>While you wait</h2>
+            <div class="next">
+                <a class="next-item" href="deals"><span class="label">Deals</span><strong>See everything we're watching</strong><span class="muted">Each item says how many days of prices it has and when it can get a verdict.</span></a>
+                <a class="next-item" href="fit?person=@_personId"><span class="label">My sizes</span><strong>Record how your clothes fit</strong><span class="muted">So the size we suggest is right the first time.</span></a>
+                <a class="next-item" href="quiz?person=@_personId"><span class="label">Style quiz</span><strong>Sharpen your style</strong><span class="muted">Picks follow the outfits, brands and colours you choose.</span></a>
+            </div>
+        </section>
         <BestDeals Deals="_view.BestDeals" />
     }
     else
@@ -57,7 +74,7 @@ else
         </div>
     }
 
-    @if (Waiting.Count > 0)
+    @if (_view is not null && Waiting.Count > 0)
     {
         <section class="section">
             <h2>Worth waiting for</h2>
@@ -76,39 +93,43 @@ else
         </section>
     }
 
-    <section class="section">
-        <h2>Get these on Telegram</h2>
-        @if (_link is null)
-        {
-            <p class="lead">The Telegram bot isn't set up yet.</p>
-        }
-        else
-        {
-            <p class="lead">Open <a href="@_link" target="_blank" rel="noopener">this link</a> on the phone and press Start once. Picks then arrive each morning, one photo per item.</p>
-        }
-        @if (_outcome is not null)
-        {
-            <p class="muted">@_outcome</p>
-        }
-        @if (Held.Count > 0)
-        {
-            <details>
-                <summary class="muted">Why @Held.Count other deals were not picked</summary>
-                <ul class="muted">
-                    @foreach (var pick in Held)
-                    {
-                        <li>@pick.Deal.Title (@pick.Brand): @pick.Judgement.HeldBack</li>
-                    }
-                </ul>
-            </details>
-        }
-    </section>
+    @if (_view is not null)
+    {
+        <section class="section">
+            <h2>Get your picks on Telegram</h2>
+            @if (_link is null)
+            {
+                <p class="lead">Coming soon: picks will arrive on Telegram each morning, one photo per item. Until then they are here.</p>
+            }
+            else
+            {
+                <p class="lead">Open <a href="@_link" target="_blank" rel="noopener">this link</a> on your phone and press Start once. Picks then arrive each morning, one photo per item.</p>
+            }
+            @if (_outcome is not null)
+            {
+                <p class="muted">@_outcome</p>
+            }
+            @if (Held.Count > 0)
+            {
+                <details>
+                    <summary class="muted">Why @Held.Count other deals were not picked for you</summary>
+                    <ul class="muted">
+                        @foreach (var pick in Held)
+                        {
+                            <li>@pick.Deal.Title (@pick.Brand): @pick.Judgement.HeldBack</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
 }
 
 @code {
     private const int MaxWaiting = 6;
 
     private TodayView? _view;
+    private long? _personId;
     private string? _link;
     private string? _outcome;
 
@@ -118,15 +139,16 @@ else
 
     private string Summary => Told.Count switch
     {
-        0 => "Nothing in your style and your size is at a real low today. Here are today's best deals instead.",
+        0 => "Nothing in your style and your size is at a real low today. When something is, it shows up here first.",
         1 => "One item in your style, in your size, is at a price it rarely reaches.",
         var n => $"{n} items in your style, in your size, are at a price they rarely reach.",
     };
 
     private async Task WelcomeAsync() => _view = await Daily.TodayAsync(null, CancellationToken.None);
 
-    private async Task LoadAsync(SmartStylist.Modules.Wardrobe.Domain.StyleProfile person)
+    private async Task LoadAsync(StyleProfile person)
     {
+        _personId = person.Id;
         _view = await Daily.TodayAsync(person.Id, CancellationToken.None);
         _link = await Bot.LinkAsync(person.Id, CancellationToken.None);
         var outcome = await Outcomes.SummarizeAsync(person.Id, CancellationToken.None);

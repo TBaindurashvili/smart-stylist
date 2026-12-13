@@ -106,10 +106,20 @@ namespace SmartStylist.Modules.Wardrobe.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("bottom_size");
 
+                    b.PrimitiveCollection<List<string>>("Colours")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("colours");
+
                     b.Property<string>("Goal")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("goal");
+
+                    b.PrimitiveCollection<List<string>>("LikedLooks")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("liked_looks");
 
                     b.PrimitiveCollection<List<string>>("LikedStyles")
                         .IsRequired()

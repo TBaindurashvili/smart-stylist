@@ -6,7 +6,7 @@
 @* Whose page this is. No sign-in yet, so the person is chosen here and kept in the address (?person=ID). *@
 @if (_people is { Count: 0 } && !OnNobody.HasDelegate)
 {
-    <div class="empty"><h2>Who are we dressing?</h2><p>Nobody has a style profile yet. <a href="style/new">Take the style quiz</a> first.</p></div>
+    <p class="picker-empty muted">No style profile yet, so nothing here is personal. <a href="quiz">Take the style quiz</a> first.</p>
 }
 else if (_people is { Count: > 1 })
 {

@@ -40,6 +40,8 @@ public sealed class StyleProfiles(WardrobeDbContext db, TimeProvider time)
         saved.NoGo = Clean(profile.NoGo);
         saved.LovedBrands = Clean(profile.LovedBrands);
         saved.SkippedBrands = Clean(profile.SkippedBrands).Except(saved.LovedBrands, StringComparer.OrdinalIgnoreCase).ToList();
+        saved.LikedLooks = Clean(profile.LikedLooks);
+        saved.Colours = Clean(profile.Colours);
         saved.Goal = Clean(profile.Goal);
         saved.TopSize = Clean(profile.TopSize);
         saved.BottomSize = Clean(profile.BottomSize);

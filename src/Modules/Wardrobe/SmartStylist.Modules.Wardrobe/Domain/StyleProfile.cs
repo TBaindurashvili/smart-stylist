@@ -39,6 +39,12 @@ public sealed class StyleProfile
     /// <summary>Catalogue brands that are not them.</summary>
     public List<string> SkippedBrands { get; set; } = [];
 
+    /// <summary>Outfit photos they liked in the picture quiz (<c>Looks.All</c> keys); My style shows them as a mood board.</summary>
+    public List<string> LikedLooks { get; set; } = [];
+
+    /// <summary>Colours they reach for ("Navy", "Olive"); an item whose title names one fits a little better.</summary>
+    public List<string> Colours { get; set; } = [];
+
     /// <summary>Where they want their style to go, in their words. Changing style = retake the quiz.</summary>
     public string? Goal { get; set; }
 

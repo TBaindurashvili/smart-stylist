@@ -1,8 +1,6 @@
 @page "/fit"
 @rendermode InteractiveServer
-@using SmartStylist.Modules.Wardrobe.Domain
 @using SmartStylist.Modules.Wardrobe.Fit
-@using SmartStylist.Modules.Wardrobe.Style
 @inject FitLedger Ledger
 @inject FitAdvisor Advisor
 
@@ -10,88 +8,91 @@
 
 <div class="page-head">
     <div>
-        <h1>My sizes</h1>
-        <p class="lead">How each item fitted after delivery. Size advice reads these first: the same model, then the same kind of item, then the brand. Your fit beats any size chart.</p>
+        <p class="eyebrow">My sizes</p>
+        <h1>The right size, first time</h1>
+        <p class="lead">Every pick shows the size we think fits you. It comes from how your own clothes fitted: the same model first, then the same kind of item, then the brand, then your usual sizes. Your fit beats any size chart.</p>
     </div>
     <PersonPicker OnPicked="LoadAsync" />
 </div>
 
 @if (_person is not null)
 {
-<section class="panel">
-    <h2>Which size should I buy?</h2>
-    <div class="form-row">
-        <input placeholder="Brand, e.g. Uniqlo" @bind="_askBrand" @bind:event="oninput" />
-        <input placeholder="Model (optional)" @bind="_askModel" />
-        <input placeholder="Kind, e.g. tee (optional)" @bind="_askCategory" />
-        <button class="primary" @onclick="AskAsync" disabled="@string.IsNullOrWhiteSpace(_askBrand)">Suggest</button>
-    </div>
-    @if (_advice is not null)
-    {
-        <p class="advice">
-            @if (_advice.Size is not null) { <strong>@_advice.Size</strong> <span class="tag confidence-@_advice.Confidence.ToString().ToLowerInvariant()">@_advice.Confidence confidence</span> }
-            <span>@_advice.Reason</span>
-        </p>
-    }
-</section>
+    <section class="panel">
+        <h2>Your usual sizes</h2>
+        <p class="muted">Used for any brand we have no fits for yet. Change them in the <a href="quiz/@_person.Id">style quiz</a>.</p>
+        <dl class="figures">
+            <div><dt>Tops</dt><dd>@(_person.TopSize ?? "Not set")</dd></div>
+            <div><dt>Bottoms</dt><dd>@(_person.BottomSize ?? "Not set")</dd></div>
+            <div><dt>Shoes</dt><dd>@(_person.ShoeSize ?? "Not set")</dd></div>
+            <div><dt>Fits recorded</dt><dd>@(_entries?.Count ?? 0)</dd></div>
+        </dl>
+    </section>
 
-<section class="panel">
-    <h2>Add a fit</h2>
-    <div class="form-row">
-        <input placeholder="Brand *" @bind="_brand" @bind:event="oninput" />
-        <input placeholder="Model, e.g. 541 Athletic" @bind="_model" />
-        <input placeholder="Kind, e.g. jeans" @bind="_category" />
-        <input placeholder="Size * (XL, W32 L32, EU 45)" @bind="_size" @bind:event="oninput" />
-        <select @bind="_verdict">
-            @foreach (var v in Enum.GetValues<FitVerdict>())
-            {
-                <option value="@v">@Label(v)</option>
-            }
-        </select>
-        <label class="check"><input type="checkbox" @bind="_kept" /> Kept</label>
-    </div>
-    <div class="form-row">
-        <input class="wide" placeholder="Note, e.g. sleeves a bit long" @bind="_note" />
-        <button class="primary" @onclick="AddAsync" disabled="@(string.IsNullOrWhiteSpace(_brand) || string.IsNullOrWhiteSpace(_size))">Save</button>
-    </div>
-</section>
-}
-
-@if (_person is null)
-{
-}
-else if (_entries is null)
-{
-    <p>Loading…</p>
-}
-else if (_entries.Count == 0)
-{
-    <div class="empty"><h2>No fits yet</h2><p>Add how something fitted, and size advice gets better with every item.</p></div>
-}
-else
-{
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr><th>Brand</th><th>Model</th><th>Kind</th><th>Size</th><th>Fit</th><th>Note</th><th>Recorded</th><th></th></tr>
-            </thead>
-            <tbody>
+    <section class="panel">
+        <h2>How your clothes fitted</h2>
+        @if (_entries is null)
+        {
+            <p class="muted">Loading…</p>
+        }
+        else if (_entries.Count == 0)
+        {
+            <p class="lead lead-small">Nothing recorded yet. Start with two or three things you own and wear a lot: the brand, the size on the label and how it fits. Each one makes the next suggestion for that brand surer.</p>
+        }
+        else
+        {
+            <div class="rows">
                 @foreach (var e in _entries)
                 {
-                    <tr>
-                        <td>@e.Brand</td>
-                        <td>@e.Model</td>
-                        <td>@e.Category</td>
-                        <td><strong>@e.Size</strong></td>
-                        <td><span class="tag fit-@e.Verdict.ToString().ToLowerInvariant()">@Label(e.Verdict)</span>@if (!e.Kept) { <div class="muted">returned</div> }</td>
-                        <td>@e.Note</td>
-                        <td>@e.RecordedOn.ToString("MMM d, yyyy")</td>
-                        <td><button class="link" @onclick="() => RemoveAsync(e.Id)">Remove</button></td>
-                    </tr>
+                    <div class="row">
+                        <span class="tag fit-@e.Verdict.ToString().ToLowerInvariant()">@Label(e.Verdict)</span>
+                        <span class="what"><strong>@e.Brand @e.Model</strong> <span class="muted">· @(e.Category ?? "item") · size @e.Size@(e.Kept ? "" : " · returned")</span></span>
+                        <span class="why">@(e.Note ?? "")</span>
+                        <span class="muted">@e.RecordedOn.ToString("d MMM yyyy")</span>
+                        <button class="link" @onclick="() => RemoveAsync(e.Id)" aria-label="Remove @e.Brand @e.Size">Remove</button>
+                    </div>
                 }
-            </tbody>
-        </table>
-    </div>
+            </div>
+        }
+
+        <details class="form-box" open="@(_entries is { Count: 0 })">
+            <summary class="button quiet">Record a fit</summary>
+            <div class="form-row">
+                <input placeholder="Brand *" aria-label="Brand" @bind="_brand" @bind:event="oninput" />
+                <input placeholder="Model, e.g. 541 Athletic" aria-label="Model" @bind="_model" />
+                <input placeholder="Kind, e.g. jeans" aria-label="Kind of item" @bind="_category" />
+                <input placeholder="Size on the label * (XL, W32 L32, EU 45)" aria-label="Size" @bind="_size" @bind:event="oninput" />
+            </div>
+            <div class="form-row">
+                <select @bind="_verdict" aria-label="How it fits">
+                    @foreach (var v in Enum.GetValues<FitVerdict>())
+                    {
+                        <option value="@v">@Label(v)</option>
+                    }
+                </select>
+                <label class="check"><input type="checkbox" @bind="_kept" /> I kept it</label>
+                <input class="wide" placeholder="Note, e.g. sleeves a bit long" aria-label="Note" @bind="_note" />
+                <button class="primary" @onclick="AddAsync" disabled="@(string.IsNullOrWhiteSpace(_brand) || string.IsNullOrWhiteSpace(_size))">Save fit</button>
+            </div>
+        </details>
+    </section>
+
+    <section class="panel">
+        <h2>Which size should I buy?</h2>
+        <p class="muted">Ask for any brand, before you buy.</p>
+        <div class="form-row">
+            <input placeholder="Brand, e.g. Uniqlo" aria-label="Brand to ask about" @bind="_askBrand" @bind:event="oninput" />
+            <input placeholder="Model (optional)" aria-label="Model to ask about" @bind="_askModel" />
+            <input placeholder="Kind, e.g. tee (optional)" aria-label="Kind of item to ask about" @bind="_askCategory" />
+            <button class="primary" @onclick="AskAsync" disabled="@string.IsNullOrWhiteSpace(_askBrand)">Suggest a size</button>
+        </div>
+        @if (_advice is not null)
+        {
+            <p class="advice">
+                @if (_advice.Size is not null) { <strong>@_advice.Size</strong> <span class="tag confidence-@_advice.Confidence.ToString().ToLowerInvariant()">@_advice.Confidence confidence</span> }
+                <span>@_advice.Reason</span>
+            </p>
+        }
+    </section>
 }
 
 @code {

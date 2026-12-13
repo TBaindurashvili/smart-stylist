@@ -1,37 +1,156 @@
 @page "/style"
-@using SmartStylist.Modules.Wardrobe.Domain
-@using SmartStylist.Modules.Wardrobe.Style
 @inject StyleProfiles Profiles
+@inject BrandPictures Pictures
 
 <PageTitle>My style · Wearworth</PageTitle>
 
-<div class="page-head">
-    <div>
-        <h1>My style</h1>
-        <p class="lead">What each person likes, avoids and wears, so picks are made for them. Retake the quiz whenever a style changes.</p>
-    </div>
-    <a class="button" href="style/new">Add a person</a>
-</div>
-
-@if (_people is { Count: > 0 })
+@if (_people is null)
 {
-    <div class="people">
-        @foreach (var p in _people)
-        {
-            <div class="panel">
-                <h2>@p.Name</h2>
-                <p class="muted">Shops for @p.ShopsFor.ToString().ToLowerInvariant()</p>
-                @if (p.LikedStyles.Count > 0) { <p>Likes: @string.Join(", ", p.LikedStyles)</p> }
-                @if (p.NoGo.Count > 0) { <p class="muted">Never: @string.Join(", ", p.NoGo)</p> }
-                <p class="muted">Sizes: @(string.Join(" · ", new[] { p.TopSize, p.BottomSize, p.ShoeSize }.Where(s => s is not null)) is { Length: > 0 } sizes ? sizes : "not set")</p>
-                <p><a href="style/@p.Id">Edit</a> · <a href="fit?person=@p.Id">Sizes</a> · <a href="?person=@p.Id">Today</a></p>
-            </div>
-        }
+    <p class="muted">Loading…</p>
+}
+else if (_people.Count == 0)
+{
+    <div class="hero">
+        <div class="hero-text">
+            <p class="eyebrow">My style</p>
+            <h1>Your style, in pictures</h1>
+            <p class="lead">Nothing here yet. The style quiz shows you outfits, pieces from real shops and colours; you tap what feels like you. This page then becomes your mood board, and every pick follows it.</p>
+            <a class="button start" href="quiz">Take the style quiz</a>
+        </div>
+        <div class="hero-photos" aria-hidden="true">
+            <img src="looks/men-roll-neck.jpg" alt="" />
+            <img src="looks/women-blazer.jpg" alt="" />
+            <img src="looks/men-denim-jacket.jpg" alt="" />
+        </div>
     </div>
+}
+else
+{
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">My style</p>
+            <h1>@(_people.Count == 1 ? $"{_people[0].Name}'s style" : "Our styles")</h1>
+            <p class="lead">What each person likes, avoids and wears. Picks and deals follow this. Retake the quiz whenever a style changes.</p>
+            @if (Saved is not null)
+            {
+                <p class="saved">Saved. Picks now follow this style.</p>
+            }
+        </div>
+        <a class="button quiet" href="quiz/new">Add a person</a>
+    </div>
+
+    @foreach (var p in _people)
+    {
+        var looks = p.LikedLooks.Select(Looks.Find).OfType<Look>().ToList();
+        <section class="board" id="person-@p.Id">
+            <div class="board-head">
+                <div>
+                    <p class="label">Shops for @p.ShopsFor.ToString().ToLowerInvariant()'s clothes</p>
+                    <h2>@p.Name</h2>
+                    <p class="board-say">@Leans(p)</p>
+                    @if (!string.IsNullOrWhiteSpace(p.Goal))
+                    {
+                        <p class="muted">Heading towards: @p.Goal</p>
+                    }
+                </div>
+                <div class="board-actions">
+                    <a class="button" href="quiz/@p.Id">Retake the quiz</a>
+                    <a class="link link-small" href="fit?person=@p.Id">Sizes</a>
+                    <a class="link link-small" href="?person=@p.Id">Today's picks</a>
+                </div>
+            </div>
+
+            @if (looks.Count > 0)
+            {
+                <div class="looks-grid">
+                    @foreach (var look in looks)
+                    {
+                        <figure class="look">
+                            <img src="@look.Photo" alt="@look.Style: @look.Pieces" loading="lazy" />
+                            <figcaption><strong>@look.Style</strong> · @look.Pieces</figcaption>
+                        </figure>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="board-empty">No outfits liked yet. <a href="quiz/@p.Id">Retake the quiz</a> to tap the looks you'd wear; they show up here.</p>
+            }
+
+            <dl class="facts">
+                <div>
+                    <dt>Style words</dt>
+                    <dd>@(p.LikedStyles.Count > 0 ? string.Join(", ", p.LikedStyles) : "Not set")@if (p.AvoidedStyles.Count > 0) {<span class="muted"> · not @string.Join(", ", p.AvoidedStyles)</span>}</dd>
+                </div>
+                <div>
+                    <dt>Brands they love</dt>
+                    <dd>
+                        @if (p.LovedBrands.Count == 0) { <span>None yet</span> }
+                        else
+                        {
+                            <span class="brand-strip">
+                                @foreach (var brand in p.LovedBrands)
+                                {
+                                    <span class="brand-chip">
+                                        @if (_pictures.TryGetValue(brand, out var pic)) { <img src="@pic.ImageUrl" alt="" loading="lazy" /> }
+                                        @brand
+                                    </span>
+                                }
+                            </span>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>Colours</dt>
+                    <dd>
+                        @if (p.Colours.Count == 0) { <span>Any</span> }
+                        else
+                        {
+                            <span class="swatches">
+                                @foreach (var colour in p.Colours)
+                                {
+                                    var hex = Looks.Colours.FirstOrDefault(c => c.Name.Equals(colour, StringComparison.OrdinalIgnoreCase))?.Hex ?? "#CCC";
+                                    <span class="swatch-label"><span class="swatch" style="background:@hex"></span>@colour</span>
+                                }
+                            </span>
+                        }
+                    </dd>
+                </div>
+                <div><dt>Wants</dt><dd>@(p.WantedCategories.Count > 0 ? string.Join(", ", p.WantedCategories) : "Anything good")</dd></div>
+                <div><dt>Never</dt><dd>@(p.NoGo.Count > 0 ? string.Join(", ", p.NoGo) : "Nothing ruled out")</dd></div>
+                <div><dt>Usual sizes</dt><dd>@Sizes(p)</dd></div>
+            </dl>
+        </section>
+    }
 }
 
 @code {
-    private List<StyleProfile>? _people;
+    [SupplyParameterFromQuery(Name = "saved")]
+    private long? Saved { get; set; }
 
-    protected override async Task OnInitializedAsync() => _people = await Profiles.ListAsync(CancellationToken.None);
+    private List<StyleProfile>? _people;
+    private IReadOnlyDictionary<string, BrandPicture> _pictures = new Dictionary<string, BrandPicture>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _people = await Profiles.ListAsync(CancellationToken.None);
+        if (_people.Count > 0)
+        {
+            _pictures = await Pictures.LatestAsync(CancellationToken.None);
+        }
+    }
+
+    private static string Leans(StyleProfile p) => p.LikedStyles.Count switch
+    {
+        0 => "No style words yet: the quiz finds them from what you tap.",
+        1 => $"Leans {p.LikedStyles[0]}.",
+        _ => $"Leans {p.LikedStyles[0]} and {p.LikedStyles[1]}.",
+    };
+
+    private static string Sizes(StyleProfile p)
+    {
+        var parts = new[] { ("tops", p.TopSize), ("bottoms", p.BottomSize), ("shoes", p.ShoeSize) }
+            .Where(s => s.Item2 is not null).Select(s => $"{s.Item2} {s.Item1}").ToList();
+        return parts.Count > 0 ? string.Join(" · ", parts) : "Not set";
+    }
 }

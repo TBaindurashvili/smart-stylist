@@ -91,14 +91,19 @@ dot on today. Dates at the ends only; the usual price is on the price bar above 
 
 **Verdict tag.** A rounded label: soft background, dark text of the same hue, one word or two.
 
-**Navigation.** Four links for the shopper: **Today**, **Deals**, **My style**, **My sizes**, and the person's name
-on the right (whose screens these are). The operator pages (data quality, catalogue, jobs) sit under **Admin**,
+**Status panel** ("What Wearworth is doing"). Four figures on hairlines (shops giving prices of those set up, items
+watched, prices read today, days of price history of the 15 needed) and one plain sentence from `WatchStatus.Summary`:
+nothing read yet, last read on a past day, or when the first verdicts can come. On Today and Deals, so an empty page
+always says what is happening and what comes next.
+
+**Navigation.** Five links for the shopper: **Today**, **Deals**, **My style**, **My sizes**, **Style quiz**, and the
+person's name on the right (whose screens these are). The operator pages (data quality, catalogue, jobs) sit under **Admin**,
 a quiet link in the footer. On phones the links stay on one scrolling row under the logo.
 
 ## Screens
 
-- **Today** (`/`): three states. **No profile yet:** a short welcome that says what Wearworth does, one "Take the
-  style quiz" button, then "Today's best deals". **Profile, no picks today:** "Worth buying today" with one plain line
+- **Today** (`/`): three states. **No profile yet:** a welcome hero (three outfit photos, how it works in three
+  numbered lines, one "Take the style quiz" button), the status panel, then "Today's best deals". **Profile, no picks today:** "Worth buying today" with one plain line
   saying nothing matched, then "Today's best deals". **Picks:** the picks that passed price, style and size, as deal
   cards. Below, for a person: "Worth waiting for" as a short list, then the Telegram link. "Today's best deals" are for
   anyone: up to 6 verified "buy now" deals (read twice, judged on our own history) on catalogue brands, biggest saving first.
@@ -106,7 +111,14 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
   verdicts under the tabs.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three
   facts (lowest, usual, days watched), and "View at shop".
-- **My style** (`/style`, quiz), **My sizes** (`/fit`): forms on white panels, same type and spacing.
+- **Style quiz** (`/quiz`, `/quiz/new`, `/quiz/{id}`): six steps with a progress line. About you; outfits one at a
+  time ("I'd wear it" / "Not me", 11 real photos per audience bundled in `wwwroot/looks`, Pexels); brands as real
+  product photos from the database (tap: love, not me, clear) and colours; what to buy and never; usual sizes; a review
+  that says "You lean X and Y" with the liked outfits, editable style words and the brands that fit.
+- **My style** (`/style`): a mood board per person: liked outfits, style words, loved brands with a product photo,
+  colours, wants, never, sizes, and "Retake the quiz". With nobody yet: a photo hero and one quiz button.
+- **My sizes** (`/fit`): usual sizes as figures, the fits recorded as hairline rows with "Record a fit" under them,
+  then "Which size should I buy?".
 - **Admin** (`/admin`, `/catalogue`, `/shops/{key}`): tables are fine here; same tokens.
 
 ## Extension popup
