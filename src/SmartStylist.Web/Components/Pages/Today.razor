@@ -3,7 +3,6 @@
 @attribute [StreamRendering]
 @using System.Globalization
 @inject DailyPicks Daily
-@inject PickOutcomes Outcomes
 @inject WatchReport Watch
 @inject SmartStylist.Modules.Picks.Telegram.TelegramBot Bot
 @inject TimeProvider Time
@@ -25,7 +24,7 @@
         <div>
             <p class="eyebrow">@DateLine</p>
             <h1>Today's prices didn't load</h1>
-            <p class="lead">Something went wrong on our side, not yours. Try again in a minute. If it keeps happening, the price database may be down.</p>
+            <p class="lead">Something went wrong on our side. Try again in a minute.</p>
             <a class="button start" href="@Nav.Uri">Try again</a>
         </div>
     </div>
@@ -37,7 +36,7 @@ else if (_view is null)
         <div>
             <p class="eyebrow">@DateLine</p>
             <h1>Today</h1>
-            <p class="lead" role="status">Reading today's prices…</p>
+            <p class="lead" role="status">Loading…</p>
         </div>
     </div>
     <div class="cards" aria-hidden="true">
@@ -51,17 +50,11 @@ else if (_view.State == TodayState.Welcome)
 {
     <div class="hero">
         <div class="hero-text">
-            <p class="eyebrow">Welcome to Wearworth</p>
             <h1>Good clothes, at a price they rarely reach</h1>
-            <p class="lead">Wearworth reads quality shops every morning and tells you when something in your style and size drops to a price it rarely reaches. Not just marked down: really low.</p>
-            <ol class="steps">
-                <li><span class="num">01</span><span><strong>Show us your style.</strong> Tap the outfits, brands and colours you like. About two minutes.</span></li>
-                <li><span class="num">02</span><span><strong>We watch the shops.</strong> Every price is read each morning and kept as that item's own history.</span></li>
-                <li><span class="num">03</span><span><strong>You hear when it's worth it.</strong> Only pieces in your style and size, at a price near their real low.</span></li>
-            </ol>
+            <p class="lead">Tell us your style. We watch quality shops and tell you when something for you hits a real low.</p>
             <div class="start-row">
                 <a class="button" href="quiz">Take the style quiz</a>
-                <span class="muted">Free, no account needed</span>
+                <span class="muted">2 minutes</span>
             </div>
         </div>
         <div class="hero-photos" aria-hidden="true">
@@ -70,8 +63,7 @@ else if (_view.State == TodayState.Welcome)
             <img src="looks/women-white-shirt.jpg" alt="" width="600" height="750" />
         </div>
     </div>
-    <TodayDeals View="_view" Status="_status" ForVisitor="true" />
-    <WatchPanel Status="_status" Summary="false" />
+    <TodayDeals View="_view" Status="_status" />
 }
 else
 {
@@ -87,34 +79,24 @@ else
     @if (_view.State == TodayState.NoMatches)
     {
         <TodayDeals View="_view" Status="_status" />
-        <WatchPanel Status="_status" Summary="false" />
-        <section class="section">
-            <h2>While you wait</h2>
-            <div class="next">
-                <a class="next-item" href="wardrobe?person=@_personId"><span class="label">My wardrobe</span><strong>Add what you own</strong><span class="muted">Picks then fill real gaps and go with what you have.</span></a>
-                <a class="next-item" href="quiz?person=@_personId"><span class="label">Style quiz</span><strong>Sharpen your style</strong><span class="muted">Picks follow the outfits, brands and colours you choose.</span></a>
-                <a class="next-item" href="deals"><span class="label">Deals</span><strong>See everything we watch</strong><span class="muted">Every item, with how many days of prices it has.</span></a>
-            </div>
-        </section>
     }
     else
     {
         <div class="cards">
             @foreach (var pick in Shown)
             {
-                <DealCard Deal="pick.Deal" Brand="@pick.Brand" Why="@pick.Why" />
+                <DealCard Deal="pick.Deal" Brand="@pick.Brand" Size="@pick.Size.Size" Glance="true" />
             }
         </div>
         @if (!All && Told.Count > Shown.Count)
         {
             <div class="more">
-                <a class="button quiet" href="@Nav.GetUriWithQueryParameter("all", 1)">Show all @Told.Count picks</a>
-                <p class="muted">These @Shown.Count are the strongest, with no more than @DailyPicks.MaxPerBrand from one brand.</p>
+                <a class="button quiet" href="@Nav.GetUriWithQueryParameter("all", 1)">Show all @Told.Count</a>
             </div>
         }
         else if (Told.Count > MaxShown)
         {
-            <p class="muted more">The best @MaxShown are shown; @(Told.Count - MaxShown) more are on <a class="link" href="deals">Deals</a>.</p>
+            <p class="more"><a class="button quiet" href="deals">See the rest on Deals</a></p>
         }
     }
 
@@ -124,7 +106,7 @@ else
             <h2>Your next buys</h2>
             @if (_view.Owned == 0)
             {
-                <p class="lead">Tell us what you already own and Wearworth plans a whole wardrobe instead of single buys: what's missing, in which colour, and which deal fills it first.</p>
+                <p class="lead">Add what you own and we'll plan what's missing.</p>
                 <a class="button quiet" href="wardrobe?person=@_personId">Add what you own</a>
             }
             else
@@ -139,7 +121,7 @@ else
     {
         <section class="section">
             <h2>Worth waiting for</h2>
-            <p class="lead">On sale, but they have been cheaper. We'll tell you if they get there again.</p>
+            <p class="lead">They have been cheaper. We'll tell you when they are again.</p>
             <div class="rows">
                 @foreach (var pick in Waiting)
                 {
@@ -154,37 +136,13 @@ else
         </section>
     }
 
-    <section class="section">
-        <h2>Picks on Telegram</h2>
-        @if (_link is null)
-        {
-            <p class="lead">Coming soon: each morning's picks on Telegram, one photo per piece. Until then they are here.</p>
-        }
-        else
-        {
-            <p class="lead">Open <a href="@_link" target="_blank" rel="noopener">this link</a> on your phone and press Start once. Picks then arrive each morning, one photo per piece.</p>
-        }
-        @if (_outcome is not null)
-        {
-            <p class="muted">@_outcome</p>
-        }
-        @if (Held.Count > 0)
-        {
-            <details class="held">
-                <summary class="muted">Why @Held.Count other good prices were not picked for you</summary>
-                <ul class="muted">
-                    @foreach (var pick in Held.Take(MaxHeldListed))
-                    {
-                        <li>@pick.Deal.Title (@pick.Brand): @pick.Judgement.HeldBack</li>
-                    }
-                    @if (Held.Count > MaxHeldListed)
-                    {
-                        <li>…and @(Held.Count - MaxHeldListed) more.</li>
-                    }
-                </ul>
-            </details>
-        }
-    </section>
+    @if (_link is not null)
+    {
+        <section class="section">
+            <h2>Get picks on Telegram</h2>
+            <p class="lead"><a href="@_link" target="_blank" rel="noopener">Open this link</a> on your phone and press Start.</p>
+        </section>
+    }
 }
 
 @code {
@@ -193,7 +151,6 @@ else
     private const int FirstShown = 6;
     // A big sale day can match hundreds of items: a page of thousands of cards is slow on a phone and unreadable.
     private const int MaxShown = 24;
-    private const int MaxHeldListed = 50;
 
     private TodayView? _view;
     private IReadOnlyList<StyleProfile> _people = [];
@@ -201,7 +158,6 @@ else
     private bool _failed;
     private long? _personId;
     private string? _link;
-    private string? _outcome;
 
     [SupplyParameterFromQuery(Name = "person")]
     private long? PersonParam { get; set; }
@@ -216,8 +172,6 @@ else
         ? Told.Take(MaxShown).ToList()
         : Pick.Varied(Told, p => p.Brand, DailyPicks.MaxPerBrand, p => p.Deal.Title).Take(FirstShown).ToList();
     private List<Pick> Waiting => _view!.Picks.Where(p => !p.Judgement.Tell && p.Deal.Assessment.Verdict == DealVerdict.Wait).Take(MaxWaiting).ToList();
-    // Good prices that style, size or wardrobe held back; items still being learned have no price verdict to explain.
-    private List<Pick> Held => _view!.Picks.Where(p => !p.Judgement.Tell && p.Deal.Assessment.Verdict == DealVerdict.BuyNow).ToList();
 
     private DateOnly TodayDate => DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime);
     private string DateLine => Time.GetLocalNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture);
@@ -227,10 +181,10 @@ else
 
     private string Summary => Told.Count switch
     {
-        0 when StillLearning => $"Your first picks can come around {WatchStatus.Day(TodayDate.AddDays(_status!.DaysUntilVerdicts))}, once items have two weeks of their own prices.",
-        0 => "Nothing in your style and size is at a real low today. That's normal: good prices are rare, and we only speak up when one comes.",
-        1 => "One piece in your style and size is at a price it rarely reaches.",
-        var n => $"{n} pieces in your style and size are at a price they rarely reach.",
+        0 when StillLearning => $"Your first picks come around {WatchStatus.Day(TodayDate.AddDays(_status!.DaysUntilVerdicts))}.",
+        0 => "Nothing for you is at a real low today. We'll show it here when it is.",
+        1 => "One piece for you is at a real low.",
+        var n => $"{n} pieces for you are at a real low.",
     };
 
     // One query after another: they share the page's database contexts.
@@ -244,8 +198,6 @@ else
         if (person is not null)
         {
             _link = await Bot.LinkAsync(person.Id, CancellationToken.None);
-            var outcome = await Outcomes.SummarizeAsync(person.Id, CancellationToken.None);
-            _outcome = outcome.Sent == 0 ? null : outcome.Describe();
         }
     });
 

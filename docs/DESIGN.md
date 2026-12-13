@@ -109,22 +109,23 @@ a quiet link in the footer. On phones the links stay on one scrolling row under 
   **What the user does:** a first visitor understands the promise and starts the quiz; a person looks at today's few
   picks and opens one, or learns that nothing is worth it and when that can change. **Done when:** the answer is the
   first thing on the screen in every state, and every state has one clear next step. Rendered on the server and
-  streamed (no live connection), so it shows at once and works without JavaScript. States:
-  - **Loading:** date, "Today", "Reading today's prices…" and three quiet card shapes (no shimmer).
-  - **Didn't load:** "Today's prices didn't load", our fault not yours, and a "Try again" button. Never a crash page.
-  - **No profile yet:** a hero (headline, how it works in three numbered lines, "Take the style quiz", "Free, no
-    account needed") beside one tall and two stacked outfit photos (above the text on phones), then the deals block
-    and the status figures.
-  - **Profile, nothing today:** "Nothing to buy yet" (before any verdict is possible, with the date the first picks can
-    come) or "Nothing to buy today", then the deals block, the status figures, "While you wait" (wardrobe, quiz,
-    deals), "Your next buys" and Telegram.
-  - **Picks:** "Worth buying today" and how many; the strongest six as deal cards (at most two per brand, no name
-    twice), "Show all N picks" (`?all=1`, up to 24, the rest on Deals), then "Your next buys", "Worth waiting for",
-    Telegram, and why other good prices were held back.
-  - **The deals block** (no picks): "Today's best deals" (up to 6 verified "buy now" on catalogue brands, photos first,
-    at most two per brand). With none: "Marked down at the shops today", up to 6 items the shops marked down that are
-    still too new to judge, one per brand, with a photo, tagged "Still learning", filtered by the person's style. They
-    say "marked down from" the shop's price, never "usually" or "save": those words need our own history.
+  streamed (no live connection), so it shows at once and works without JavaScript. **Rule (Temo, 2026-12-13): no
+  line or number a first-time visitor wouldn't read or understand.** Photos and layout carry the page; each block has a
+  heading and at most one short line. No status figures, step lists, explanations of the method or "why not" lists here.
+  Today's cards are short ("glance"): picture, brand, name in two lines at most, price with the earlier price struck
+  through, one green line for a pick ("Lowest in 31 days · size M"), and "≈ X GEL in Georgia". No tag on items still
+  being checked: the heading says so. States:
+  - **Loading:** date, "Today", "Loading…" and three quiet card shapes.
+  - **Didn't load:** "Today's prices didn't load", one line, "Try again".
+  - **No profile yet:** headline, one line, "Take the style quiz" · "2 minutes", beside one tall and two stacked
+    outfit photos (above the text on phones); then the deals block.
+  - **Profile, nothing today:** "Nothing to buy yet" + when the first picks come, or "Nothing to buy today"; the deals
+    block; "Your next buys".
+  - **Picks:** "Worth buying today" + how many; the strongest six (at most two per brand, no name twice), "Show all N"
+    (`?all=1`, up to 24); "Your next buys"; "Worth waiting for"; the Telegram link once a bot exists.
+  - **The deals block** (no picks): "Today's best deals" (verified "buy now", photos first, two per brand at most), or
+    "On sale at the shops" (marked down by the shop, still too new to judge, one per brand, style-filtered), or
+    "No deals today".
 - **Deals** (`/deals`): every deal as cards, with tabs per verdict, opening on Buy now. One-line explanation of the
   verdicts under the tabs.
 - **Item** (`/items/{id}`): picture, name, price, verdict and reason, then the price bar, the price chart and three

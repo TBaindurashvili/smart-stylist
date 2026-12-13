@@ -129,7 +129,9 @@ phone app, Armenia.
   adult, "in your size One size", a broken picture showed its alt text, "View at shop" was a 16 px target, the person
   picker needed a live connection. axe (WCAG AA) clean on phone and desktop. Learned: Uniqlo, Arc'teryx and Red Wing
   products have no picture URL in the database, so their cards show the brand initial (a store-reader fix); Deals is
-  next once Temo approves Today.
+  next once Temo approves Today. Second pass the same day after Temo's feedback ("texts and numbers no one will read"):
+  status figures, step list, method explanations and the held-back list removed from Today; short "glance" cards;
+  one line per block; footer cut to two lines.
 
 - **Pages that explain themselves, picture quiz, stylist layer** (2026-12-13, Temo's ask). Every page says what it is,
   what the app is doing (status panel: shops, items, prices read today, days of history, when verdicts can come) and

@@ -2,6 +2,39 @@
    Shape from the Atelier Kō product card (MIT): 4:5 picture, a hairline that turns green on hover, price on the right. *@
 @inject SmartStylist.Modules.Picks.Georgia.GeorgiaPrice Georgia
 
+@if (Glance)
+{
+    @* Today's card: picture, brand, name, price and one short reason. Everything else is one tap away on the item page. *@
+    <article class="deal glance">
+        <a class="deal-link" href="@ItemLink(Deal)">
+            @* The section heading already says these are still being checked: no tag on every picture. *@
+            <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="@(Deal.Assessment.Verdict == DealVerdict.StillLearning ? null : Deal.Assessment.Verdict)" />
+            <span class="deal-meta">
+                <span class="deal-what">
+                    <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
+                    <span class="name">@Deal.Title</span>
+                </span>
+                <span class="deal-price">
+                    <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
+                    @if ((Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
+                    {
+                        <s class="was" aria-label="was @MoneyText.Short(before, Deal.Currency)">@MoneyText.Short(before, Deal.Currency)</s>
+                    }
+                </span>
+            </span>
+            @if (Deal.Assessment.Verdict is DealVerdict.BuyNow or DealVerdict.Wait)
+            {
+                <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@GlanceLine</span>
+            }
+            @if (Georgia.For(Deal.Price, Deal.Currency, Deal.Title) is { } gel)
+            {
+                <span class="georgia" title="@gel.Explain">@gel.Short</span>
+            }
+        </a>
+    </article>
+}
+else
+{
 <article class="deal">
     <a class="deal-link" href="@ItemLink(Deal)">
         <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="Deal.Assessment.Verdict" />
@@ -43,6 +76,7 @@
         }
     </span>
 </article>
+}
 
 @code {
     [Parameter, EditorRequired] public required DealRow Deal { get; set; }
@@ -60,6 +94,20 @@
     [Parameter] public EventCallback<bool> OnTap { get; set; }
 
     [Parameter] public bool? Tapped { get; set; }
+
+    /// <summary>The short card for Today: no reasons, actions or extra prices.</summary>
+    [Parameter] public bool Glance { get; set; }
+
+    private string GlanceLine
+    {
+        get
+        {
+            var line = Deal.Assessment is { Verdict: DealVerdict.BuyNow, LowestBefore: not null }
+                ? $"Lowest in {Deal.Assessment.Days} days"
+                : DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency);
+            return Size is null || Size.Equals("One size", StringComparison.OrdinalIgnoreCase) ? line : $"{line} · size\u00A0{Size}";
+        }
+    }
 
     public static string ItemLink(DealRow deal) => $"items/{deal.ProductId}";
 }
