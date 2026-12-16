@@ -8,7 +8,7 @@ name: Read stores
 # reported daily by "Collect prices", which fails for every switched-on store it cannot read.
 on:
   schedule:
-    - cron: "23 4 * * *" # off the hour: GitHub drops scheduled runs at :00 when busy
+    - cron: "23 */3 * * *" # every 3 hours; the due job keeps one run per 20 hours (about 1 a day)
   workflow_dispatch:
 
 concurrency: store-files
@@ -17,7 +17,31 @@ permissions:
   contents: write
 
 jobs:
+  due:
+    # GitHub starts scheduled runs hours late or not at all, so the schedule fires several times a day and only a
+    # run that is due goes ahead. A run started by hand always goes ahead.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'schedule'
+      - id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then
+            echo "run=$(.github/scripts/due.sh read-stores.yml read 20)" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   read:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

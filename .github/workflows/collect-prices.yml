@@ -6,7 +6,7 @@ name: Collect prices
 # failed or read under half the products of its last good run; the database is saved either way.
 on:
   schedule:
-    - cron: "37 5,17 * * *" # off the hour: GitHub drops scheduled runs at :00 when busy
+    - cron: "37 */2 * * *" # every 2 hours; the due job keeps one run per 10 hours (about 2 a day)
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,31 @@ permissions:
 concurrency: price-db
 
 jobs:
+  due:
+    # GitHub starts scheduled runs hours late or not at all, so the schedule fires several times a day and only a
+    # run that is due goes ahead. A run started by hand always goes ahead.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'schedule'
+      - id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then
+            echo "run=$(.github/scripts/due.sh collect-prices.yml collect 10)" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   collect:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
