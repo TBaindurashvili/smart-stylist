@@ -52,7 +52,9 @@ Success after 3 months: **"I stopped buying things I don't wear"** and **"I save
   - Health checks: each daily run reports which stores failed and alerts Temo when a store breaks.
   - Trustworthy data: no deal is posted unless its price was verified twice and the price history behind it is real.
   - Clean code: small, readable parts, logging, retries with limits, nothing clever.
-- Commit straight to `main` (no PRs, no extra branches). Temo pulls and tests locally.
+- Every change is a pull request that Temo reviews and merges; nothing is committed straight to `main` (since
+  2026-12-16). The workflow, rules and definition of done are in [CLAUDE.md](../CLAUDE.md) and
+  [specs/README.md](specs/README.md).
 - Hard rules: never solve CAPTCHAs, never log in to shops on a user's behalf without them doing
   it themselves, never automate checkout, respect robots.txt and terms, rate-limit per site, never
   recommend splitting shipments to avoid customs, keep secrets in user-secrets.
@@ -98,6 +100,13 @@ the signals below, and one sentence on whether we are still heading towards the 
 - Health: codebase size trend, CI green, Temo's hours that week.
 
 ## Next up
+
+**Feature freeze since 2026-12-16** (Temo: the app works but feels fragile). Nothing below starts until these are
+done, in order, each approved by Temo:
+
+0. **Discovery and audit.** Market research, product (vision, core journey, backlog), UX research, design system in
+   [discovery/](discovery/README.md); then the [app audit](specs/001-app-audit/spec.md) is finished on top of it and
+   becomes the rebuild specs. The items below wait and will be re-ordered by the backlog.
 
 Each item is one worker thread. When one is done, tick it, add what was learned, and keep this
 list at 3-5 items. Plan set by Temo on 2026-12-11: affiliate networks are not accepting the
