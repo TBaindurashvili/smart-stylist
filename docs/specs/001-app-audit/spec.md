@@ -167,9 +167,12 @@ features survive and what the core journey is, so phases 3-4 will change.
 
 Building anything. This spec only describes what is wrong and what "fixed" means.
 
-## Open questions for Temo
+## Questions for Temo (all answered)
 
 1. ~~Are you willing to pay for an always-on host and a managed database (roughly $5-25 a month)?~~ **Answered
    2026-12-16: yes.** The architect brings Temo the exact option and price; Temo signs up and pays.
-2. Is the first audience still you plus a few friends by end of February, or a public Telegram channel first?
-3. Can sale emails come back (a shared app Gmail the host reads), or should the rebuild assume page data only?
+2. ~~First audience?~~ **Decided 2026-12-16:** Temo plus a few friends by end of February. Personal picks come
+   before any public Telegram channel, so quality is proven on real users first.
+3. ~~Sale emails back?~~ **Decided 2026-12-16:** yes, 16 of 50 shops is too thin. The server reads one shared app
+   Gmail. Temo creates it and subscribes it to the newsletters (exact steps given when the server is ready); until
+   then the rebuild builds on shop pages.
