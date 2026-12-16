@@ -1,6 +1,6 @@
 # 001: App audit and rebuild direction
 
-Status: Draft (findings ready for Temo; the rebuild direction is finished after Discovery is approved)
+Status: Findings approved (Temo, 2026-12-16). The rebuild direction is finished after Discovery is approved.
 Audited: 2026-12-16, `main` at 16897ad · Comes from: Temo, 2026-12-16: "the app works but feels fragile and low quality"
 
 ## Summary for Temo
@@ -169,7 +169,7 @@ Building anything. This spec only describes what is wrong and what "fixed" means
 
 ## Open questions for Temo
 
-1. Are you willing to pay for an always-on host and a managed database (roughly $5-25 a month), or must it stay
-   free? This decides phase 1.
+1. ~~Are you willing to pay for an always-on host and a managed database (roughly $5-25 a month)?~~ **Answered
+   2026-12-16: yes.** The architect brings Temo the exact option and price; Temo signs up and pays.
 2. Is the first audience still you plus a few friends by end of February, or a public Telegram channel first?
 3. Can sale emails come back (a shared app Gmail the host reads), or should the rebuild assume page data only?

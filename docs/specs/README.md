@@ -43,4 +43,4 @@ new fresh reviewer. If a task shows the plan or spec is wrong, the builder stops
 
 | # | Spec | Status |
 | --- | --- | --- |
-| 001 | [App audit and rebuild direction](001-app-audit/spec.md) | Draft: findings ready, rebuild direction waits for Discovery |
+| 001 | [App audit and rebuild direction](001-app-audit/spec.md) | Findings approved 2026-12-16; rebuild direction waits for Discovery |
