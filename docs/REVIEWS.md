@@ -7,6 +7,29 @@ deleted (git history keeps them).
 
 <!-- entries below -->
 
+## 2026-12-20 - Stage 1 Foundation (week 3 of December; feature freeze since Dec 16)
+
+**Stage check** (Stage 1 checks still don't match the Dec 11 plan or the Dec 16 rebuild; nobody has aligned them yet):
+- Channel posts 3+ real deals a week: not yet. No channel or bot. Dec 16 decision put personal picks for Temo + friends before any public channel, so this check is now out of date.
+- Shared inbox brings sale prices daily: not yet. Decided Dec 16 to bring it back via one app Gmail once a server exists; no server chosen yet.
+- Applications sent to every listed network: at risk. NETWORKS.md tracker unchanged since Nov 25 (FlexOffers, Sovrn, Admitad "Not applied"); Rakuten's reapply date Dec 31 needs a live domain.
+
+**Signals**
+- Coverage: 16 of 50 shops with a working source (docs/stores-read.md, last changed Dec 13; 17 last week, one lost). Sale emails 0 shops from the runner. Networks accepted: 1 (Awin); the 10 pending Awin programmes have no recorded outcome.
+- Value: picks sent 0 (no bot). Buy-now hit rate, money saved: not measured; own history Dec 11-20, so the first real "buy now" (14 days) is ~Dec 26.
+- Reach: channel followers not measured (no channel); outside users 0.
+- Health: **scheduled runs fixed**: 28 scheduled runs since Dec 14, 0 failures; Collect ran and saved the price DB daily (release asset updated today 06:01 UTC, 4.1 MB). CI green. C#/Razor incl. tests 20.5k -> 25.4k lines (+24%, all on Dec 13). Temo's hours not measured.
+
+**Moved:** Dec 13: four pages polished and approved, stylist layer, Reddit tips (off), release check with 10 fixes; Dec 16: schedule fix (frequent cron + age gate) that made daily collection real. PR #13 (spec workflow + audit) approved Dec 16.
+**Stalled:** since Dec 16 nothing reached main: PR #13 is approved but unmerged for 4 days, so Discovery (market research) has not started. No server picked. Next up 1 (daily pipeline) still unticked: post text not built.
+
+**Drift:** Dec 13 added ~5k lines of UI and a Reddit source that is switched off, against "keep the codebase small"; the freeze was the right correction. MISSION.md still says "commit straight to main" and its Roadmap checks predate both the Dec 11 plan and the Dec 16 decisions. Unowned: updating MISSION.md (rules, Stage 1 check, Next up) to the rebuild plan.
+
+**Temo's next actions:** 1) Merge PR #13 (it unblocks everything else). 2) Apply to FlexOffers, Sovrn Commerce and Admitad, or strike them from NETWORKS.md. 3) When the server option comes, sign up (~$5-25/mo).
+**Next worker thread:** Discovery 01-market (market research), then a MISSION.md update so the Roadmap and Next up match the rebuild.
+
+**Verdict:** Stalled on a decision, not on code: the data pipeline is finally collecting daily, but the rebuild has waited 4 days on one merge and the Stage 1 checks no longer describe the plan.
+
 ## 2026-12-13 - Stage 1 Foundation (week 2 of December; plan reordered by Temo on Dec 11)
 
 **Stage check** (the Roadmap's Stage 1 checks no longer match Next up: Temo moved the shared inbox to Later and the domain to last):
