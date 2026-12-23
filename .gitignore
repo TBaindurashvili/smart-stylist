@@ -484,6 +484,9 @@ $RECYCLE.BIN/
 # Pages saved by `probe`
 probe-*.html
 
+# Database dumps (price history, backups) must never be committed
+*.dump
+
 # Design screenshots live in the project files, not in git
 claude_upload/
 design_references/
