@@ -152,6 +152,12 @@ public static class Capsule
             return null;
         }
 
+        // A polo knitted from yarn is knitwear ("Sweater Polo", "Knit polo"); a knit tank or a plain polo is a tee.
+        if (Has(words, "polo") && (Has(words, "sweater") || Has(words, "knit")))
+        {
+            return Find("knit");
+        }
+
         return ClassifyOrder.Select(k => Find(k)!).FirstOrDefault(s => s.Words.Any(w => Has(words, w)));
     }
 

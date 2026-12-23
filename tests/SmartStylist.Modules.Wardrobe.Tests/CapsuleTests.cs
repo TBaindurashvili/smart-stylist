@@ -32,6 +32,11 @@ public class CapsuleTests
     [InlineData("Penny Loafers", "shoes")]
     [InlineData("Silk Slip Dress", "dress")]
     [InlineData("The Wool Overcoat | Navy", "coat")]
+    [InlineData("The Newton Sweater Polo in Burgundy Birdseye Merino", "knit")]
+    [InlineData("Cotton Merino Sweater Polo", "knit")]
+    [InlineData("Knit polo", "knit")]
+    [InlineData("Merino T-Shirt", "tee")]
+    [InlineData("Knit tank", "tee")]
     public void Classifies_items_by_their_title(string title, string slot) => Assert.Equal(slot, Capsule.Classify(title)?.Key);
 
     [Theory]
