@@ -91,6 +91,17 @@ public class CatalogueTests
         Assert.Equal(expected, catalogue.FindBrand(brand, title)?.Key);
     }
 
+    [Theory]
+    [InlineData("Thursday Boots", "[S] Court", "s court")]
+    [InlineData("Thursday Boots - Seconds - Men's Sneakers", "[S] Court", "seconds mens sneakers s court")]
+    [InlineData("Thursday - Men's Shirts", "Oxford shirt", "mens shirts oxford shirt")]
+    public void KindText_leaves_out_the_brand_name_and_keeps_the_rest(string vendor, string title, string expected)
+    {
+        var brand = new BrandOptions { Key = "thursdayboots", Name = "Thursday Boots", Aliases = ["Thursday"] };
+
+        Assert.Equal(expected, QualityCatalogue.KindText(brand, vendor, title));
+    }
+
     [Fact]
     public void Blocked_shop_with_a_newsletter_is_read_by_sale_emails()
     {

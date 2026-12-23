@@ -228,8 +228,8 @@ public sealed class DailyPicks(
                 continue;
             }
 
-            // The vendor often names the kind the title leaves out: "Thursday Boots" + "[S] Hero" is a boot.
-            var kind = $"{first.Brand} {first.Title}";
+            // The vendor often names the kind the title leaves out: "Men's Boots" + "[S] Hero" is a boot. The brand's own name is left out.
+            var kind = QualityCatalogue.KindText(brand, first.Brand, first.Title);
             var size = sizeFor(brand.Name, kind);
             if (SizedDeals.Choose(product, size.Size) is not { } sized)
             {

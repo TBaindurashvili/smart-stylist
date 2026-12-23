@@ -71,6 +71,21 @@ public sealed class QualityCatalogue(IOptions<CatalogOptions> options)
         return names.FirstOrDefault(n => words.Contains($" {n.Name} ", StringComparison.Ordinal)).Brand;
     }
 
+    /// <summary>
+    /// The words that say what kind of item this is: the vendor and title with the brand's own names taken out, so
+    /// "Boots" in "Thursday Boots" does not make a sneaker a boot. The rest of the vendor text is kept.
+    /// </summary>
+    public static string KindText(BrandOptions brand, string? vendor, string title)
+    {
+        var text = $" {Normalize(vendor ?? "")} {Normalize(title)} ";
+        foreach (var name in brand.Aliases.Prepend(brand.Name).Select(Normalize).Where(n => n.Length > 0).OrderByDescending(n => n.Length))
+        {
+            text = text.Replace($" {name} ", " ", StringComparison.Ordinal);
+        }
+
+        return string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
     /// <summary>Every way the brand's prices can be read today, one line per shop and route, best route first.</summary>
     /// <param name="knownStrategy">The collector that last worked for a shop (from the database), if any.</param>
     /// <param name="egressReady">Whether a named egress has a proxy configured.</param>
