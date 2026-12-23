@@ -63,7 +63,8 @@ public sealed record DealRow(
     DealAssessment Assessment,
     string VariantKey = "",
     string? SizeLabel = null,
-    string? Colour = null);
+    string? Colour = null,
+    bool? InStock = null);
 
 /// <summary>
 /// The deals worth a look, judged by Temo's price rule instead of a percentage:
@@ -196,14 +197,33 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
     /// Every product's best variant: each size and colour is judged on its own history (a sold-out size or another
     /// colour never makes a fake low), and the product's row is the variant with the best verdict.
     /// </summary>
-    public Task<IReadOnlyList<DealRow>> BuildAsync(CancellationToken cancellationToken) =>
-        cache is null ? BuildAsync(null, cancellationToken) : cache.GetOrBuild(() => BuildAsync(null, CancellationToken.None));
+    public async Task<IReadOnlyList<DealRow>> BuildAsync(CancellationToken cancellationToken) =>
+        BestPerProduct(await VariantsAsync(cancellationToken));
+
+    /// <summary>
+    /// Every judged variant that is not known to be sold out, for all products. Shared by everyone (no personal data),
+    /// so a person's size can be chosen from it with <see cref="SizedDeals"/>.
+    /// </summary>
+    public Task<IReadOnlyList<DealRow>> VariantsAsync(CancellationToken cancellationToken) =>
+        cache is null ? JudgeVariantsAsync(null, cancellationToken) : cache.GetOrBuild(() => JudgeVariantsAsync(null, CancellationToken.None));
 
     /// <summary>One product's row, or null when it has no deal: reads only that product's prices.</summary>
     public async Task<DealRow?> ForProductAsync(long productId, CancellationToken cancellationToken) =>
-        (await BuildAsync(productId, cancellationToken)).FirstOrDefault();
+        BestPerProduct(await ProductVariantsAsync(productId, cancellationToken)).FirstOrDefault();
 
-    private async Task<IReadOnlyList<DealRow>> BuildAsync(long? productId, CancellationToken cancellationToken)
+    /// <summary>Every size of one product, each judged on its own history: what a person's size is picked from.</summary>
+    public Task<IReadOnlyList<DealRow>> ProductVariantsAsync(long productId, CancellationToken cancellationToken) =>
+        JudgeVariantsAsync(productId, cancellationToken);
+
+    /// <summary>The variant with the best verdict for each product, best deals first.</summary>
+    public static IReadOnlyList<DealRow> BestPerProduct(IEnumerable<DealRow> variants) => variants
+        .GroupBy(v => v.ProductId)
+        .Select(g => g.Aggregate((best, row) => Better(row, best) ? row : best))
+        .OrderBy(r => r.Assessment.Verdict)
+        .ThenByDescending(r => r.Assessment.RealDiscount ?? r.Assessment.ClaimedDiscount ?? 0)
+        .ToList();
+
+    private async Task<IReadOnlyList<DealRow>> JudgeVariantsAsync(long? productId, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         var recentFrom = today.AddDays(-RecentDays);
@@ -217,7 +237,7 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
                 p.Id, ShopName = p.Shop.Name, p.Title, p.Brand, p.Url, p.ImageUrl,
                 Snapshots = p.Snapshots
                     .Where(s => s.ObservedOn >= historyFrom)
-                    .Select(s => new { s.VariantKey, s.SizeLabel, s.Colour, s.ObservedOn, s.Price, s.ListPrice, s.Currency, s.Source, s.SeenCount })
+                    .Select(s => new { s.VariantKey, s.SizeLabel, s.Colour, s.ObservedOn, s.Price, s.ListPrice, s.Currency, s.Source, s.SeenCount, s.InStock })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -225,12 +245,13 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
         var rows = new List<DealRow>();
         foreach (var p in products.Where(p => !AdultClothing.IsNot(p.Title, p.Url)))
         {
-            DealRow? best = null;
+            var shopLatestRead = p.Snapshots.Max(s => s.ObservedOn);
             foreach (var variant in p.Snapshots.GroupBy(s => (s.VariantKey, s.Currency)))
             {
                 var series = variant.OrderBy(s => s.ObservedOn).ToList();
                 var latest = series[^1];
-                if (latest.ObservedOn < recentFrom)
+                // Missing from the shop's latest read counts as sold out; a sold-out size is never offered.
+                if (latest.ObservedOn < recentFrom || latest.ObservedOn < shopLatestRead || latest.InStock == false)
                 {
                     continue;
                 }
@@ -249,27 +270,16 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
                     continue;
                 }
 
-                var row = new DealRow(p.Id, p.ShopName, p.Title, p.Brand, p.Url, p.ImageUrl, latest.Currency, latest.Price,
-                    latest.ListPrice, latest.ObservedOn, latest.Source, assessment, latest.VariantKey, latest.SizeLabel, latest.Colour);
-                if (best is null || Better(row, best))
-                {
-                    best = row;
-                }
-            }
-
-            if (best is not null)
-            {
-                rows.Add(best);
+                rows.Add(new DealRow(p.Id, p.ShopName, p.Title, p.Brand, p.Url, p.ImageUrl, latest.Currency, latest.Price,
+                    latest.ListPrice, latest.ObservedOn, latest.Source, assessment, latest.VariantKey, latest.SizeLabel, latest.Colour, latest.InStock));
             }
         }
 
-        return rows
-            .OrderBy(r => r.Assessment.Verdict)
-            .ThenByDescending(r => r.Assessment.RealDiscount ?? r.Assessment.ClaimedDiscount ?? 0)
-            .ToList();
+        return rows;
     }
 
-    private static bool Better(DealRow a, DealRow b) =>
+    /// <summary>Whether <paramref name="a"/> is a better deal than <paramref name="b"/>: the verdict first, then the saving.</summary>
+    public static bool Better(DealRow a, DealRow b) =>
         a.Assessment.Verdict != b.Assessment.Verdict
             ? a.Assessment.Verdict < b.Assessment.Verdict
             : (a.Assessment.RealDiscount ?? a.Assessment.ClaimedDiscount ?? 0) > (b.Assessment.RealDiscount ?? b.Assessment.ClaimedDiscount ?? 0);

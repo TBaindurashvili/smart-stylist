@@ -15,7 +15,7 @@ namespace SmartStylist.Modules.Picks;
 /// <summary>A deal on a quality brand, judged for one person.</summary>
 /// <param name="Wardrobe">What it means for their wardrobe plan.</param>
 /// <param name="Why">One plain line: price, size, and how it fits their wardrobe (<see cref="PickAdvice.Why"/>).</param>
-public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "")
+public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "", SizeFit Fit = SizeFit.Available)
 {
     /// <summary>Keeps the order but skips an item once its brand has <paramref name="perBrand"/> places, or its name was already taken.</summary>
     public static IEnumerable<T> Varied<T>(IEnumerable<T> ordered, Func<T, string> brand, int perBrand, Func<T, string>? name = null)
@@ -93,17 +93,18 @@ public sealed class DailyPicks(
     /// <summary>Every fresh deal judged for one person: picks to tell first, best score first.</summary>
     public async Task<IReadOnlyList<Pick>> PreviewAsync(long profileId, CancellationToken cancellationToken) =>
         await profiles.GetAsync(profileId, cancellationToken) is { } profile
-            ? await JudgeAsync(profile, await FreshDealsAsync(cancellationToken), cancellationToken)
+            ? await JudgeAsync(profile, await FreshVariantsAsync(cancellationToken), cancellationToken)
             : [];
 
     /// <summary>The Today page for a person, or for a visitor with no profile yet (<paramref name="profileId"/> null).</summary>
     public async Task<TodayView> TodayAsync(long? profileId, CancellationToken cancellationToken)
     {
-        var fresh = await FreshDealsAsync(cancellationToken);
+        var fresh = await FreshVariantsAsync(cancellationToken);
+        var visitor = DealsReport.BestPerProduct(fresh);
         var profile = profileId is { } id ? await profiles.GetAsync(id, cancellationToken) : null;
         if (profile is null)
         {
-            return WithWatching(new TodayView(TodayState.Welcome, [], BestDeals(fresh)), fresh);
+            return WithWatching(new TodayView(TodayState.Welcome, [], BestDeals(visitor)), visitor);
         }
 
         var picks = await JudgeAsync(profile, fresh, cancellationToken);
@@ -112,15 +113,19 @@ public sealed class DailyPicks(
         return picks.Any(p => p.Judgement.Tell)
             ? new TodayView(TodayState.Picks, picks, [], plan, owned.Count)
             // Still-learning items too must be theirs: no dresses for a man, nothing they said never to.
-            : WithWatching(new TodayView(TodayState.NoMatches, picks, BestDeals(fresh), plan, owned.Count),
+            : WithWatching(new TodayView(TodayState.NoMatches, picks, BestDeals(visitor), plan, owned.Count),
                 picks.Where(p => !p.Style.Excluded).Select(p => p.Deal).ToList());
     }
 
     /// <summary>The one-line "why" for each deal, for one person: the Deals page's cards when a person is picked.</summary>
-    public async Task<IReadOnlyDictionary<long, Pick>> AdviseAsync(long profileId, IReadOnlyList<DealRow> rows, CancellationToken cancellationToken) =>
+    /// <param name="variants">Every judged variant (<see cref="DealsReport.VariantsAsync"/>), so the person's size is chosen from all of them.</param>
+    public async Task<IReadOnlyDictionary<long, Pick>> AdviseAsync(long profileId, IReadOnlyList<DealRow> variants, CancellationToken cancellationToken) =>
         await profiles.GetAsync(profileId, cancellationToken) is { } profile
-            ? (await JudgeAsync(profile, rows, cancellationToken)).ToDictionary(p => p.Deal.ProductId)
+            ? (await JudgeAsync(profile, variants, cancellationToken)).ToDictionary(p => p.Deal.ProductId)
             : new Dictionary<long, Pick>();
+
+    /// <summary>Whether a product is on the quality catalogue: those are judged per person, and hidden when no size fits.</summary>
+    public bool IsOnCatalogue(DealRow deal) => catalogue.FindBrand(deal.Brand, deal.Title) is not null;
 
     /// <summary>
     /// Whether a deal is for women or for men (the Deals page's switch for a visitor): its brand must dress them, and
@@ -149,7 +154,7 @@ public sealed class DailyPicks(
             return [];
         }
 
-        var fresh = await FreshDealsAsync(cancellationToken);
+        var fresh = await FreshVariantsAsync(cancellationToken);
         var today = Today();
         var results = new List<PicksSent>();
         foreach (var subscriber in subscribers)
@@ -200,28 +205,44 @@ public sealed class DailyPicks(
         return results;
     }
 
-    private async Task<IReadOnlyList<Pick>> JudgeAsync(StyleProfile profile, IReadOnlyList<DealRow> fresh, CancellationToken cancellationToken)
+    /// <summary>
+    /// Each product judged for one person in their own size: the variant that fits them best (see <see cref="SizedDeals"/>).
+    /// A size they cannot be sure of is shown but never told as a pick.
+    /// </summary>
+    private async Task<IReadOnlyList<Pick>> JudgeAsync(StyleProfile profile, IReadOnlyList<DealRow> variants, CancellationToken cancellationToken)
     {
         var sizeFor = await fit.ForPersonAsync(profile.Id, cancellationToken);
         var owned = await wardrobe.ListAsync(profile.Id, cancellationToken);
         var plan = Capsule.Plan(profile, owned);
         var taps = await reactions.ListAsync(profile.Id, cancellationToken);
         var picks = new List<Pick>();
-        foreach (var deal in fresh)
+        foreach (var product in variants.GroupBy(v => v.ProductId))
         {
+            var first = product.First();
             // Quality first: only brands in the quality catalogue are ever suggested.
-            if (catalogue.FindBrand(deal.Brand, deal.Title) is not { } brand)
+            if (catalogue.FindBrand(first.Brand, first.Title) is not { } brand)
             {
                 continue;
             }
 
+            var size = sizeFor(brand.Name, first.Title);
+            if (SizedDeals.Choose(product, size.Size) is not { } sized)
+            {
+                continue;
+            }
+
+            var deal = sized.Deal;
             // The address often says what the title does not: /womens/, mens-merino-..., LQU (Barbour ladies) does not.
             var style = Taste.Adjust(StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}"), taps, brand.Name, deal.ProductId);
-            var size = sizeFor(brand.Name, deal.Title);
             // The wardrobe can only say "skip" once it knows what they own.
             var advice = owned.Count > 0 ? Capsule.ForItem(profile, owned, plan, deal.Title) : null;
             var judgement = PickRule.Judge(deal.Assessment, deal.Price, style, size, advice);
-            picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice)));
+            if (sized.Fit == SizeFit.Unknown)
+            {
+                judgement = judgement with { Tell = false, HeldBack = "Check your size before buying." };
+            }
+
+            picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice), sized.Fit));
         }
 
         return picks
@@ -263,10 +284,10 @@ public sealed class DailyPicks(
     private static List<BestDeal> Varied(IEnumerable<BestDeal> ordered, int perBrand) =>
         Pick.Varied(ordered, b => b.Brand, perBrand).Take(BestDealsShown).ToList();
 
-    private async Task<IReadOnlyList<DealRow>> FreshDealsAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<DealRow>> FreshVariantsAsync(CancellationToken cancellationToken)
     {
         var since = Today().AddDays(-FreshDays);
-        return (await deals.BuildAsync(cancellationToken)).Where(d => d.ObservedOn >= since).ToList();
+        return (await deals.VariantsAsync(cancellationToken)).Where(d => d.ObservedOn >= since).ToList();
     }
 
     private static string UrlWords(string url) =>

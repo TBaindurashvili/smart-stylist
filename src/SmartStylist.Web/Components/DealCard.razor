@@ -6,7 +6,7 @@
 {
     @* Today's card: picture, brand, name, price and one short reason. Everything else is one tap away on the item page. *@
     <article class="deal glance">
-        <a class="deal-link" href="@ItemLink(Deal)">
+        <a class="deal-link" href="@ItemLink(Deal, Person)">
             @* The section heading already says these are still being checked: no tag on every picture. *@
             <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="@(Deal.Assessment.Verdict is DealVerdict.StillLearning or DealVerdict.Unverified ? null : Deal.Assessment.Verdict)" />
             <span class="deal-meta">
@@ -44,7 +44,7 @@
 else
 {
 <article class="deal">
-    <a class="deal-link" href="@ItemLink(Deal)">
+    <a class="deal-link" href="@ItemLink(Deal, Person)">
         <ProductTile Title="@Deal.Title" Brand="@Deal.Brand" ImageUrl="@Deal.ImageUrl" Verdict="Deal.Assessment.Verdict" />
         <span class="deal-meta">
             <span class="deal-what">
@@ -75,6 +75,10 @@ else
     {
         <span class="size" title="@SizeReason">Your size: <strong>@Size</strong></span>
     }
+    else if (CheckSize && Why is null)
+    {
+        <span class="size">Check your size</span>
+    }
     <span class="deal-actions">
         <a class="link link-small" href="@Deal.Url" target="_blank" rel="noopener">View at shop</a>
         @if (OnTap.HasDelegate)
@@ -94,6 +98,12 @@ else
 
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? SizeReason { get; set; }
+
+    /// <summary>The person whose size the card shows: the item page opens with the same size and price.</summary>
+    [Parameter] public long? Person { get; set; }
+
+    /// <summary>The person's size is not known to match this shop's labels: shown as "Check your size", never as a size.</summary>
+    [Parameter] public bool CheckSize { get; set; }
 
     /// <summary>The stylist's line for one person (price, size, wardrobe); replaces the plain price line and the size.</summary>
     [Parameter] public string? Why { get; set; }
@@ -117,5 +127,6 @@ else
         }
     }
 
-    public static string ItemLink(DealRow deal) => $"items/{deal.ProductId}";
+    public static string ItemLink(DealRow deal, long? person = null) =>
+        person is { } id ? $"items/{deal.ProductId}?person={id}" : $"items/{deal.ProductId}";
 }

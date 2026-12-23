@@ -82,7 +82,7 @@ else
             }
             else
             {
-                <DealCard Deal="row" Brand="@pick?.Brand" Size="@pick?.Size.Size" Glance="true"
+                <DealCard Deal="row" Brand="@pick?.Brand" Size="@pick?.Size.Size" CheckSize="@(pick?.Fit == SizeFit.Unknown)" Person="_person.Id" Glance="true"
                           Tapped="@_taps.GetValueOrDefault(row.ProductId)" OnTap="liked => TapAsync(row, pick?.Brand, liked)" />
             }
         }
@@ -110,6 +110,7 @@ else
     ];
 
     private IReadOnlyList<DealRow>? _rows;
+    private IReadOnlyList<DealRow>? _variants;
     private WatchStatus? _status;
     private bool _failed;
     private Tab _tab = Tabs[0];
@@ -123,10 +124,14 @@ else
 
     private static readonly (string Label, ShopsFor? Who)[] Audiences = [("All", null), ("Women", ShopsFor.Women), ("Men", ShopsFor.Men)];
 
-    /// <summary>For a person, nothing their style rules out (the other sex's clothes, their no-gos, "not for me").</summary>
+    /// <summary>For a person, nothing their style rules out, at the price of their own size. A catalogue item with no size they can buy is hidden.</summary>
     private IEnumerable<DealRow> Rows => _person is not null
-        ? _rows!.Where(r => _advice.GetValueOrDefault(r.ProductId)?.Style.Excluded != true)
+        ? PersonRows
         : _for is { } who ? _rows!.Where(r => Daily.IsFor(r, who)) : _rows!;
+
+    private IEnumerable<DealRow> PersonRows => _rows!
+        .Where(r => _advice.TryGetValue(r.ProductId, out var pick) ? !pick.Style.Excluded : !Daily.IsOnCatalogue(r))
+        .Select(r => _advice.TryGetValue(r.ProductId, out var pick) ? pick.Deal : r);
 
     // Pictures first: a page of letters on grey is not a shop window.
     private IEnumerable<DealRow> InFilter => Rows.Where(r => _tab.Verdicts.Contains(r.Assessment.Verdict))
@@ -141,7 +146,8 @@ else
     private Task LoadAsync() => _loading ??= Guard(async () =>
     {
         _status = await Watch.BuildAsync(CancellationToken.None);
-        _rows = await Report.BuildAsync(CancellationToken.None);
+        _variants = await Report.VariantsAsync(CancellationToken.None);
+        _rows = DealsReport.BestPerProduct(_variants);
         // Open on the first list that has anything, Buy now when it does.
         _tab = Tabs.FirstOrDefault(t => _rows.Any(r => t.Verdicts.Contains(r.Assessment.Verdict)), Tabs[0]);
     });
@@ -169,7 +175,7 @@ else
 
         await Guard(async () =>
         {
-            _advice = await Daily.AdviseAsync(person.Id, _rows, CancellationToken.None);
+            _advice = await Daily.AdviseAsync(person.Id, _variants!, CancellationToken.None);
             _taps = (await Taps.ListAsync(person.Id, CancellationToken.None)).ToDictionary(r => r.ProductId, r => (bool?)r.Liked);
             _person = person;
         });
@@ -178,7 +184,7 @@ else
     private Task TapAsync(DealRow row, string? brand, bool liked) => Guard(async () =>
     {
         _taps[row.ProductId] = await Taps.TapAsync(_person!.Id, row.ProductId, brand ?? row.Brand ?? row.ShopName, liked, CancellationToken.None);
-        _advice = await Daily.AdviseAsync(_person.Id, _rows!, CancellationToken.None);
+        _advice = await Daily.AdviseAsync(_person.Id, _variants!, CancellationToken.None);
     });
 
     /// <summary>A database that is down shows a plain "didn't load" with a retry, never a crash.</summary>

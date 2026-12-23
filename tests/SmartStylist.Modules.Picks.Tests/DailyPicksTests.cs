@@ -323,7 +323,7 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     private static PriceSnapshot Snapshot(DateOnly day, decimal price, decimal? listPrice) =>
-        new() { VariantKey = "", ObservedOn = day, Price = price, ListPrice = listPrice, Currency = "USD" };
+        new() { VariantKey = "", SizeLabel = "M", ObservedOn = day, Price = price, ListPrice = listPrice, Currency = "USD" };
 
     private TelegramBot Bot() => new(new HttpClient(_telegram),
         Options.Create(new PicksOptions { Telegram = new TelegramOptions { BotToken = "test-token", BotName = "stylist_bot" } }),

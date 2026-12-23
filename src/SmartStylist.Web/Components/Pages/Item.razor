@@ -1,5 +1,6 @@
 @page "/items/{Id:long}"
 @inject DealsReport Report
+@inject DailyPicks Daily
 @inject PriceHistoryService History
 @inject TimeProvider Time
 @inject SmartStylist.Modules.Picks.Georgia.GeorgiaPrice Georgia
@@ -45,7 +46,15 @@ else
                     {
                         <p class="muted">Less certain: part of this history comes from archived pages or written-down prices.</p>
                     }
+                    @if (_pick?.Fit == SizeFit.Unknown)
+                    {
+                        <p class="muted">Check your size before buying.</p>
+                    }
                 </div>
+            }
+            else if (Person is not null)
+            {
+                <p class="muted">Not in your size at this shop.</p>
             }
 
             @if (usual is { } u)
@@ -89,7 +98,12 @@ else
 
     [Parameter] public long Id { get; set; }
 
+    /// <summary>Optional: the person whose size the item shows, as on the Deals card that linked here.</summary>
+    [SupplyParameterFromQuery(Name = "person")]
+    public long? Person { get; set; }
+
     private DealRow? _deal;
+    private Pick? _pick;
     private PriceHistory? _history;
     private bool _missing;
 
@@ -98,8 +112,17 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // The same verdict as on the Deals page: the product's best variant, judged on its own history.
-        _deal = await Report.ForProductAsync(Id, CancellationToken.None);
+        // The same verdict as on the Deals page: the product's best variant, or with ?person= the one in that person's size.
+        var variants = await Report.ProductVariantsAsync(Id, CancellationToken.None);
+        if (Person is { } personId)
+        {
+            _pick = (await Daily.AdviseAsync(personId, variants, CancellationToken.None)).GetValueOrDefault(Id);
+            _deal = _pick?.Deal;
+        }
+        else
+        {
+            _deal = DealsReport.BestPerProduct(variants).FirstOrDefault();
+        }
         _history = await History.GetHistoryAsync(Id, _deal?.Colour, _deal?.SizeLabel, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime), CancellationToken.None);
         _missing = _history is null;
     }
