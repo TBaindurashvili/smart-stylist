@@ -60,10 +60,14 @@ public static class PickOrder
         return first;
     }
 
-    /// <summary>The brand and the title without its colour words: the same garment in two colours has one key.</summary>
+    /// <summary>
+    /// The product name: the text before a "|" (the colourway follows it), or the title without its colour words.
+    /// Colours of the same product share one key.
+    /// </summary>
     private static string ProductKey(OrderFacts facts)
     {
-        var words = facts.Title.Split([' ', '|', '-', ',', '/', '(', ')'], StringSplitOptions.RemoveEmptyEntries)
+        var name = facts.Title.Split('|')[0];
+        var words = ItemSeason.Words(name)
             .Where(w => Wardrobe.Style.Capsule.ColourOf(w) is null);
         return $"{facts.Brand}|{string.Join(' ', words)}".ToLowerInvariant();
     }

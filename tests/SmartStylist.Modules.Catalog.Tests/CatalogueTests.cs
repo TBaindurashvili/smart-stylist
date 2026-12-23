@@ -80,6 +80,10 @@ public class CatalogueTests
     [InlineData(null, "The North Face Nuptse", "thenorthface")]
     [InlineData(null, "Generic cotton tee", null)]
     [InlineData("Shein", "Cosy knit", null)]
+    [InlineData("Thursday Boots - Seconds - Men's Boots", "[S] Hero | Arizona Adobe", "thursdayboots")]
+    [InlineData("Thursday - Men's Shirts", "Oxford shirt", "thursdayboots")]
+    [InlineData("Thursdayish Boots", "Hero | Arizona Adobe", null)]
+    [InlineData("Arc'teryx Outlet", "Beta jacket", "arcteryx")]
     public void FindBrand_matches_brand_field_or_whole_words_in_the_title(string? brand, string title, string? expected)
     {
         var catalogue = new QualityCatalogue(Options.Create(Shipped()));

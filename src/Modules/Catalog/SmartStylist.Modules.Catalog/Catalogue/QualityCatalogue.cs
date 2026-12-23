@@ -40,8 +40,9 @@ public sealed class QualityCatalogue(IOptions<CatalogOptions> options)
     public IReadOnlyList<BrandOptions> Brands => options.Value.Brands;
 
     /// <summary>
-    /// The catalogue brand a product belongs to, from its brand field or else a brand name as a whole word in its
-    /// title. Null = not a catalogue brand, so not something to recommend.
+    /// The catalogue brand a product belongs to: a brand name or alias at the start of its brand field (whole words,
+    /// so "Thursday Boots - Seconds" is Thursday Boots), else as a whole word in its title. Null = not a catalogue
+    /// brand, so not something to recommend.
     /// </summary>
     public BrandOptions? FindBrand(string? brand, string? title)
     {
@@ -53,11 +54,11 @@ public sealed class QualityCatalogue(IOptions<CatalogOptions> options)
 
         if (!string.IsNullOrWhiteSpace(brand))
         {
-            var normalized = Normalize(brand);
-            var exact = names.FirstOrDefault(n => n.Name == normalized).Brand;
-            if (exact is not null)
+            var vendor = $" {Normalize(brand)} ";
+            var fromVendor = names.FirstOrDefault(n => vendor.StartsWith($" {n.Name} ", StringComparison.Ordinal)).Brand;
+            if (fromVendor is not null)
             {
-                return exact;
+                return fromVendor;
             }
         }
 

@@ -43,6 +43,10 @@ public sealed class PickOrderTests
     [InlineData("Navy Trousers", 2026, 1, false)]
     [InlineData("Wool Shorts", 2026, 1, false)]
     [InlineData("Wool Coat", 2026, 10, false)]
+    [InlineData("Leather Boots", 2026, 7, true)]
+    [InlineData("Suede Sandals", 2026, 1, true)]
+    [InlineData("Wool Coats", 2026, 7, true)]
+    [InlineData("Wool Sweaters", 2026, 7, true)]
     public void Season_is_read_from_the_title_on_the_georgian_calendar(string title, int year, int month, bool outOfSeason) =>
         Assert.Equal(outOfSeason, ItemSeason.OutOfSeason(title, new DateOnly(year, month, 1)));
 
@@ -76,6 +80,16 @@ public sealed class PickOrderTests
         var shirt = F("Oxford Shirt", 3, score: 10);
 
         Assert.Equal([khaki, shirt, navy], PickOrder.Arrange([navy, shirt, khaki], December, f => f));
+    }
+
+    [Fact]
+    public void Colourways_named_after_a_pipe_take_one_place()
+    {
+        var black = F("Hero | Black Matte", 1, score: 90);
+        var mustang = F("Hero | Mustang", 2, score: 85);
+        var shirt = F("Oxford Shirt", 3, score: 10);
+
+        Assert.Equal([black, shirt, mustang], PickOrder.Arrange([mustang, shirt, black], December, f => f));
     }
 
     [Fact]

@@ -12,12 +12,12 @@
             <span class="deal-meta">
                 <span class="deal-what">
                     <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
-                    <span class="name">@Deal.Title</span>
+                    <span class="name">@(FactorySeconds.Is(Deal.Title) ? "Factory second · " : "")@FactorySeconds.Name(Deal.Title)</span>
                 </span>
                 <span class="deal-price">
                     <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
-                    @* Never struck through on a fake sale: that is the crossed-out price we say is not real. *@
-                    @if (Deal.Assessment.Verdict != DealVerdict.FakeSale && (Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
+                    @* Never struck through on a fake sale: that is the crossed-out price we say is not real. Nor on a factory second. *@
+                    @if (Deal.Assessment.Verdict != DealVerdict.FakeSale && !FactorySeconds.Is(Deal.Title) && (Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
                     {
                         <s class="was" aria-label="was @MoneyText.Short(before, Deal.Currency)">@MoneyText.Short(before, Deal.Currency)</s>
                     }
@@ -26,6 +26,10 @@
             @if (Deal.Assessment.Verdict is DealVerdict.BuyNow or DealVerdict.Wait or DealVerdict.FakeSale)
             {
                 <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@GlanceLine</span>
+            }
+            @if (CheckSize)
+            {
+                <span class="size">Check your size</span>
             }
             @if (Georgia.For(Deal.Price, Deal.Currency, Deal.Title) is { } gel)
             {
@@ -49,12 +53,17 @@ else
         <span class="deal-meta">
             <span class="deal-what">
                 <span class="brand">@(Brand ?? Deal.Brand ?? Deal.ShopName)</span>
-                <span class="name">@Deal.Title</span>
+                <span class="name">@(FactorySeconds.Is(Deal.Title) ? "Factory second · " : "")@FactorySeconds.Name(Deal.Title)</span>
             </span>
             <span class="deal-price">
                 <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
-                @* A saving only against the item's own usual price; the shop's crossed-out price is only "marked down from". *@
-                @if (Deal.Assessment.UsualPrice is { } usual && usual > Deal.Price)
+                @* A saving only against the item's own usual price; the shop's crossed-out price is only "marked down from".
+                   A factory second never shows a saving: its comparison is for the first-quality item. *@
+                @if (FactorySeconds.Is(Deal.Title))
+                {
+                    <span class="was">factory second, first-quality price not shown</span>
+                }
+                else if (Deal.Assessment.UsualPrice is { } usual && usual > Deal.Price)
                 {
                     <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
                     <span class="save">save @MoneyText.Short(usual - Deal.Price, Deal.Currency)</span>
@@ -71,7 +80,7 @@ else
         <span class="georgia" title="@cost.Explain">@cost.Short@(cost.Taxed ? ", VAT included" : "")</span>
     }
     <span class="say say-@Deal.Assessment.Verdict.ToString().ToLowerInvariant()">@(Why ?? DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency))</span>
-    @if (Size is not null && Why is null)
+    @if (Size is not null && !CheckSize && Why is null)
     {
         <span class="size" title="@SizeReason">Your size: <strong>@Size</strong></span>
     }
@@ -123,7 +132,7 @@ else
             var line = Deal.Assessment is { Verdict: DealVerdict.BuyNow, LowestBefore: not null }
                 ? $"Lowest in {Deal.Assessment.Days} days"
                 : DealHeadline.Line(Deal.Assessment, Deal.Price, Deal.Currency);
-            return Size is null || Size.Equals("One size", StringComparison.OrdinalIgnoreCase) ? line : $"{line} · size\u00A0{Size}";
+            return Size is null || CheckSize || Size.Equals("One size", StringComparison.OrdinalIgnoreCase) ? line : $"{line} · size\u00A0{Size}";
         }
     }
 

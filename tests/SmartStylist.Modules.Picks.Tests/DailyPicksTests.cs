@@ -164,6 +164,30 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_boot_whose_title_does_not_say_boot_is_sized_as_shoes_from_its_vendor()
+    {
+        var shop = await _catalog.Shops.SingleAsync();
+        var boot = new Product { Shop = shop, ExternalId = "hero", Url = "https://thursdayboots.com/products/hero-arizona-adobe", Title = "[S] Hero | Arizona Adobe", Brand = "Thursday Boots - Seconds - Men's Boots" };
+        for (var day = 30; day >= 1; day--)
+        {
+            boot.Snapshots.Add(new PriceSnapshot { VariantKey = "44", SizeLabel = "44", ObservedOn = Today.AddDays(-day), Price = 189m, Currency = "USD" });
+        }
+
+        boot.Snapshots.Add(new PriceSnapshot { VariantKey = "44", SizeLabel = "44", ObservedOn = Today, Price = 139m, ListPrice = 189m, Currency = "USD", SeenCount = 2 });
+        _catalog.Products.Add(boot);
+        await _catalog.SaveChangesAsync();
+        var profile = await _wardrobe.StyleProfiles.SingleAsync();
+        profile.ShoeSize = "44";
+        await _wardrobe.SaveChangesAsync();
+
+        var picks = await Picks(Bot()).PreviewAsync(profile.Id, CancellationToken.None);
+
+        var pick = picks.Single(p => p.Deal.Title.Contains("Arizona"));
+        Assert.Equal("44", pick.Size.Size);
+        Assert.Contains("usual shoe size", pick.Size.Reason);
+    }
+
+    [Fact]
     public async Task Not_for_me_on_a_deal_is_never_picked_again_and_tapping_again_takes_it_back()
     {
         var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
@@ -347,7 +371,11 @@ public sealed class DailyPicksTests : IAsyncLifetime
     {
         var catalogue = new QualityCatalogue(Options.Create(new CatalogOptions
         {
-            Brands = [new BrandOptions { Key = "uniqlo", Name = "Uniqlo", For = [Audience.Men, Audience.Women], Styles = ["minimal", "basics"], Categories = ["knitwear", "basics"] }],
+            Brands =
+            [
+                new BrandOptions { Key = "uniqlo", Name = "Uniqlo", For = [Audience.Men, Audience.Women], Styles = ["minimal", "basics"], Categories = ["knitwear", "basics"] },
+                new BrandOptions { Key = "thursdayboots", Name = "Thursday Boots", For = [Audience.Men], Styles = ["rugged"], Categories = ["boots"], Aliases = ["Thursday"] },
+            ],
         }));
         return new DailyPicks(new DealsReport(_catalog, _time), catalogue, new StyleProfiles(_wardrobe, _time), new FitAdvisor(_wardrobe),
             new OwnedItems(_wardrobe, _time), new Reactions(_picks, _time), _picks, bot, _time, NullLogger<DailyPicks>.Instance);

@@ -28,10 +28,10 @@ else
         </div>
         <div class="item-buy">
             <p class="label">@(_history.Brand ?? _history.ShopName)</p>
-            <h1 class="type-h2">@_history.Title</h1>
+            <h1 class="type-h2">@(FactorySeconds.Is(_history.Title) ? "Factory second · " : "")@FactorySeconds.Name(_history.Title)</h1>
             <div class="price-row">
                 <span class="price">@MoneyText.Short(price, currency)</span>
-                @if (_deal?.ListPrice is { } was && was > price)
+                @if (_deal?.ListPrice is { } was && was > price && !FactorySeconds.Is(_history.Title))
                 {
                     <s class="was">@MoneyText.Short(was, currency)</s>
                 }
@@ -54,7 +54,9 @@ else
             }
             else if (Person is not null)
             {
-                <p class="muted">Not in your size at this shop.</p>
+                <p class="muted">@(_variants.Count > 0 && !Daily.IsOnCatalogue(_variants[0])
+                    ? "This brand is not on our quality list, so we do not suggest it to anyone."
+                    : "No size of this item is a deal for you at this shop right now.")</p>
             }
 
             @if (usual is { } u)
@@ -104,6 +106,7 @@ else
 
     private DealRow? _deal;
     private Pick? _pick;
+    private IReadOnlyList<DealRow> _variants = [];
     private PriceHistory? _history;
     private bool _missing;
 
@@ -114,6 +117,7 @@ else
     {
         // The same verdict as on the Deals page: the product's best variant, or with ?person= the one in that person's size.
         var variants = await Report.ProductVariantsAsync(Id, CancellationToken.None);
+        _variants = variants;
         if (Person is { } personId)
         {
             _pick = (await Daily.AdviseAsync(personId, variants, CancellationToken.None)).GetValueOrDefault(Id);

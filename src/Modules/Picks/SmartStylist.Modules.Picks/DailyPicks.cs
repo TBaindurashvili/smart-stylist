@@ -228,7 +228,9 @@ public sealed class DailyPicks(
                 continue;
             }
 
-            var size = sizeFor(brand.Name, first.Title);
+            // The vendor often names the kind the title leaves out: "Thursday Boots" + "[S] Hero" is a boot.
+            var kind = $"{first.Brand} {first.Title}";
+            var size = sizeFor(brand.Name, kind);
             if (SizedDeals.Choose(product, size.Size) is not { } sized)
             {
                 continue;
@@ -237,8 +239,7 @@ public sealed class DailyPicks(
             var deal = sized.Deal;
             // The address often says what the title does not: /womens/, mens-merino-..., LQU (Barbour ladies) does not.
             var style = Taste.Adjust(StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}"), taps, brand.Name, deal.ProductId);
-            // The wardrobe can only say "skip" once it knows what they own.
-            var advice = owned.Count > 0 ? Capsule.ForItem(profile, owned, plan, deal.Title) : null;
+            var advice = owned.Count > 0 ? Capsule.ForItem(profile, owned, plan, kind) : null;
             var judgement = PickRule.Judge(deal.Assessment, deal.Price, style, size, advice);
             if (sized.Fit == SizeFit.Unknown)
             {
@@ -246,7 +247,7 @@ public sealed class DailyPicks(
             }
 
             // The order uses the plan even with nothing owned; the verdict above does not (it needs their wardrobe).
-            var gap = advice ?? Capsule.ForItem(profile, owned, plan, deal.Title);
+            var gap = advice ?? Capsule.ForItem(profile, owned, plan, kind);
             var gapRank = gap.FillsGap ? plan.Next.ToList().FindIndex(s => s.Slot.Key == gap.Slot!.Key) : -1;
             picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice), sized.Fit,
                 GapRank: gapRank < 0 ? null : gapRank, LovedBrand: profile.LovedBrands.Contains(brand.Name, StringComparer.OrdinalIgnoreCase)));

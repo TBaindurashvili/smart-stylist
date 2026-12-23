@@ -16,9 +16,9 @@ public static class ItemSeason
 
     public static bool OutOfSeason(string title, DateOnly today)
     {
-        var words = title.ToLowerInvariant().Split([' ', '|', '-', ',', '/', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-        var summer = words.Any(w => SummerWords.Contains(w));
-        var winter = words.Any(w => WinterWords.Contains(w));
+        var words = Words(title);
+        var summer = words.Any(w => IsAnyForm(w, SummerWords));
+        var winter = words.Any(w => IsAnyForm(w, WinterWords));
         if (summer == winter)
         {
             return false;
@@ -27,4 +27,11 @@ public static class ItemSeason
         var month = today.Month;
         return summer ? month is 12 or 1 or 2 : month is 6 or 7 or 8;
     }
+
+    internal static string[] Words(string title) =>
+        title.ToLowerInvariant().Split([' ', '|', '-', ',', '/', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>"boot" matches "boot" and "boots"; "box" matches "box" and "boxes".</summary>
+    private static bool IsAnyForm(string word, string[] stems) =>
+        stems.Any(s => word == s || word == s + "s" || word == s + "es");
 }
