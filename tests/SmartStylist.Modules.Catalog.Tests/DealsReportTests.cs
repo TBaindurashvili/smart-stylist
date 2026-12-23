@@ -63,15 +63,54 @@ public class DealsReportTests
     }
 
     [Fact]
-    public void Was_price_on_the_usual_price_is_a_fake_sale()
+    public void On_sale_at_this_price_for_60_own_days_is_a_fake_sale()
     {
-        // Always "on sale" at 60: the crossed-out 100 was never the real price.
-        var a = DealsReport.Assess(Days(30, 60m, onSale: true), 60m, 100m);
+        // Always "on sale" at 60 for 60 days: the crossed-out 100 was never the real price.
+        var a = DealsReport.Assess(Days(60, 60m, onSale: true), 60m, 100m);
 
         Assert.Equal(DealVerdict.FakeSale, a.Verdict);
         Assert.Equal(0.40m, a.ClaimedDiscount);
         Assert.Equal(0m, a.RealDiscount);
         Assert.StartsWith("Skip:", a.Reason);
+    }
+
+    [Fact]
+    public void On_sale_at_this_price_for_59_days_is_still_learning()
+    {
+        var a = DealsReport.Assess(Days(59, 60m, onSale: true), 60m, 100m);
+
+        Assert.Equal(DealVerdict.StillLearning, a.Verdict);
+        Assert.Equal(0.40m, a.ClaimedDiscount);
+        Assert.Equal("On sale since we started watching, so we don't know its normal price yet.", a.Reason);
+    }
+
+    [Fact]
+    public void On_sale_every_day_since_we_started_watching_is_still_learning_not_fake()
+    {
+        var a = DealsReport.Assess(Days(30, 60m, onSale: true), 60m, 100m);
+
+        Assert.Equal(DealVerdict.StillLearning, a.Verdict);
+        Assert.Equal("On sale since we started watching, so we don't know its normal price yet.", a.Reason);
+    }
+
+    [Fact]
+    public void Seen_at_this_price_without_a_sale_mark_makes_a_sale_at_it_fake()
+    {
+        var history = Days(3, 60m).Concat(Days(30, 60m, onSale: true).Select((p, i) => p with { Day = Start.AddDays(3 + i) })).ToList();
+
+        var a = DealsReport.Assess(history, 60m, 100m);
+
+        Assert.Equal(DealVerdict.FakeSale, a.Verdict);
+    }
+
+    [Fact]
+    public void Seen_below_this_price_without_a_sale_mark_makes_a_sale_at_it_fake()
+    {
+        var history = Days(20, 50m).Concat(Days(30, 60m, onSale: true).Select((p, i) => p with { Day = Start.AddDays(20 + i) })).ToList();
+
+        var a = DealsReport.Assess(history, 60m, 100m);
+
+        Assert.Equal(DealVerdict.FakeSale, a.Verdict);
     }
 
     [Fact]

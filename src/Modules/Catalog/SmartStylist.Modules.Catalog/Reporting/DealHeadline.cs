@@ -29,7 +29,9 @@ public static class DealHeadline
             DealVerdict.Unverified => "Looks like a real low; checking it again before we say so",
             DealVerdict.Wait when a.LowestBefore is { } low && a.LowestOn is { } on =>
                 $"It was {Money(low)} on {on.ToString("MMM d", CultureInfo.InvariantCulture)}",
-            DealVerdict.StillLearning => $"Watching the price: day {a.Days} of {DealsReport.MinHistoryDays}",
+        DealVerdict.StillLearning => a.LowConfidence || a.UsualPrice is null
+            ? $"Watching the price: day {a.Days} of {DealsReport.MinHistoryDays}"
+            : "On sale since we started watching, so we don't know its normal price yet.",
             DealVerdict.FakeSale when a.UsualPrice is { } usual => $"It usually costs {Money(usual)}",
             _ => a.Reason,
         };

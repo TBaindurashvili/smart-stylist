@@ -47,22 +47,23 @@ public class WatchReportTests
     }
 
     [Fact]
-    public void Early_days_say_when_the_first_verdicts_can_come()
+    public void Early_days_say_prices_so_far_without_promising_a_date()
     {
         var status = new WatchStatus(5, 11, 300, 900, Today, 3);
 
         Assert.Equal(12, status.DaysUntilVerdicts);
         Assert.Contains("3 days of prices so far", status.Summary(Today));
-        Assert.Contains("around 25 December", status.Summary(Today));
+        Assert.DoesNotContain("around", status.Summary(Today));
+        Assert.Contains("may never get a verdict", status.Summary(Today));
     }
 
     [Fact]
-    public void Two_weeks_of_prices_means_items_are_judged()
+    public void Two_weeks_of_prices_means_items_with_enough_history_are_judged()
     {
         var status = new WatchStatus(5, 11, 300, 900, Today, 15);
 
         Assert.Equal(0, status.DaysUntilVerdicts);
-        Assert.StartsWith("Every item with two weeks", status.Summary(Today));
+        Assert.StartsWith("Items with enough of their own prices", status.Summary(Today));
     }
 
     private static Task<PageCaptureResult> CaptureAsync(TestHost host, decimal price) =>

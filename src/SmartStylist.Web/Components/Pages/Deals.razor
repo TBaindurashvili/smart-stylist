@@ -218,8 +218,7 @@ else
         DealVerdict.BuyNow => "At a real low, and checked twice.",
         DealVerdict.Wait => "It has been cheaper. It will likely drop again.",
         DealVerdict.FakeSale => "The crossed-out price isn't real. This is what it usually costs.",
-        _ when _status is { DaysUntilVerdicts: > 0 } s =>
-            $"We need two weeks of prices first. Verdicts start around {WatchStatus.Day(DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime).AddDays(s.DaysUntilVerdicts))}.",
-        _ => "We need two weeks of an item's prices before we judge it.",
+        _ when _status is { DaysUntilVerdicts: > 0 } s => $"Watching this price: day {s.DaysOfPrices} of {DealsReport.MinHistoryDays}. An item on sale since we started watching may never get a verdict.",
+        _ => "We don't know this item's normal price yet, so we can't judge this sale.",
     };
 }

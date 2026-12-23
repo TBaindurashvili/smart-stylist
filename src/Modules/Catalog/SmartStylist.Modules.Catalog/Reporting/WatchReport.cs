@@ -24,7 +24,7 @@ public sealed record WatchStatus(int ShopsWithPrices, int ShopsSetUp, int ItemsW
     {
         if (LastReadOn is not { } last)
         {
-            return "No prices have been read yet. Once the daily price read runs, items show up here, and the first verdicts follow about two weeks later.";
+            return "No prices have been read yet. Once the daily price read runs, items show up here, and each item gets a verdict once we have enough of its own prices.";
         }
 
         if (last < today)
@@ -33,8 +33,8 @@ public sealed record WatchStatus(int ShopsWithPrices, int ShopsSetUp, int ItemsW
         }
 
         return DaysUntilVerdicts == 0
-            ? "Every item with two weeks of its own prices is judged again each morning."
-            : $"{Plural(DaysOfPrices, "day")} of prices so far. An item needs two weeks of its own prices before we call a sale real, so the first verdicts can come around {Day(today.AddDays(DaysUntilVerdicts))}, if prices are read every day.";
+            ? "Items with enough of their own prices are judged again each morning. Items on sale since we started watching may stay unjudged."
+            : $"{Plural(DaysOfPrices, "day")} of prices so far. An item needs about two weeks of its own prices before we judge it. Items on sale since we started watching may never get a verdict.";
     }
 
     public static string Day(DateOnly day) => day.ToString("d MMMM", CultureInfo.InvariantCulture);

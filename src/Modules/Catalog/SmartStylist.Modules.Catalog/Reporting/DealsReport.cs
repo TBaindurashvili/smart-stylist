@@ -121,6 +121,9 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
     /// <summary>An item on sale on fewer than this share of earlier days is "usually not on sale".</summary>
     public const decimal RarelyOnSaleShare = 0.2m;
 
+    /// <summary>Own days on sale at one price before the crossed-out price counts as fake.</summary>
+    public const int MinFakeSaleDays = 60;
+
     /// <summary>Only prices seen this recently are shown; older ones may have ended.</summary>
     public const int RecentDays = 14;
 
@@ -177,8 +180,18 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
 
         if (claimed is not null)
         {
-            return Result(DealVerdict.FakeSale,
-                $"Skip: the crossed-out price is not real, it usually costs {Money(usual)}.");
+            // Only our own history can prove a "was" price is fake: a seen price at or below this one with no sale
+            // mark, or 60 own days on sale at this price (so the crossed-out price was never the normal one).
+            var seenAtOrBelowUnsold = earlier.Any(p => !p.Outside && !p.OnSale && p.Price <= price);
+            var onSaleAtThisPriceDays = earlier.Count(p => !p.Outside && p.OnSale && p.Price == price);
+            if (seenAtOrBelowUnsold || onSaleAtThisPriceDays >= MinFakeSaleDays)
+            {
+                return Result(DealVerdict.FakeSale,
+                    $"Skip: the crossed-out price is not real, it usually costs {Money(usual)}.");
+            }
+
+            return Result(DealVerdict.StillLearning,
+                "On sale since we started watching, so we don't know its normal price yet.");
         }
 
         return Result(DealVerdict.UsualPrice, $"Its usual price ({Money(usual)}).");
