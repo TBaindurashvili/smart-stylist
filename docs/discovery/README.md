@@ -5,7 +5,7 @@ before the next starts (see [docs/specs/README.md](../specs/README.md)).
 
 | Doc | Agent | Status |
 | --- | --- | --- |
-| [01-market.md](01-market.md) | `pm-research` | Not started |
+| [01-market.md](01-market.md) | `pm-research` | Draft (2026-12-23) |
 | [02-product.md](02-product.md) | `product-owner` | Not started |
 | [03-ux-research.md](03-ux-research.md) | `ux-research` | Not started |
 | [04-design-system.md](04-design-system.md) | `ui-designer` | Not started |
