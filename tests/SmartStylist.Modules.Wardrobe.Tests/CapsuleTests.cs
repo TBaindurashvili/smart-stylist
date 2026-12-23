@@ -21,6 +21,8 @@ public class CapsuleTests
     [InlineData("Denim Trucker Jacket", "jacket")]
     [InlineData("Down Jacket, Navy", "coat")]
     [InlineData("Merino Crew Neck Sweater", "knit")]
+    [InlineData("Men's Big Logo Crewneck Short Sleeve Tee", "tee")]
+    [InlineData("Crewneck Sweater, Navy", "knit")]
     [InlineData("Midweight Terry Rugby Standard Sweatshirt", "sweat")]
     [InlineData("Regular Fit Oxford Shirt", "shirt")]
     [InlineData("541 Athletic Taper Jeans", "jeans")]

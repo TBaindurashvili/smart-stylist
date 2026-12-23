@@ -122,8 +122,8 @@ public static class Capsule
         new("skirt", "Skirts", "skirt", ["skirt"], SlotGroup.Bottom, 0, 1),
     ];
 
-    /// <summary>Most specific first: "denim jacket" is a jacket, "polo shirt" a tee, "down jacket" a coat.</summary>
-    private static readonly string[] ClassifyOrder = ["dress", "skirt", "coat", "jacket", "sweat", "knit", "tee", "shirt", "jeans", "trousers", "boots", "sneakers", "shoes"];
+    /// <summary>Most specific first: "denim jacket" is a jacket, "polo shirt" a tee, "down jacket" a coat. A tee before knitwear: "crewneck" is a neck, not a sweater.</summary>
+    private static readonly string[] ClassifyOrder = ["dress", "skirt", "coat", "jacket", "sweat", "tee", "knit", "shirt", "jeans", "trousers", "boots", "sneakers", "shoes"];
 
     /// <summary>Not part of an outfit plan: never classified.</summary>
     private static readonly string[] NotClothes = ["underwear", "boxer", "brief", "pyjama", "sock", "hat", "cap", "beanie", "bag", "belt", "wallet", "cardholder", "scarf", "glove", "kid", "baby"];
