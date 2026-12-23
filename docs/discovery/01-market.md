@@ -1,6 +1,6 @@
 # Market and competitors
 
-Status: Draft · Researched: 2026-12-23 · Agent: pm-research
+Status: Approved (Temo, 2026-12-23) · Researched: 2026-12-23 · Agent: pm-research
 
 ## Summary for Temo
 
