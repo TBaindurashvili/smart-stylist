@@ -72,13 +72,20 @@ public sealed class QualityCatalogue(IOptions<CatalogOptions> options)
     }
 
     /// <summary>
-    /// The words that say what kind of item this is: the vendor and title with the brand's own names taken out, so
-    /// "Boots" in "Thursday Boots" does not make a sneaker a boot. The rest of the vendor text is kept. The colour
-    /// after the bar is left out: "Trench Coat Khaki" is a colour name, not a coat.
+    /// The words that say what kind of item this is, from the vendor text, with the brand's own names taken out, so
+    /// "Boots" in "Thursday Boots" does not make a sneaker a boot. The rest of the vendor text is kept.
     /// </summary>
-    public static string KindText(BrandOptions brand, string? vendor, string title)
+    public static string VendorKindText(BrandOptions brand, string? vendor) => RemoveBrandNames(brand, Normalize(vendor ?? ""));
+
+    /// <summary>
+    /// The words that say what kind of item this is, from the title, with the brand's names taken out. The colour after
+    /// the bar is left out: "Trench Coat Khaki" is a colour name, not a coat.
+    /// </summary>
+    public static string TitleKindText(BrandOptions brand, string title) => RemoveBrandNames(brand, Normalize(title.Split(" | ")[0]));
+
+    private static string RemoveBrandNames(BrandOptions brand, string normalised)
     {
-        var text = $" {Normalize(vendor ?? "")} {Normalize(title.Split(" | ")[0])} ";
+        var text = $" {normalised} ";
         foreach (var name in brand.Aliases.Prepend(brand.Name).Select(Normalize).Where(n => n.Length > 0).OrderByDescending(n => n.Length))
         {
             text = text.Replace($" {name} ", " ", StringComparison.Ordinal);

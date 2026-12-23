@@ -92,14 +92,24 @@ public class CatalogueTests
     }
 
     [Theory]
-    [InlineData("Thursday Boots", "[S] Court", "s court")]
-    [InlineData("Thursday Boots - Seconds - Men's Sneakers", "[S] Court", "seconds mens sneakers s court")]
-    [InlineData("Thursday - Men's Shirts", "Oxford shirt", "mens shirts oxford shirt")]
-    public void KindText_leaves_out_the_brand_name_and_keeps_the_rest(string vendor, string title, string expected)
+    [InlineData("Thursday Boots", "")]
+    [InlineData("Thursday Boots - Seconds - Men's Sneakers", "seconds mens sneakers")]
+    [InlineData("Thursday - Men's Shirts", "mens shirts")]
+    public void VendorKindText_leaves_out_the_brand_name_and_keeps_the_rest(string vendor, string expected)
     {
         var brand = new BrandOptions { Key = "thursdayboots", Name = "Thursday Boots", Aliases = ["Thursday"] };
 
-        Assert.Equal(expected, QualityCatalogue.KindText(brand, vendor, title));
+        Assert.Equal(expected, QualityCatalogue.VendorKindText(brand, vendor));
+    }
+
+    [Theory]
+    [InlineData("[S] Court", "s court")]
+    [InlineData("The Linen Easy Short | Trench Coat Khaki", "the linen easy short")]
+    public void TitleKindText_drops_the_colour_after_the_bar(string title, string expected)
+    {
+        var brand = new BrandOptions { Key = "everlane", Name = "Everlane" };
+
+        Assert.Equal(expected, QualityCatalogue.TitleKindText(brand, title));
     }
 
     [Fact]

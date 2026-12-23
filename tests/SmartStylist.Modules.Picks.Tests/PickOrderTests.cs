@@ -51,6 +51,24 @@ public sealed class PickOrderTests
         Assert.Equal(outOfSeason, ItemSeason.OutOfSeason(title, new DateOnly(year, month, 1)));
 
     [Fact]
+    public void Season_follows_the_kind_of_item_not_the_title()
+    {
+        var titleSaysSummer = F("Linen Shorts", 1, score: 50, kind: "Trench Coat");
+        var neutral = F("Navy Trousers", 2, score: 40, kind: "Trousers");
+
+        Assert.Equal([titleSaysSummer, neutral], PickOrder.Arrange([neutral, titleSaysSummer], January, f => f));
+    }
+
+    [Fact]
+    public void An_unknown_kind_is_never_out_of_season()
+    {
+        var unknown = F("Linen Shorts", 1, score: 50, kind: null);
+        var neutral = F("Navy Trousers", 2, score: 40, kind: "Trousers");
+
+        Assert.Equal([unknown, neutral], PickOrder.Arrange([neutral, unknown], January, f => f));
+    }
+
+    [Fact]
     public void A_shop_discount_never_lifts_an_item_above_a_better_personal_match()
     {
         var bestMatch = F("Ribbed Tee", 1, score: 70, discount: 0.1m);
@@ -117,6 +135,6 @@ public sealed class PickOrderTests
         Assert.Equal([plain, logo], PickOrder.Arrange([logo, plain], December, f => f));
     }
 
-    private static OrderFacts F(string title, long id, string brand = "Uniqlo", int? gap = null, bool loved = false, int score = 50, decimal discount = 0m) =>
-        new(brand, title, id, gap, loved, score, discount);
+    private static OrderFacts F(string title, long id, string brand = "Uniqlo", int? gap = null, bool loved = false, int score = 50, decimal discount = 0m, string? kind = "") =>
+        new(brand, title, id, gap, loved, score, discount, kind == "" ? title : kind);
 }

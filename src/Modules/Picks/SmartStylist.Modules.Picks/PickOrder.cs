@@ -5,7 +5,8 @@ namespace SmartStylist.Modules.Picks;
 /// <param name="LovedBrand">The person named this brand as one they love.</param>
 /// <param name="Score">The personal match score (<see cref="PickJudgement.Score"/>).</param>
 /// <param name="RealDiscount">The saving against our own price history, never the shop's claim.</param>
-public sealed record OrderFacts(string Brand, string Title, long ProductId, int? GapRank, bool LovedBrand, int Score, decimal? RealDiscount);
+/// <param name="Kind">The kind of item (<see cref="Wardrobe.Style.ItemKinds"/>), which decides its season; null when unknown.</param>
+public sealed record OrderFacts(string Brand, string Title, long ProductId, int? GapRank, bool LovedBrand, int Score, decimal? RealDiscount, string? Kind);
 
 /// <summary>
 /// The order of a person's deals: gaps in the wardrobe plan first, then loved brands, then the season in Georgia, then
@@ -28,7 +29,7 @@ public static class PickOrder
             .OrderBy(x => IsBigLogo(x.Facts.Title))
             .ThenBy(x => x.Facts.GapRank ?? int.MaxValue)
             .ThenByDescending(x => x.Facts.LovedBrand)
-            .ThenBy(x => ItemSeason.OutOfSeason(x.Facts.Title, today))
+            .ThenBy(x => ItemSeason.OutOfSeason(x.Facts.Kind ?? "", today))
             .ThenByDescending(x => x.Facts.Score)
             .ThenByDescending(x => x.Facts.RealDiscount ?? 0)
             .ThenBy(x => x.Facts.ProductId)

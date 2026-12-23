@@ -201,10 +201,10 @@ public static class Capsule
     }
 
     /// <summary>What an item would mean for the person's wardrobe, in one line.</summary>
-    public static ItemAdvice ForItem(StyleProfile profile, IReadOnlyList<OwnedItem> owned, WardrobePlan plan, string title)
+    public static ItemAdvice ForItem(StyleProfile profile, IReadOnlyList<OwnedItem> owned, WardrobePlan plan, string? kind)
     {
-        var slot = Classify(title);
-        var colour = ColourOf(title);
+        var slot = Classify(kind);
+        var colour = ColourOf(kind);
         if (slot is null)
         {
             return new ItemAdvice(null, colour, false, false, null, "Not a main wardrobe piece, so it isn't judged against your wardrobe.");

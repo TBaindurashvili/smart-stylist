@@ -40,8 +40,12 @@ public sealed partial class FitAdvisor(WardrobeDbContext db)
         ["scarf", "scarve", "hat", "cap", "beanie", "balaclava", "bag", "tote", "backpack", "wallet", "cardholder", "tag", "keyring",
          "umbrella", "tie", "bandana", "sunglass"];
     private static readonly string[] BottomWords = ["jean", "trouser", "chino", "pant", "short", "skirt", "legging", "jogger"];
+    private static readonly string[] TopWords =
+        ["tee", "shirt", "polo", "top", "knit", "sweater", "jumper", "cardigan", "hoodie", "hoody", "sweatshirt", "jersey", "jacket",
+         "coat", "blazer", "parka", "puffer", "vest", "tank", "dress", "fleece", "gilet", "shell", "anorak", "rollneck", "turtleneck",
+         "crewneck", "blouse", "overshirt", "outerwear"];
 
-    private enum ItemKind { Top, Bottom, Shoe, OneSize }
+    internal enum ItemKind { Top, Bottom, Shoe, OneSize }
 
     public async Task<SizeAdvice> SuggestAsync(long profileId, string brand, string? model, string? category, CancellationToken cancellationToken)
     {
@@ -126,7 +130,12 @@ public sealed partial class FitAdvisor(WardrobeDbContext db)
             return null;
         }
 
-        var (size, kind) = KindOf(category) switch
+        if (KindOf(category) is not { } itemKind)
+        {
+            return null;
+        }
+
+        var (size, kind) = itemKind switch
         {
             ItemKind.OneSize => ("One size", "accessory"),
             ItemKind.Shoe => (profile.ShoeSize, "shoe"),
@@ -138,18 +147,21 @@ public sealed partial class FitAdvisor(WardrobeDbContext db)
 
     /// <summary>
     /// The kind of item a title or category names, by whole words: "Pantone Tee" is a top and "Bootcut Jeans" are bottoms.
-    /// Bottoms are checked first, and "short" only counts when "sleeve" does not follow it.
+    /// Bottoms are checked first, and "short" only counts when "sleeve" does not follow it. Null when no word names a kind:
+    /// an unknown kind is never assumed to be a top.
     /// </summary>
-    private static ItemKind KindOf(string? text)
+    internal static ItemKind? KindOf(string? text)
     {
         var words = WordRegex().Matches((text ?? "").ToLowerInvariant()).Select(m => m.Value).ToList();
         bool Is(string word, string stem) => word == stem || word == stem + "s" || word == stem + "es";
+        bool Names(string[] stems) => words.Any(w => stems.Any(s => Is(w, s)));
         var bottom = words.Where((w, i) => BottomWords.Any(b => Is(w, b))
             && !(Is(w, "short") && i + 1 < words.Count && words[i + 1].StartsWith("sleeve", StringComparison.Ordinal)));
         return bottom.Any() ? ItemKind.Bottom
-            : words.Any(w => ShoeWords.Any(s => Is(w, s))) ? ItemKind.Shoe
-            : words.Any(w => OneSizeWords.Any(s => Is(w, s))) ? ItemKind.OneSize
-            : ItemKind.Top;
+            : Names(ShoeWords) ? ItemKind.Shoe
+            : Names(OneSizeWords) ? ItemKind.OneSize
+            : Names(TopWords) ? ItemKind.Top
+            : null;
     }
 
     [GeneratedRegex(@"\p{L}+")]
