@@ -133,9 +133,21 @@ else
         .Where(r => _advice.TryGetValue(r.ProductId, out var pick) ? !pick.Style.Excluded : !Daily.IsOnCatalogue(r))
         .Select(r => _advice.TryGetValue(r.ProductId, out var pick) ? pick.Deal : r);
 
-    // Pictures first: a page of letters on grey is not a shop window.
-    private IEnumerable<DealRow> InFilter => Rows.Where(r => _tab.Verdicts.Contains(r.Assessment.Verdict))
-        .OrderByDescending(r => !string.IsNullOrWhiteSpace(r.ImageUrl));
+    // Pictures first for a visitor: a page of letters on grey is not a shop window. A person gets the wardrobe order (PickOrder).
+    private IEnumerable<DealRow> InFilter
+    {
+        get
+        {
+            var inTab = Rows.Where(r => _tab.Verdicts.Contains(r.Assessment.Verdict));
+            return _person is null
+                ? inTab.OrderByDescending(r => !string.IsNullOrWhiteSpace(r.ImageUrl))
+                : PickOrder.Arrange(inTab, Daily.GeorgiaToday(), PersonFacts);
+        }
+    }
+
+    private OrderFacts PersonFacts(DealRow r) => _advice.TryGetValue(r.ProductId, out var pick)
+        ? new OrderFacts(pick.Brand, r.Title, r.ProductId, pick.GapRank, pick.LovedBrand, pick.Judgement.Score, r.Assessment.RealDiscount)
+        : new OrderFacts(r.Brand ?? string.Empty, r.Title, r.ProductId, null, false, 0, r.Assessment.RealDiscount);
 
     private int InTab => InFilter.Count();
     private IEnumerable<DealRow> Shown => InFilter.Take(_shown);

@@ -150,6 +150,20 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task With_nothing_owned_the_plan_puts_gap_fills_first_and_hides_nothing()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+
+        var picks = await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None);
+
+        var tells = picks.Where(p => p.Judgement.Tell).ToList();
+        Assert.Contains(tells, p => p.GapRank is not null);
+        var ranks = tells.Select(p => p.GapRank ?? int.MaxValue).ToList();
+        Assert.Equal(ranks.Order(), ranks);
+        Assert.Contains(picks, p => p.Deal.Title.Contains("Merino"));
+    }
+
+    [Fact]
     public async Task Not_for_me_on_a_deal_is_never_picked_again_and_tapping_again_takes_it_back()
     {
         var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;

@@ -15,7 +15,10 @@ namespace SmartStylist.Modules.Picks;
 /// <summary>A deal on a quality brand, judged for one person.</summary>
 /// <param name="Wardrobe">What it means for their wardrobe plan.</param>
 /// <param name="Why">One plain line: price, size, and how it fits their wardrobe (<see cref="PickAdvice.Why"/>).</param>
-public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "", SizeFit Fit = SizeFit.Available)
+/// <param name="GapRank">Its place in the wardrobe plan when it fills a gap, for <see cref="PickOrder"/>; the plan works with no items owned.</param>
+/// <param name="LovedBrand">Their brand, from their style profile (<see cref="PickOrder"/>).</param>
+public sealed record Pick(DealRow Deal, string Brand, StyleMatch Style, SizeAdvice Size, PickJudgement Judgement, ItemAdvice? Wardrobe = null, string Why = "", SizeFit Fit = SizeFit.Available,
+    int? GapRank = null, bool LovedBrand = false)
 {
     /// <summary>Keeps the order but skips an item once its brand has <paramref name="perBrand"/> places, or its name was already taken.</summary>
     public static IEnumerable<T> Varied<T>(IEnumerable<T> ordered, Func<T, string> brand, int perBrand, Func<T, string>? name = null)
@@ -242,15 +245,17 @@ public sealed class DailyPicks(
                 judgement = judgement with { Tell = false, HeldBack = "Check your size before buying." };
             }
 
-            picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice), sized.Fit));
+            // The order uses the plan even with nothing owned; the verdict above does not (it needs their wardrobe).
+            var gap = advice ?? Capsule.ForItem(profile, owned, plan, deal.Title);
+            var gapRank = gap.FillsGap ? plan.Next.ToList().FindIndex(s => s.Slot.Key == gap.Slot!.Key) : -1;
+            picks.Add(new Pick(deal, brand.Name, style, size, judgement, advice, PickAdvice.Why(deal, size, advice), sized.Fit,
+                GapRank: gapRank < 0 ? null : gapRank, LovedBrand: profile.LovedBrands.Contains(brand.Name, StringComparer.OrdinalIgnoreCase)));
         }
 
-        return picks
-            .OrderByDescending(p => p.Judgement.Tell)
-            .ThenByDescending(p => p.Wardrobe?.FillsGap == true)
-            .ThenByDescending(p => p.Judgement.Score)
-            .ThenByDescending(p => p.Deal.Assessment.RealDiscount ?? 0)
-            .ToList();
+        var today = GeorgiaToday();
+        return [.. PickOrder.Arrange(picks.Where(p => p.Judgement.Tell), today, Facts), .. PickOrder.Arrange(picks.Where(p => !p.Judgement.Tell), today, Facts)];
+
+        static OrderFacts Facts(Pick p) => new(p.Brand, p.Deal.Title, p.Deal.ProductId, p.GapRank, p.LovedBrand, p.Judgement.Score, p.Deal.Assessment.RealDiscount);
     }
 
     /// <summary>
@@ -294,4 +299,7 @@ public sealed class DailyPicks(
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.AbsolutePath.Replace('-', ' ').Replace('/', ' ').Replace('_', ' ') : "";
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+
+    /// <summary>The date in Georgia (UTC+4 all year, no daylight saving), which decides what is in season.</summary>
+    public DateOnly GeorgiaToday() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime.AddHours(4));
 }
