@@ -106,6 +106,17 @@ public sealed class PickOrderTests
         Assert.Equal([c, a, b], forward);
     }
 
+    [Theory]
+    [InlineData("Men's Big Logo Crewneck Tee")]
+    [InlineData("Large Logo Hoodie")]
+    public void A_big_logo_item_moves_to_the_end_but_is_not_hidden(string logoTitle)
+    {
+        var logo = F(logoTitle, 1, gap: 0, loved: true, score: 95);
+        var plain = F("Ribbed Tee", 2, score: 10);
+
+        Assert.Equal([plain, logo], PickOrder.Arrange([logo, plain], December, f => f));
+    }
+
     private static OrderFacts F(string title, long id, string brand = "Uniqlo", int? gap = null, bool loved = false, int score = 50, decimal discount = 0m) =>
         new(brand, title, id, gap, loved, score, discount);
 }

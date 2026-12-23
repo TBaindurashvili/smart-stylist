@@ -9,7 +9,7 @@ public sealed record OrderFacts(string Brand, string Title, long ProductId, int?
 
 /// <summary>
 /// The order of a person's deals: gaps in the wardrobe plan first, then loved brands, then the season in Georgia, then
-/// the personal score, then the real discount. At most <see cref="PerBrand"/> of the first <see cref="Window"/> places
+/// the personal score, then the real discount. Big-logo items go last. At most <see cref="PerBrand"/> of the first <see cref="Window"/> places
 /// go to one brand, and colours of one product share one place. Nothing is dropped: the rest follow in the same order.
 /// Pure: the date is passed in, and equal facts always give the same order.
 /// </summary>
@@ -25,7 +25,8 @@ public static class PickOrder
     {
         var ranked = items
             .Select(item => (Item: item, Facts: facts(item)))
-            .OrderBy(x => x.Facts.GapRank ?? int.MaxValue)
+            .OrderBy(x => IsBigLogo(x.Facts.Title))
+            .ThenBy(x => x.Facts.GapRank ?? int.MaxValue)
             .ThenByDescending(x => x.Facts.LovedBrand)
             .ThenBy(x => ItemSeason.OutOfSeason(x.Facts.Title, today))
             .ThenByDescending(x => x.Facts.Score)
@@ -58,6 +59,13 @@ public static class PickOrder
 
         first.AddRange(rest);
         return first;
+    }
+
+    /// <summary>A title that says "big logo" or "large logo": shown last, never hidden.</summary>
+    private static bool IsBigLogo(string title)
+    {
+        var words = " " + string.Join(' ', ItemSeason.Words(title)) + " ";
+        return words.Contains(" big logo ", StringComparison.Ordinal) || words.Contains(" large logo ", StringComparison.Ordinal);
     }
 
     /// <summary>
