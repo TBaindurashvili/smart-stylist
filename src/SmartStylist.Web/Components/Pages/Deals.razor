@@ -64,7 +64,7 @@ else
     <div class="tabs" role="tablist" aria-label="Verdict">
         @foreach (var tab in Tabs)
         {
-            var count = Rows.Count(r => tab.Verdicts.Contains(r.Assessment.Verdict));
+            var count = Rows.Count(r => InTabFor(tab, r));
             <button role="tab" aria-selected="@((_tab == tab) ? "true" : "false")" class="tab @(_tab == tab ? "selected" : "")" disabled="@(count == 0)" @onclick="() => Show(tab)">
                 @tab.Name <span class="tab-count">@count</span>
             </button>
@@ -99,21 +99,38 @@ else
     private const int PageSize = 24;
 
     /// <summary>The four lists a shopper understands; "checking again" and "still learning" are both "too new to judge".</summary>
-    private sealed record Tab(string Name, params DealVerdict[] Verdicts);
+    /// <param name="Person">For a person only: which of their deals (by size fit) belong in this tab.</param>
+    private sealed record Tab(string Name, DealVerdict[] Verdicts, Func<Pick, bool>? Person = null);
 
-    private static readonly Tab[] Tabs =
+    private const string CheckSizeName = "Check your size";
+
+    private static readonly Tab[] VisitorTabs =
     [
-        new("Buy now", DealVerdict.BuyNow),
-        new("Wait", DealVerdict.Wait),
-        new("Too new to judge", DealVerdict.Unverified, DealVerdict.StillLearning),
-        new("Not a real sale", DealVerdict.FakeSale),
+        new("Buy now", [DealVerdict.BuyNow]),
+        new("Wait", [DealVerdict.Wait]),
+        new("Too new to judge", [DealVerdict.Unverified, DealVerdict.StillLearning]),
+        new("Not a real sale", [DealVerdict.FakeSale]),
     ];
+
+    private static readonly Tab[] PersonTabs =
+    [
+        new("Buy now", [DealVerdict.BuyNow], PersonDeals.BuyNow),
+        new(CheckSizeName, [DealVerdict.BuyNow], PersonDeals.CheckSize),
+        new("Wait", [DealVerdict.Wait]),
+        new("Too new to judge", [DealVerdict.Unverified, DealVerdict.StillLearning]),
+        new("Not a real sale", [DealVerdict.FakeSale]),
+    ];
+
+    private Tab[] Tabs => _person is null ? VisitorTabs : PersonTabs;
+
+    private bool InTabFor(Tab tab, DealRow r) => tab.Verdicts.Contains(r.Assessment.Verdict)
+        && (tab.Person is null || _advice.TryGetValue(r.ProductId, out var pick) && tab.Person(pick));
 
     private IReadOnlyList<DealRow>? _rows;
     private IReadOnlyList<DealRow>? _variants;
     private WatchStatus? _status;
     private bool _failed;
-    private Tab _tab = Tabs[0];
+    private Tab _tab = VisitorTabs[0];
     private int _shown = PageSize;
     private StyleProfile? _person;
     private IReadOnlyDictionary<long, Pick> _advice = new Dictionary<long, Pick>();
@@ -126,19 +143,15 @@ else
 
     /// <summary>For a person, nothing their style rules out, at the price of their own size. A catalogue item with no size they can buy is hidden.</summary>
     private IEnumerable<DealRow> Rows => _person is not null
-        ? PersonRows
+        ? PersonDeals.Rows(_advice, _rows!)
         : _for is { } who ? _rows!.Where(r => Daily.IsFor(r, who)) : _rows!;
-
-    private IEnumerable<DealRow> PersonRows => _rows!
-        .Where(r => _advice.TryGetValue(r.ProductId, out var pick) ? !pick.Style.Excluded : !Daily.IsOnCatalogue(r))
-        .Select(r => _advice.TryGetValue(r.ProductId, out var pick) ? pick.Deal : r);
 
     // Pictures first for a visitor: a page of letters on grey is not a shop window. A person gets the wardrobe order (PickOrder).
     private IEnumerable<DealRow> InFilter
     {
         get
         {
-            var inTab = Rows.Where(r => _tab.Verdicts.Contains(r.Assessment.Verdict));
+            var inTab = Rows.Where(r => InTabFor(_tab, r));
             return _person is null
                 ? inTab.OrderByDescending(r => !string.IsNullOrWhiteSpace(r.ImageUrl))
                 : PickOrder.Arrange(inTab, Daily.GeorgiaToday(), PersonFacts);
@@ -161,7 +174,7 @@ else
         _variants = await Report.VariantsAsync(CancellationToken.None);
         _rows = DealsReport.BestPerProduct(_variants);
         // Open on the first list that has anything, Buy now when it does.
-        _tab = Tabs.FirstOrDefault(t => _rows.Any(r => t.Verdicts.Contains(r.Assessment.Verdict)), Tabs[0]);
+        _tab = VisitorTabs.FirstOrDefault(t => _rows.Any(r => InTabFor(t, r)), VisitorTabs[0]);
     });
 
     private void ShowFor(ShopsFor? who)
@@ -190,6 +203,8 @@ else
             _advice = await Daily.AdviseAsync(person.Id, _variants!, CancellationToken.None);
             _taps = (await Taps.ListAsync(person.Id, CancellationToken.None)).ToDictionary(r => r.ProductId, r => (bool?)r.Liked);
             _person = person;
+            _tab = PersonTabs.FirstOrDefault(t => Rows.Any(r => InTabFor(t, r)), PersonTabs[0]);
+            _shown = PageSize;
         });
     }
 
@@ -215,6 +230,7 @@ else
 
     private string Say(Tab tab) => tab.Verdicts[0] switch
     {
+        _ when tab.Name == CheckSizeName => "A real low, but we can't confirm your size from this shop. Check the size before you buy.",
         DealVerdict.BuyNow => "At a real low, and checked twice.",
         DealVerdict.Wait => "It has been cheaper. It will likely drop again.",
         DealVerdict.FakeSale => "The crossed-out price isn't real. This is what it usually costs.",

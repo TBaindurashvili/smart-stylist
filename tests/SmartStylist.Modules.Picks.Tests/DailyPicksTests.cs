@@ -188,6 +188,34 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_person_is_shown_only_quality_brand_deals_so_a_brand_off_the_list_never_appears()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        var variants = await new DealsReport(_catalog, _time).VariantsAsync(CancellationToken.None);
+        var rows = DealsReport.BestPerProduct(variants);
+        var advice = await Picks(Bot()).AdviseAsync(profileId, variants, CancellationToken.None);
+
+        var shown = PersonDeals.Rows(advice, rows).Select(r => r.Title).ToList();
+
+        Assert.Contains(shown, t => t.Contains("Merino"));
+        Assert.DoesNotContain(shown, t => t.Contains("Hoodie"));
+    }
+
+    [Fact]
+    public async Task A_quality_item_with_no_size_for_them_is_check_your_size_and_never_buy_now()
+    {
+        var profile = await _wardrobe.StyleProfiles.SingleAsync();
+        profile.TopSize = null;
+        await _wardrobe.SaveChangesAsync();
+
+        var pick = (await Picks(Bot()).PreviewAsync(profile.Id, CancellationToken.None)).Single(p => p.Deal.Title.Contains("Merino"));
+
+        Assert.Equal(SizeFit.Unknown, pick.Fit);
+        Assert.True(PersonDeals.CheckSize(pick));
+        Assert.False(PersonDeals.BuyNow(pick));
+    }
+
+    [Fact]
     public async Task A_colour_name_after_the_bar_does_not_make_the_item_a_coat()
     {
         var everlane = new Shop { Key = "everlane", Name = "Everlane", BaseUrl = "https://www.everlane.com", Currency = "USD" };

@@ -66,6 +66,20 @@ public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IRea
     IReadOnlyList<BestDeal>? Watching = null);
 
 /// <summary>What the daily run did for one person.</summary>
+/// <summary>What a person sees on Deals: quality-brand deals only, sorted into the tabs their size fit allows.</summary>
+public static class PersonDeals
+{
+    /// <summary>The deals for one person: only those with advice, so a brand off the quality list never reaches them.</summary>
+    public static IEnumerable<DealRow> Rows(IReadOnlyDictionary<long, Pick> advice, IEnumerable<DealRow> rows) =>
+        rows.Where(r => advice.TryGetValue(r.ProductId, out var pick) && !pick.Style.Excluded).Select(r => advice[r.ProductId].Deal);
+
+    /// <summary>A real low, in a size they can buy.</summary>
+    public static bool BuyNow(Pick pick) => pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && pick.Fit == SizeFit.Available;
+
+    /// <summary>A real low, but the size for them is not known.</summary>
+    public static bool CheckSize(Pick pick) => pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && pick.Fit == SizeFit.Unknown;
+}
+
 public sealed record PicksSent(string Person, int Told, int AlreadyTold, string? Error = null);
 
 /// <summary>
