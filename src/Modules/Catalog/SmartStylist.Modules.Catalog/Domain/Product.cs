@@ -17,6 +17,9 @@ public sealed class Product
 
     public string? Brand { get; set; }
 
+    /// <summary>The shop's own type for the item, such as "Sneakers" or "Outerwear". Kept once known.</summary>
+    public string? ProductType { get; set; }
+
     public string? ImageUrl { get; set; }
 
     public DateTimeOffset FirstSeenAt { get; set; }

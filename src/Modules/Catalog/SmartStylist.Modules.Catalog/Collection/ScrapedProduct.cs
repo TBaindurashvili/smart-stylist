@@ -7,7 +7,8 @@ public sealed record ScrapedProduct(
     string Title,
     string? Brand,
     string? ImageUrl,
-    IReadOnlyList<ScrapedOffer> Offers);
+    IReadOnlyList<ScrapedOffer> Offers,
+    string? ProductType = null);
 
 /// <summary>A sellable variant (a size, and the colour when the shop has several) and its price today.</summary>
 public sealed record ScrapedOffer(

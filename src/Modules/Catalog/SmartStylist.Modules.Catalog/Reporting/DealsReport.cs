@@ -64,7 +64,8 @@ public sealed record DealRow(
     string VariantKey = "",
     string? SizeLabel = null,
     string? Colour = null,
-    bool? InStock = null);
+    bool? InStock = null,
+    string? ProductType = null);
 
 /// <summary>
 /// The deals worth a look, judged by Temo's price rule instead of a percentage:
@@ -247,7 +248,7 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
             .Where(p => !p.Shop.Dropped && p.Snapshots.Any(s => s.ObservedOn >= recentFrom))
             .Select(p => new
             {
-                p.Id, ShopName = p.Shop.Name, p.Title, p.Brand, p.Url, p.ImageUrl,
+                p.Id, ShopName = p.Shop.Name, p.Title, p.Brand, p.ProductType, p.Url, p.ImageUrl,
                 Snapshots = p.Snapshots
                     .Where(s => s.ObservedOn >= historyFrom)
                     .Select(s => new { s.VariantKey, s.SizeLabel, s.Colour, s.ObservedOn, s.Price, s.ListPrice, s.Currency, s.Source, s.SeenCount, s.InStock })
@@ -284,7 +285,8 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
                 }
 
                 rows.Add(new DealRow(p.Id, p.ShopName, p.Title, p.Brand, p.Url, p.ImageUrl, latest.Currency, latest.Price,
-                    latest.ListPrice, latest.ObservedOn, latest.Source, assessment, latest.VariantKey, latest.SizeLabel, latest.Colour, latest.InStock));
+                    latest.ListPrice, latest.ObservedOn, latest.Source, assessment, latest.VariantKey, latest.SizeLabel, latest.Colour, latest.InStock,
+                    p.ProductType));
             }
         }
 

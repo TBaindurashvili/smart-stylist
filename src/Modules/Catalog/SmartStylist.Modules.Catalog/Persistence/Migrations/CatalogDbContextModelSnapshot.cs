@@ -290,6 +290,10 @@ namespace SmartStylist.Modules.Catalog.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at");
 
+                    b.Property<string>("ProductType")
+                        .HasColumnType("text")
+                        .HasColumnName("product_type");
+
                     b.Property<int>("ShopId")
                         .HasColumnType("integer")
                         .HasColumnName("shop_id");

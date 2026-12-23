@@ -110,7 +110,8 @@ internal static partial class ShopifyFeedParser
             Title: title,
             Brand: ReadString(product, "vendor"),
             ImageUrl: image,
-            Offers: offers);
+            Offers: offers,
+            ProductType: ReadString(product, "product_type"));
     }
 
     private static string? SizeLabel(JsonElement variant, List<int> sizeOptionPositions)

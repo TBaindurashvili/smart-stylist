@@ -100,6 +100,8 @@ public sealed class PriceWriter(CatalogDbContext db, PriceSanityCheck sanity, Ti
                 ? string.IsNullOrWhiteSpace(product.Title) ? item.ExternalId : product.Title
                 : item.Title.Truncate(500);
             product.Brand = item.Brand?.Truncate(200) ?? product.Brand;
+            // A read without a type never erases the one saved earlier.
+            product.ProductType = string.IsNullOrWhiteSpace(item.ProductType) ? product.ProductType : item.ProductType.Truncate(200);
             product.ImageUrl = item.ImageUrl is { Length: <= MaxUrl } ? item.ImageUrl : product.ImageUrl;
             product.LastSeenAt = now;
 

@@ -35,6 +35,19 @@ public class PriceWriterTests
     }
 
     [Fact]
+    public async Task A_read_without_a_product_type_does_not_erase_a_saved_one()
+    {
+        await using var host = new TestHost(Example);
+        await host.InitializeAsync();
+        await WriteAsync(host, PriceSource.Newsletter, Jacket("J1", "https://shop.example.com/j1", 120m) with { ProductType = "Outerwear" });
+
+        await WriteAsync(host, PriceSource.Newsletter, Jacket("J1", "https://shop.example.com/j1", 120m));
+
+        var product = await host.InScopeAsync(sp => sp.GetRequiredService<CatalogDbContext>().Products.SingleAsync());
+        Assert.Equal("Outerwear", product.ProductType);
+    }
+
+    [Fact]
     public async Task Two_items_on_one_page_keep_one_price_per_variant_and_day()
     {
         await using var host = new TestHost(Example);

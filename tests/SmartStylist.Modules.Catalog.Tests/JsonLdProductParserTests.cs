@@ -22,6 +22,20 @@ public class JsonLdProductParserTests
     }
 
     [Fact]
+    public void Reads_the_category_as_product_type()
+    {
+        const string html = """
+            <script type="application/ld+json">
+            {"@type":"Product","name":"Court","category":"Sneakers","offers":{"@type":"Offer","price":"120.00","priceCurrency":"USD"}}
+            </script>
+            """;
+
+        var product = JsonLdProductParser.Parse(html, PageUrl, "USD");
+
+        Assert.Equal("Sneakers", product!.ProductType);
+    }
+
+    [Fact]
     public void Offers_sharing_the_product_sku_are_all_kept()
     {
         const string html = """

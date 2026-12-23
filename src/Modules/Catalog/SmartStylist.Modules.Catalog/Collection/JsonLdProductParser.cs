@@ -244,7 +244,8 @@ internal static class JsonLdProductParser
             Title: title,
             Brand: node.TryGetProperty("brand", out var brand) ? NameOf(brand) : null,
             ImageUrl: node.TryGetProperty("image", out var image) ? ImageOf(image) : null,
-            Offers: DistinctByVariant(offers));
+            Offers: DistinctByVariant(offers),
+            ProductType: Text(node, "category"));
     }
 
     private static void AddOffers(JsonElement offersElement, string? variantKey, string? size, string fallbackCurrency, List<ScrapedOffer> into)

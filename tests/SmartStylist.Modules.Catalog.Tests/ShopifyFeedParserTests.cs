@@ -40,6 +40,23 @@ public class ShopifyFeedParserTests
     }
 
     [Fact]
+    public void Keeps_the_shops_product_type_and_leaves_it_empty_when_absent()
+    {
+        const string json = """
+            {"products":[
+              {"id":1,"handle":"court","title":"Court","vendor":"Thursday Boots","product_type":"Men's Sneakers",
+               "variants":[{"id":11,"price":"120.00","available":true}]},
+              {"id":2,"handle":"gift","title":"Gift","vendor":"Thursday Boots",
+               "variants":[{"id":21,"price":"50.00","available":true}]}]}
+            """;
+
+        var products = ShopifyFeedParser.Parse(json, Root, "USD");
+
+        Assert.Equal("Men's Sneakers", products[0].ProductType);
+        Assert.Null(products[1].ProductType);
+    }
+
+    [Fact]
     public void Rejects_json_that_is_not_a_feed() =>
         Assert.Throws<FormatException>(() => ShopifyFeedParser.Parse("{\"error\":\"nope\"}", Root, "USD"));
 
