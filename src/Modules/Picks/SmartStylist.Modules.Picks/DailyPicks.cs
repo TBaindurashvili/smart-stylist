@@ -65,7 +65,6 @@ public enum TodayState
 public sealed record TodayView(TodayState State, IReadOnlyList<Pick> Picks, IReadOnlyList<BestDeal> BestDeals, WardrobePlan? Plan = null, int Owned = 0,
     IReadOnlyList<BestDeal>? Watching = null);
 
-/// <summary>What the daily run did for one person.</summary>
 /// <summary>What a person sees on Deals: quality-brand deals only, sorted into the tabs their size fit allows.</summary>
 public static class PersonDeals
 {
@@ -73,13 +72,24 @@ public static class PersonDeals
     public static IEnumerable<DealRow> Rows(IReadOnlyDictionary<long, Pick> advice, IEnumerable<DealRow> rows) =>
         rows.Where(r => advice.TryGetValue(r.ProductId, out var pick) && !pick.Style.Excluded).Select(r => advice[r.ProductId].Deal);
 
-    /// <summary>A real low, in a size they can buy.</summary>
-    public static bool BuyNow(Pick pick) => pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && pick.Fit == SizeFit.Available;
+    /// <summary>A real low, in stock, in a size they can buy.</summary>
+    public static bool BuyNow(Pick pick) =>
+        pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && pick.Fit == SizeFit.Available && pick.Deal.InStock == true;
 
-    /// <summary>A real low, but the size for them is not known.</summary>
-    public static bool CheckSize(Pick pick) => pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && pick.Fit == SizeFit.Unknown;
+    /// <summary>A real low, but the size or the stock is not confirmed.</summary>
+    public static bool CheckSize(Pick pick) =>
+        pick.Deal.Assessment.Verdict == DealVerdict.BuyNow && (pick.Fit == SizeFit.Unknown || pick.Deal.InStock != true);
+
+    /// <summary>What "Check before buying" is missing: "size", "stock" or "size and stock". Null when both are known.</summary>
+    public static string? WhatIsUnknown(Pick pick)
+    {
+        var size = pick.Fit == SizeFit.Unknown;
+        var stock = pick.Deal.InStock != true;
+        return size && stock ? "size and stock" : size ? "size" : stock ? "stock" : null;
+    }
 }
 
+/// <summary>What the daily run did for one person.</summary>
 public sealed record PicksSent(string Person, int Told, int AlreadyTold, string? Error = null);
 
 /// <summary>
@@ -255,9 +265,9 @@ public sealed class DailyPicks(
             var style = Taste.Adjust(StyleQuiz.Match(profile, BrandCards.Of(brand), $"{deal.Title} {UrlWords(deal.Url)}"), taps, brand.Name, deal.ProductId);
             var advice = owned.Count > 0 ? Capsule.ForItem(profile, owned, plan, kind) : null;
             var judgement = PickRule.Judge(deal.Assessment, deal.Price, style, size, advice);
-            if (sized.Fit == SizeFit.Unknown)
+            if (judgement.Tell && (sized.Fit == SizeFit.Unknown || sized.Deal.InStock != true))
             {
-                judgement = judgement with { Tell = false, HeldBack = "Check your size before buying." };
+                judgement = judgement with { Tell = false, HeldBack = "Check before buying: size or stock is not confirmed." };
             }
 
             // The order uses the plan even with nothing owned; the verdict above does not (it needs their wardrobe).

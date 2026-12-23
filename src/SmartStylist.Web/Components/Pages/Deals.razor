@@ -82,7 +82,7 @@ else
             }
             else
             {
-                <DealCard Deal="row" Brand="@pick?.Brand" Size="@pick?.Size.Size" CheckSize="@(pick?.Fit == SizeFit.Unknown)" Person="_person.Id" Glance="true"
+                <DealCard Deal="row" Brand="@pick?.Brand" Size="@pick?.Size.Size" CheckSize="@(pick?.Fit == SizeFit.Unknown)" StockUnconfirmed="@(row.InStock != true)" Person="_person.Id" Glance="true"
                           Tapped="@_taps.GetValueOrDefault(row.ProductId)" OnTap="liked => TapAsync(row, pick?.Brand, liked)" />
             }
         }
@@ -102,7 +102,7 @@ else
     /// <param name="Person">For a person only: which of their deals (by size fit) belong in this tab.</param>
     private sealed record Tab(string Name, DealVerdict[] Verdicts, Func<Pick, bool>? Person = null);
 
-    private const string CheckSizeName = "Check your size";
+    private const string CheckSizeName = "Check before buying";
 
     private static readonly Tab[] VisitorTabs =
     [
@@ -230,7 +230,7 @@ else
 
     private string Say(Tab tab) => tab.Verdicts[0] switch
     {
-        _ when tab.Name == CheckSizeName => "A real low, but we can't confirm your size from this shop. Check the size before you buy.",
+        _ when tab.Name == CheckSizeName => "A real low, but this shop doesn't confirm your size or that it's in stock. Check both before you buy.",
         DealVerdict.BuyNow => "At a real low, and checked twice.",
         DealVerdict.Wait => "It has been cheaper. It will likely drop again.",
         DealVerdict.FakeSale => "The crossed-out price isn't real. This is what it usually costs.",

@@ -55,6 +55,9 @@ public sealed class DailyPicksTests : IAsyncLifetime
         AddProduct(shop, "Supima Cotton Crew Neck T-Shirt", "Uniqlo", usual: 14.90m, today: 9.90m, lowEarlier: 7.90m); // was cheaper: wait
         AddProduct(shop, "Logo Hoodie", "NoName", usual: 40m, today: 10m);                                          // not a quality brand
         await _catalog.SaveChangesAsync();
+        var sweaterToday = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweaterToday.InStock = true; // the shop confirms stock; tests that need unknown stock clear it
+        await _catalog.SaveChangesAsync();
 
         _wardrobe.StyleProfiles.Add(new StyleProfile { Name = "Temo", ShopsFor = ShopsFor.Men, LikedStyles = ["minimal"], TopSize = "M" });
         await _wardrobe.SaveChangesAsync();
@@ -213,6 +216,37 @@ public sealed class DailyPicksTests : IAsyncLifetime
         Assert.Equal(SizeFit.Unknown, pick.Fit);
         Assert.True(PersonDeals.CheckSize(pick));
         Assert.False(PersonDeals.BuyNow(pick));
+    }
+
+    [Fact]
+    public async Task A_real_low_with_unknown_stock_is_check_before_buying_and_never_buy_now()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        var sweater = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweater.InStock = null;
+        await _catalog.SaveChangesAsync();
+
+        var pick = (await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None)).Single(p => p.Deal.Title.Contains("Merino"));
+
+        Assert.Null(pick.Deal.InStock);
+        Assert.Equal(SizeFit.Available, pick.Fit);
+        Assert.False(PersonDeals.BuyNow(pick));
+        Assert.True(PersonDeals.CheckSize(pick));
+        Assert.Equal("stock", PersonDeals.WhatIsUnknown(pick));
+    }
+
+    [Fact]
+    public async Task A_real_low_with_confirmed_stock_and_size_is_buy_now()
+    {
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        var sweater = await _catalog.PriceSnapshots.SingleAsync(s => s.ObservedOn == Today && s.Price == 29.90m);
+        sweater.InStock = true;
+        await _catalog.SaveChangesAsync();
+
+        var pick = (await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None)).Single(p => p.Deal.Title.Contains("Merino"));
+
+        Assert.True(PersonDeals.BuyNow(pick));
+        Assert.False(PersonDeals.CheckSize(pick));
     }
 
     [Fact]

@@ -31,6 +31,10 @@
             {
                 <span class="size">Check your size</span>
             }
+            @if (StockUnconfirmed)
+            {
+                <span class="size">Stock not confirmed</span>
+            }
             @if (Georgia.For(Deal.Price, Deal.Currency, Deal.Title) is { } gel)
             {
                 <span class="georgia" title="@gel.Explain">@gel.Short</span>
@@ -113,6 +117,9 @@ else
 
     /// <summary>The person's size is not known to match this shop's labels: shown as "Check your size", never as a size.</summary>
     [Parameter] public bool CheckSize { get; set; }
+
+    /// <summary>The shop does not confirm the item is in stock: shown as "Stock not confirmed" on a person's tabs only.</summary>
+    [Parameter] public bool StockUnconfirmed { get; set; }
 
     /// <summary>The stylist's line for one person (price, size, wardrobe); replaces the plain price line and the size.</summary>
     [Parameter] public string? Why { get; set; }
