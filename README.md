@@ -38,6 +38,23 @@ buy now (never been cheaper, or a rare sale on an item usually at full price), w
 That run takes roughly 10 to 20 minutes for all 15 shops, because the collector waits 1.5 s between pages.
 It applies database migrations itself.
 
+### Restore the collected price history (local)
+
+GitHub Actions collects prices daily and stores a `pg_dump` as `catalog.dump` in the `price-db` release.
+To load it into a new local database (Git Bash, from the repo root, with Docker and `gh` logged in):
+
+```bash
+scripts/restore-price-history.sh                  # builds smart_stylist_restored from the dump
+scripts/restore-price-history.sh --recreate       # rebuilds it; your wardrobe and picks data is kept
+scripts/restore-price-history.sh --dump PATH      # use a dump you downloaded yourself
+```
+
+`smart_stylist` is only read. Backups of the databases go to `~/smart-stylist-backups`, outside the repo. The script
+builds `smart_stylist_restoring`, renames it to `smart_stylist_restored` only when every check passes, and keeps the
+replaced database as `smart_stylist_previous` until the next successful run. Without `--recreate` it stops when
+`smart_stylist_restored` exists. Run the apps on it with `ConnectionStrings__Postgres` set to
+`Host=127.0.0.1;Port=5432;Database=smart_stylist_restored;Username=stylist;Password=stylist`.
+
 Other commands:
 
 ```bash
