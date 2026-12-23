@@ -73,11 +73,12 @@ public sealed class QualityCatalogue(IOptions<CatalogOptions> options)
 
     /// <summary>
     /// The words that say what kind of item this is: the vendor and title with the brand's own names taken out, so
-    /// "Boots" in "Thursday Boots" does not make a sneaker a boot. The rest of the vendor text is kept.
+    /// "Boots" in "Thursday Boots" does not make a sneaker a boot. The rest of the vendor text is kept. The colour
+    /// after the bar is left out: "Trench Coat Khaki" is a colour name, not a coat.
     /// </summary>
     public static string KindText(BrandOptions brand, string? vendor, string title)
     {
-        var text = $" {Normalize(vendor ?? "")} {Normalize(title)} ";
+        var text = $" {Normalize(vendor ?? "")} {Normalize(title.Split(" | ")[0])} ";
         foreach (var name in brand.Aliases.Prepend(brand.Name).Select(Normalize).Where(n => n.Length > 0).OrderByDescending(n => n.Length))
         {
             text = text.Replace($" {name} ", " ", StringComparison.Ordinal);

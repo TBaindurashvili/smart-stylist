@@ -188,6 +188,22 @@ public sealed class DailyPicksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_colour_name_after_the_bar_does_not_make_the_item_a_coat()
+    {
+        var everlane = new Shop { Key = "everlane", Name = "Everlane", BaseUrl = "https://www.everlane.com", Currency = "USD" };
+        _catalog.Shops.Add(everlane);
+        AddProduct(everlane, "The Linen Easy Short | Trench Coat Khaki", "Everlane", usual: 60m, today: 40m);
+        await _catalog.SaveChangesAsync();
+        var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
+        await new OwnedItems(_wardrobe, _time).AddAsync(profileId, "trousers", "Navy", "chinos", null, CancellationToken.None);
+
+        var picks = await Picks(Bot()).PreviewAsync(profileId, CancellationToken.None);
+
+        var linen = picks.Single(p => p.Deal.Title.StartsWith("The Linen", StringComparison.Ordinal));
+        Assert.Null(linen.Wardrobe?.Slot);
+    }
+
+    [Fact]
     public async Task Not_for_me_on_a_deal_is_never_picked_again_and_tapping_again_takes_it_back()
     {
         var profileId = (await _wardrobe.StyleProfiles.SingleAsync()).Id;
@@ -375,6 +391,7 @@ public sealed class DailyPicksTests : IAsyncLifetime
             [
                 new BrandOptions { Key = "uniqlo", Name = "Uniqlo", For = [Audience.Men, Audience.Women], Styles = ["minimal", "basics"], Categories = ["knitwear", "basics"] },
                 new BrandOptions { Key = "thursdayboots", Name = "Thursday Boots", For = [Audience.Men], Styles = ["rugged"], Categories = ["boots"], Aliases = ["Thursday"] },
+                new BrandOptions { Key = "everlane", Name = "Everlane", For = [Audience.Men, Audience.Women], Styles = ["minimal"], Categories = ["basics"] },
             ],
         }));
         return new DailyPicks(new DealsReport(_catalog, _time), catalogue, new StyleProfiles(_wardrobe, _time), new FitAdvisor(_wardrobe),
