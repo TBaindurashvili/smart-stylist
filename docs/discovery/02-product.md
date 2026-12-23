@@ -1,6 +1,6 @@
 # Product
 
-Status: Draft · Builds on: [01-market.md](01-market.md) (approved 2026-12-23) and the
+Status: Approved (Temo merged, 2026-12-23; channel choice still open) · Builds on: [01-market.md](01-market.md) (approved 2026-12-23) and the
 [app audit](../specs/001-app-audit/spec.md) (findings approved 2026-12-16) · Written: 2026-12-23 · Agent: product-owner
 
 References like **[M3]** point to the numbered sources in 01-market.md. **A1**, **C2**, **S5** and so on are findings and
