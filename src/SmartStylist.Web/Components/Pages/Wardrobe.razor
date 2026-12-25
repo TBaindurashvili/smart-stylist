@@ -150,24 +150,28 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // Fields are set together at the end. The page renders at its first await that has to wait, and a render that
+        // saw a person but no plan yet crashed (a NullReferenceException on plan.NextLine) right after a quiz save.
         try
         {
-            _people = await Profiles.ListAsync(CancellationToken.None);
-            _person = _people.FirstOrDefault(p => p.Id == PersonParam) ?? _people.FirstOrDefault();
-            if (_person is null)
+            var people = await Profiles.ListAsync(CancellationToken.None);
+            var person = people.FirstOrDefault(p => p.Id == PersonParam) ?? people.FirstOrDefault();
+            if (person is not null)
             {
-                return;
+                var owned = await Owned.ListAsync(person.Id, CancellationToken.None);
+                var plan = Capsule.Plan(person, owned);
+                if (plan.Next.Count > 0)
+                {
+                    var who = person.ShopsFor;
+                    var picks = await Daily.PreviewAsync(person.Id, CancellationToken.None);
+                    var recent = await Pictures.RecentAsync(CancellationToken.None, item => StyleQuiz.ForThem(who, item));
+                    _cards = NextBuyCards.For(person, plan, picks, recent);
+                }
+
+                (_owned, _plan) = (owned, plan);
             }
 
-            _owned = await Owned.ListAsync(_person.Id, CancellationToken.None);
-            _plan = Capsule.Plan(_person, _owned);
-            if (_plan.Next.Count > 0)
-            {
-                var who = _person.ShopsFor;
-                var picks = await Daily.PreviewAsync(_person.Id, CancellationToken.None);
-                var recent = await Pictures.RecentAsync(CancellationToken.None, item => StyleQuiz.ForThem(who, item));
-                _cards = NextBuyCards.For(_person, _plan, picks, recent);
-            }
+            (_people, _person) = (people, person);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
