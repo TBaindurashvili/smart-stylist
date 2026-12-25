@@ -12,7 +12,7 @@ The goal and roadmap are in [docs/MISSION.md](docs/MISSION.md), the code layout 
 Since 2026-12-16 no new feature work starts. Only work that comes from an approved spec in `docs/specs/` is built.
 First comes Discovery (`docs/discovery/`), then the app audit
 [docs/specs/001-app-audit/spec.md](docs/specs/001-app-audit/spec.md) is finished on top of it. Bug fixes
-that stop data from being lost or wrong may go ahead as a small pull request with a test.
+that stop data from being lost or wrong may go ahead as a small commit with a test.
 
 ## How work flows
 
@@ -30,18 +30,21 @@ is approved by Temo before the next one starts, and no spec is written before al
 Discovery is sourced research, not opinion: every claim about a market, a competitor or users has a link or names
 where it was observed (an app screen, a review, a report), with the date. Guesses are labelled as guesses.
 
-**Delivery**, per backlog item, in `docs/specs/NNN-name/`: **spec, plan, tasks, build, review, QA, merge**. Temo
-signs off three times:
+**Delivery**, per backlog item, in `docs/specs/NNN-name/`: **spec, plan, tasks, build, review, QA**. Temo
+signs off twice:
 
 1. **Spec**: the need, user stories and acceptance criteria (`spec.md`, Status: Approved). Every spec names the
    discovery findings and backlog item it comes from.
 2. **Plan**: data model, components and risks (`plan.md`, Status: Approved).
-3. **Merge**: Temo merges each pull request after the reviewer and QA have passed it.
 
-- **No commits straight to `main`.** Every change is a pull request from its own branch, and only Temo merges.
-- One pull request = one task from `tasks.md`. Small enough to review in 15 minutes (aim for under 400 changed lines,
+- **Work is committed straight to `main`. No pull requests, no other branches** (Temo, 2026-12-25). Temo pulls
+  `main` and tests locally.
+- A commit goes to `main` only when the tests that touch it pass and `dotnet build` has no warnings. CI runs
+  everything on each push to `main`; a red run is fixed before anything else is committed.
+- One commit = one task from `tasks.md`. Small enough to review in 15 minutes (aim for under 400 changed lines,
   not counting fixtures and migrations).
-- The agent that wrote a change never reviews it. The reviewer starts fresh, with no memory of the build.
+- The agent that wrote a change never reviews it. The reviewer starts fresh, with no memory of the build, and
+  reviews the commit on `main`; anything it finds is fixed in a new commit.
 - Nothing is built from an unapproved spec or plan. If the plan turns out wrong while building, stop and send it
   back to the architect; don't improvise.
 
@@ -87,20 +90,21 @@ reliable, durable, trustworthy.
 - Write the test first: it fails for the right reason, then the code makes it pass.
 - Every acceptance criterion in the spec maps to at least one test or one QA screenshot, named in `tasks.md`.
 - Database code is tested on Postgres (Testcontainers), not only SQLite: SQLite has hidden real bugs here before.
-- Run the tests that touch your change while you work; CI runs everything on the pull request.
+- Run the tests that touch your change while you work; CI runs everything on each push to `main`.
 
-## Definition of done (for a pull request)
+## Definition of done (for a task)
 
-- [ ] It does one task from an approved `tasks.md`, and the PR links the spec, plan and task.
+- [ ] It does one task from an approved `tasks.md`, and the commit message names the spec folder and task (e.g.
+  `002-home T3: ...`).
 - [ ] Every acceptance criterion it covers has a passing test or a QA screenshot.
-- [ ] CI is green (build with no warnings, all tests).
+- [ ] Tests passed before the commit; CI on `main` is green (build with no warnings, all tests).
 - [ ] The reviewer's `review.md` entry says **Pass**, written by a session that did not build it.
 - [ ] For anything a person sees: QA's `qa.md` entry says **Pass**, with phone and desktop screenshots of every state.
-- [ ] Docs that the change makes wrong are fixed in the same PR (README, ARCHITECTURE, DESIGN, STORES).
+- [ ] Docs that the change makes wrong are fixed in the same commit (README, ARCHITECTURE, DESIGN, STORES).
 - [ ] The task is ticked in `tasks.md`.
-- [ ] Temo merged it.
+- [ ] The task is on `main`.
 
-A spec is done when all its tasks are merged and QA has checked the whole flow on `main`. Then tick its line in
+A spec is done when all its tasks are on `main` and QA has checked the whole flow on `main`. Then tick its line in
 MISSION.md "Next up" and add what was learned, in three lines at most.
 
 ## Writing for Temo

@@ -52,8 +52,8 @@ Success after 3 months: **"I stopped buying things I don't wear"** and **"I save
   - Health checks: each daily run reports which stores failed and alerts Temo when a store breaks.
   - Trustworthy data: no deal is posted unless its price was verified twice and the price history behind it is real.
   - Clean code: small, readable parts, logging, retries with limits, nothing clever.
-- Every change is a pull request that Temo reviews and merges; nothing is committed straight to `main` (since
-  2026-12-16). The workflow, rules and definition of done are in [CLAUDE.md](../CLAUDE.md) and
+- Work is committed straight to `main`, with no pull requests (Temo, 2026-12-25); tests pass before each commit and
+  Temo pulls `main` to test. The workflow, rules and definition of done are in [CLAUDE.md](../CLAUDE.md) and
   [specs/README.md](specs/README.md).
 - Hard rules: never solve CAPTCHAs, never log in to shops on a user's behalf without them doing
   it themselves, never automate checkout, respect robots.txt and terms, rate-limit per site, never

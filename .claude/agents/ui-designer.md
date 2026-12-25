@@ -1,6 +1,6 @@
 ---
 name: ui-designer
-description: Discovery step 4. UI designer who builds the design system (tokens, components, page templates) from approved UX research. Use to write docs/discovery/04-design-system.md and, once approved, the PR that rewrites DESIGN.md.
+description: Discovery step 4. UI designer who builds the design system (tokens, components, page templates) from approved UX research. Use to write docs/discovery/04-design-system.md and, once approved, the commit that rewrites DESIGN.md.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
 ---
 
@@ -16,5 +16,5 @@ Write `docs/discovery/04-design-system.md`.
 - Show it: render example screens of the core journey as static HTML using only the tokens and components, screenshot
   them with Playwright (phone 390 px and desktop 1440 px), save PNGs in `docs/discovery/screens/`.
 - Fonts must be free to use (OFL or similar); name the licence.
-- Set `Status: Draft`. After Temo approves, open one PR that rewrites `docs/DESIGN.md` from it; app code changes go
+- Set `Status: Draft`. After Temo approves, rewrite `docs/DESIGN.md` from it in one commit to `main`; app code changes go
   through normal specs.

@@ -1,6 +1,6 @@
 # Design system
 
-Status: Draft · Builds on: [03-ux-research.md](03-ux-research.md) (approved 2026-12-23, Temo merged PR 17) ·
+Status: Approved (Temo, 2026-12-25: "merge everything on main") · Builds on: [03-ux-research.md](03-ux-research.md) (approved 2026-12-23, Temo merged PR 17) ·
 Written: 2026-12-23 · Agent: ui-designer
 
 References: **P3** is UX principle 3 in 03, **problem 2** is problem 2 in 03's heuristic review, **[U11]** is a source
@@ -24,8 +24,8 @@ in 03, "backlog 7" is item 7 in [02-product.md](02-product.md). "Guess" marks a 
 4. **Channel**: the web screens don't change with your email / Telegram / Messenger choice. Only the pick message
    does; the email version is drawn, and [Where the channel choice matters](#where-the-channel-choice-matters) says
    what changes for the other two.
-5. **After you approve**: one docs pull request rewrites DESIGN.md from this. App changes go through the specs, in
-   the order under [Migration](#migration). No app code in this pull request.
+5. **Next**: one docs commit rewrites DESIGN.md from this. App changes go through the specs, in
+   the order under [Migration](#migration). No app code in this document.
 
 ## Direction
 
@@ -330,8 +330,8 @@ lands inside the spec named for it (CLAUDE.md feature freeze); nothing here is a
 
 | # | Change | Where it lands |
 | --- | --- | --- |
-| 1 | Rewrite DESIGN.md from this document (tokens, pieces, templates, words); drop the status panel, price bar on web, six-link nav and Telegram-first wording | One docs PR after Temo approves this |
-| 2 | Stop striking through the shop's "was"; price line against our own usual price; the shop's-claim note | Data pipeline spec (backlog 2-3). A wrong price on screen is also a "wrong data" bug fix CLAUDE.md allows now, as a small PR with a test, if Temo wants it sooner |
+| 1 | Rewrite DESIGN.md from this document (tokens, pieces, templates, words); drop the status panel, price bar on web, six-link nav and Telegram-first wording | One docs commit to `main` |
+| 2 | Stop striking through the shop's "was"; price line against our own usual price; the shop's-claim note | Data pipeline spec (backlog 2-3). A wrong price on screen is also a "wrong data" bug fix CLAUDE.md allows now, as a small commit with a test, if Temo wants it sooner |
 | 3 | Never show an item without a photo; delete the letter tile; one tile ground with multiply | Data pipeline spec (backlog 2) |
 | 4 | Tokens in app.css: add `--control` and use it on fields, chips and quiet buttons; remove `--line-strong`, grain, rise-in, card-in and the green wipe; fixed type scale; labels 12 px; card names in Inter | First spec that touches the pages (Today/Watching), as one task |
 | 5 | Three-link nav without the hamburger; Deals becomes Watching; My sizes folds away; Admin only for Temo | Cut spec (backlog 4) and sign-in spec (backlog 5) |

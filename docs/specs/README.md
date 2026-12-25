@@ -11,9 +11,9 @@ Temo signs off. Each role is a Claude Code subagent in [`.claude/agents/`](../..
 | 1 | `pm-research` | MISSION.md | `01-market.md` | approves |
 | 2 | `product-owner` | 01 | `02-product.md` (vision, core journey, backlog) | approves |
 | 3 | `ux-research` | 01, 02, the running app | `03-ux-research.md` | approves |
-| 4 | `ui-designer` | 01-03, DESIGN.md | `04-design-system.md`, then a PR that rewrites DESIGN.md | approves |
+| 4 | `ui-designer` | 01-03, DESIGN.md | `04-design-system.md`, then a commit that rewrites DESIGN.md | approves |
 
-A document starts as `Status: Draft`. Temo changes it to `Status: Approved` (or says so in the PR and the agent does).
+A document starts as `Status: Draft`. Temo changes it to `Status: Approved` (or says so and the agent does).
 The next step never starts on a draft.
 
 ## Phase 2: Delivery (`docs/specs/NNN-short-name/`)
@@ -25,12 +25,11 @@ One folder per backlog item from `02-product.md`, numbered in order.
 | 1 | `spec-writer` | discovery docs, the backlog item | `spec.md` | **signs off** |
 | 2 | `architect` | approved spec, ARCHITECTURE.md, code | `plan.md` | **signs off** |
 | 3 | `task-planner` | approved plan | `tasks.md` | reads |
-| 4 | `builder` | one open task | a branch + pull request (tests first) | |
-| 5 | `reviewer` (fresh session) | the PR diff, spec, plan, task | entry in `review.md` + PR comment | |
-| 6 | `qa-ux` | the PR's running app | entry in `qa.md` + screenshots | |
-| 7 | | | | **merges** |
+| 4 | `builder` | one open task | one commit on `main` (tests first, tests pass) | |
+| 5 | `reviewer` (fresh session) | the task's commit, spec, plan, task | entry in `review.md` | |
+| 6 | `qa-ux` | the running app on `main` | entry in `qa.md` + screenshots | |
 
-If the reviewer or QA says **Changes needed**, the builder fixes it on the same branch and the step runs again with a
+If the reviewer or QA says **Changes needed**, the builder fixes it in a new commit on `main` and the step runs again with a
 new fresh reviewer. If a task shows the plan or spec is wrong, the builder stops and the work goes back a step.
 
 ## Files

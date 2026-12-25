@@ -2,7 +2,7 @@
 
 One entry per check, newest first.
 
-## T<n>, PR #<number>, <date>: Pass | Changes needed
+## T<n>, commit <sha>, <date>: Pass | Changes needed
 
 | State | Phone 390 px | Desktop 1440 px | Matches criterion |
 | --- | --- | --- | --- |
