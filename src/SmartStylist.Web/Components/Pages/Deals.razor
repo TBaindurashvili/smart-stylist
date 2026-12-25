@@ -159,8 +159,8 @@ else
     }
 
     private OrderFacts PersonFacts(DealRow r) => _advice.TryGetValue(r.ProductId, out var pick)
-        ? new OrderFacts(pick.Brand, r.Title, r.ProductId, pick.GapRank, pick.LovedBrand, pick.Judgement.Score, r.Assessment.RealDiscount)
-        : new OrderFacts(r.Brand ?? string.Empty, r.Title, r.ProductId, null, false, 0, r.Assessment.RealDiscount);
+        ? new OrderFacts(pick.Brand, r.Title, r.ProductId, pick.GapRank, pick.LovedBrand, pick.Judgement.Score, r.Assessment.RealDiscount, pick.Kind)
+        : new OrderFacts(r.Brand ?? string.Empty, r.Title, r.ProductId, null, false, 0, r.Assessment.RealDiscount, null);
 
     private int InTab => InFilter.Count();
     private IEnumerable<DealRow> Shown => InFilter.Take(_shown);
