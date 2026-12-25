@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartStylist.Modules.Catalog.Collection;
 using SmartStylist.Modules.Catalog.Domain;
@@ -223,6 +224,34 @@ public class DealsCacheTests
         _ = failing.GetOrBuild(() => Task.FromException<IReadOnlyList<DealRow>>(new InvalidOperationException()));
         await failing.GetOrBuild(Build);
         Assert.Equal(3, builds);
+    }
+}
+
+public class DealsCacheScopeTests
+{
+    [Fact]
+    public async Task The_shared_deals_are_read_with_their_own_database_context_not_the_requests()
+    {
+        // The web pages share one deals result. It used to be read with the context of whichever request asked first;
+        // when that request ended early its context was disposed and the next page failed (ObjectDisposedException).
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var services = new ServiceCollection()
+            .AddDbContext<SmartStylist.Modules.Catalog.Persistence.CatalogDbContext>(o => o.UseSqlite(connection).UseSnakeCaseNamingConvention())
+            .AddSingleton<TimeProvider>(TimeProvider.System)
+            .AddSingleton<DealsCache>()
+            .AddScoped<DealsReport>()
+            .BuildServiceProvider();
+        using (var setup = services.CreateScope())
+        {
+            await setup.ServiceProvider.GetRequiredService<SmartStylist.Modules.Catalog.Persistence.CatalogDbContext>().Database.EnsureCreatedAsync();
+        }
+
+        var request = services.CreateScope();
+        var report = request.ServiceProvider.GetRequiredService<DealsReport>();
+        request.Dispose(); // the request ended before the shared result was read
+
+        Assert.Empty(await report.VariantsAsync(CancellationToken.None));
     }
 }
 

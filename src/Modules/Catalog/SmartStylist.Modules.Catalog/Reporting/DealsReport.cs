@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SmartStylist.Modules.Catalog.Domain;
 using SmartStylist.Modules.Catalog.Persistence;
 
@@ -102,7 +103,7 @@ public sealed class DealsCache(TimeProvider time)
     }
 }
 
-public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCache? cache = null)
+public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCache? cache = null, IServiceScopeFactory? scopes = null)
 {
 
     /// <summary>Days of earlier prices needed before a verdict, about two weeks of daily prices.</summary>
@@ -219,7 +220,18 @@ public sealed class DealsReport(CatalogDbContext db, TimeProvider time, DealsCac
     /// so a person's size can be chosen from it with <see cref="SizedDeals"/>.
     /// </summary>
     public Task<IReadOnlyList<DealRow>> VariantsAsync(CancellationToken cancellationToken) =>
-        cache is null ? JudgeVariantsAsync(null, cancellationToken) : cache.GetOrBuild(() => JudgeVariantsAsync(null, CancellationToken.None));
+        cache is null || scopes is null ? JudgeVariantsAsync(null, cancellationToken) : cache.GetOrBuild(SharedVariantsAsync);
+
+    /// <summary>
+    /// The shared result outlives the request that asked first, so it is read with a database context of its own.
+    /// With the request's context, a page that ended early disposed it and the next page failed (ObjectDisposedException).
+    /// </summary>
+    private async Task<IReadOnlyList<DealRow>> SharedVariantsAsync()
+    {
+        await using var scope = scopes!.CreateAsyncScope();
+        var own = new DealsReport(scope.ServiceProvider.GetRequiredService<CatalogDbContext>(), time);
+        return await own.JudgeVariantsAsync(null, CancellationToken.None);
+    }
 
     /// <summary>One product's row, or null when it has no deal: reads only that product's prices.</summary>
     public async Task<DealRow?> ForProductAsync(long productId, CancellationToken cancellationToken) =>
