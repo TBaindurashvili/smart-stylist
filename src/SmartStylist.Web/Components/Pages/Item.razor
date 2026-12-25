@@ -56,7 +56,7 @@ else
                     }
                     @if (_pick?.Fit == SizeFit.Unknown)
                     {
-                        <p class="muted">Check your size before buying.</p>
+                        <p class="muted">@SizeWarning(_pick)</p>
                     }
                 </div>
             }
@@ -77,7 +77,8 @@ else
                 <div><dt>Shop</dt><dd>@_history.ShopName</dd></div>
                 @if (_deal?.SizeLabel is { } size)
                 {
-                    <div><dt>Size at this price</dt><dd>@size</dd></div>
+                    @* "Your size" only when the shop's size is known to be theirs; otherwise it is just the size this price is for. *@
+                    <div><dt>@(_pick?.Fit == SizeFit.Available ? "Your size" : "Price shown for size")</dt><dd>@size</dd></div>
                 }
                 <div><dt>Lowest seen</dt><dd>@MoneyText.Short(low, currency)</dd></div>
                 <div><dt>Usual</dt><dd>@(usual is { } us ? MoneyText.Short(us, currency) : "–")</dd></div>
@@ -117,6 +118,14 @@ else
     private IReadOnlyList<DealRow> _variants = [];
     private PriceHistory? _history;
     private bool _missing;
+
+    /// <summary>A shop size we can't match to the person's (a collar 17.5 for an M) is named, never passed off as theirs.</summary>
+    private static string SizeWarning(Pick pick) => (pick.Deal.SizeLabel, pick.Size.Size) switch
+    {
+        ({ } shop, { } mine) => $"We can't tell if size {shop} is your size ({mine}). Check the size chart before buying.",
+        ({ } shop, null) => $"We don't know your size at this brand, and this price is for size {shop}. Check the size chart before buying.",
+        _ => "Check your size before buying.",
+    };
 
     private IReadOnlyList<PricePoint> Recent =>
         _history!.Daily.Where(d => d.Day >= _history.Daily[^1].Day.AddDays(-ChartDays)).ToList();

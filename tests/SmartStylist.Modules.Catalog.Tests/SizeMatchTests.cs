@@ -43,6 +43,8 @@ public sealed class SizeMatchTests
     [InlineData("EU 44-45", "W5")]
     [InlineData("EU 44-45", "")]
     [InlineData("EU 44-45", null)]
+    [InlineData("M", "17.5")]
+    [InlineData("M", "17.5 / 34")]
     [InlineData("M", "W32 L32")]
     [InlineData("W32 L32", "M")]
     [InlineData(null, "M")]
