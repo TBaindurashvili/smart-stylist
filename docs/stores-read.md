@@ -2,7 +2,7 @@ Plain HTTP.
 
 | Store | Platform | Shopify .json | Page JSON-LD | Sale emails | Best |
 | --- | --- | --- | --- | --- | --- |
-| Adidas | Unknown | None: no feed: Response status code does not indicate success: 403 (Forbidden). | Blocked: home page answered 403, blocked by an unnamed bot check | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
+| Adidas | Unknown | None: no feed: robots.txt of www.adidas.com could not be read (blocked, rate-limited or down): /products.json not fetched. | Blocked: home page answered 403, blocked by an unnamed bot check | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
 | A.P.C. | Shopify | Works | Works | NotTried: not signed up to its newsletter | ShopifyJson |
 | Arc'teryx | NextJs | None: not a Shopify store (NextJs) | Works | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | JsonLd |
 | Aritzia | Unknown | Blocked: no feed: Blocked by Cloudflare (HTTP 403) at www.aritzia.com. Not solving it; use a feed, email or the extension for this shop. | Blocked: home page answered 403, blocked by Cloudflare | NotTried: not signed up to its newsletter | - |
