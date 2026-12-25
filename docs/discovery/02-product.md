@@ -14,11 +14,12 @@ goals in the app audit. "Guess" marks a judgement that has no source.
    short email only when a real pick exists, a pick page that shows why, then "bought it" and "wore it". Today's app
    has most of the pieces, but a friend can't use it: there is no hosted site, no sign-in, and picks only go out on
    Telegram from a scheduler that never runs.
-3. **Decision for you: the channel.** I recommend **email for personal picks, the website as home**, and no Telegram
+3. **Channel: parked** (Temo, 2026-12-25: "lets make it work what we have now then worry about notification"). No
+   notification work until the rest works; the Telegram bot stays as it is. The recommendation was **email for personal picks, the website as home**, and no Telegram
    channel. Only 7% of Georgian internet users use Telegram [M25], and Facebook or Instagram bots can't send a daily
    pick for free (rule below). A public Facebook and Instagram page can come later, at the "public" stage.
 4. **Backlog for the next 3 months**: 11 items. The first five specs: give the app a home with backups, store item
-   facts and verdicts once per run, cut unused sources and pages, sign-in for friends, and the daily pick email.
+   facts and verdicts once per run, cut unused sources and pages, sign-in for friends, and (parked) the daily pick email.
 5. **Open:** whether the new 3 GEL per kg clothing fee applies to personal parcels over 300 GEL is still unconfirmed
    [M10]. A forwarder has to be asked before the GEL price can be called exact (backlog item 11).
 
@@ -72,7 +73,11 @@ Status today: **exists** (works and can be kept), **weak** (exists but is fragil
 Steps 6 to 10 repeat. The moment of value is step 7: a pick the friend trusts enough to buy. The product works when
 friends keep coming back to step 9, week after week (01 Success: weekly use, 4 weeks in a row).
 
-### Channel: recommendation for Temo to decide
+### Channel: parked
+
+**Parked by Temo on 2026-12-25**: make what exists work first, decide notifications later. Nothing is built
+or removed for notifications until then, and the Telegram bot stays as it is. The recommendation below waits for
+that decision.
 
 **Recommend: email for personal picks, the website as the home, no Telegram channel for Georgia.**
 
@@ -112,7 +117,7 @@ with its own spec.
 | Reddit tips | No | **Delete** | Off; Reddit needs an approved app and written consent for commercial use, and closes its API in March 2027 |
 | Awin feed import | Not yet | **Delete** | Untested on real Awin; no programme with a feed has accepted us. Re-add with a spec when one does |
 | Hangfire jobs and the CLI verbs for deleted sources | No | **Delete** | Two schedulers for one job (B2); one scheduler stays on the new host |
-| Telegram bot and pick message | Step 6 only if Temo keeps Telegram | **Delete** after the pick email works | See channel |
+| Telegram bot and pick message | Step 6 only if Temo keeps Telegram | **Keep as is** (channel parked) | See channel |
 | Today page | Steps 6-7 | **Change**: becomes the home that shows today's picks or "nothing worth it today" | Already the closest page to the journey |
 | Deals page | Partly | **Change**: becomes "Watching", the person's own items and why each is "wait" | Every markdown is not a deal (Lyst [M39]) |
 | Item page | Step 7 | **Keep, improve** | Price chart and GEL exist; add size in stock and the fee |
@@ -136,16 +141,16 @@ next 3 months carry roughly items 1-11. Confidence says how sure we are the item
 | 3 | **Read twice a day, judge once**: verdicts stored after each run, "read twice" on the same day | Audit B3, D1, D2; goal S4; 01 "buy now right 8 of 10" | Picks arrive the same morning; pages open in under 1 s | M | High | Page complete < 1 s on phone; buy-now confirmed same day |
 | 4 | **Cut to the journey**: delete what "What we stop doing" marks; split the CLI | Audit A4, E1, E2, E5; goal S6 | Indirect: fewer things that break | M | High | App code below ~14,000 lines; every running source has a test and a schedule |
 | 5 | **Sign-in for friends**: email sign-in link, own profile, Temo-only admin | Audit F2, S5; 01 Target user (friends first) | A friend can use it alone and nobody sees their data | M | High | 3 of 3 friends signed in without Temo's help |
-| 6 | **Daily pick email** (if Temo picks email): only when a pick exists, one pick per block, links to the pick page, one-tap "Not for me" | Channel section [M25]; MISSION.md daily email; audit B4 | Picks reach the friend where they already read | S-M | Medium | Weekly use: every friend, 4 weeks in a row |
+| 6 | **Parked (2026-12-25).** **Daily pick email** (if Temo picks email): only when a pick exists, one pick per block, links to the pick page, one-tap "Not for me" | Channel section [M25]; MISSION.md daily email; audit B4 | Picks reach the friend where they already read | S-M | Medium | Weekly use: every friend, 4 weeks in a row |
 | 7 | **Size in stock per pick**: judge the person's size per variant, not per brand | Audit finding 4; returns are mostly size [M20]; a return through a forwarder is rarely possible | No pick in a size that's sold out or wrong | M | High | Picks where their size is in stock = 100% |
 | 8 | **Sale emails back** through the shared app Gmail (Temo creates it and subscribes) | Audit A3; decided 2026-12-16; 16 of 50 shops is thin (A1) | More brands covered, especially women's | M | Medium | Catalogue brands with a price in the last 7 days |
 | 9 | **Outcome taps and savings**: "Bought it", "Fits?", "Worn 3+ times?", and a monthly "you saved X GEL" email | 01 Success: money saved, bought and worn; Indyx cost per wear [M21] | They see what the app saved them | S-M | Medium | Each friend sees their own GEL total; bought-and-worn share |
 | 10 | **Wardrobe gaps in two minutes**: pick slots to fill from a short list, owned items optional | Reddit lesson [M23]; Cladwell gap list [M31]; MISSION "plan the wardrobe" | Picks fill real gaps instead of adding more of the same | M | Medium | Quiz + gaps finished in under 10 min; picks that fill a gap |
 | 11 | **GEL at the door, confirmed**: forwarder rate from their own page, 300 GEL rule, 18% VAT, 20 GEL fee, and the 3 GEL/kg clothing fee once a forwarder confirms it | 01 rules that shape landed cost [M6][M8][M9][M10]; **open question** | They know the real cost before buying | S | Low until the fee is confirmed | GEL estimate within 5% of the forwarder's bill on real parcels |
 
-**The first five specs** cover items 1-6, in order, after UX research and the design system are approved: home with
-backups (1), the data pipeline (2 and 3 together), the cut (4), sign-in (5), pick email (6). Items 1-4 match the audit's
-rebuild direction phases 1-3; 5 and 6 are phase 4.
+**The first specs** cover items 1-5, in order, after UX research and the design system are approved: home with
+backups (1), the data pipeline (2 and 3 together), the cut (4), sign-in (5). Items 1-4 match the audit's rebuild
+direction phases 1-3; 5 is phase 4. Item 6 (pick email) is parked with the channel question.
 
 ### Later (not in the next 3 months)
 
