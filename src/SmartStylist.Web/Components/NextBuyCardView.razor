@@ -15,7 +15,7 @@
                 </span>
                 <span class="deal-price">
                     <span class="price">@MoneyText.Short(deal.Price, deal.Currency)</span>
-                    @if ((deal.Assessment.UsualPrice ?? deal.ListPrice) is { } before && before > deal.Price)
+                    @if (DealHeadline.StruckPrice(deal.Assessment, deal.Price) is { } before)
                     {
                         <s class="was" aria-label="was @MoneyText.Short(before, deal.Currency)">@MoneyText.Short(before, deal.Currency)</s>
                     }

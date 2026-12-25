@@ -31,9 +31,17 @@ else
             <h1 class="type-h2">@(FactorySeconds.Is(_history.Title) ? "Factory second · " : "")@FactorySeconds.Name(_history.Title)</h1>
             <div class="price-row">
                 <span class="price">@MoneyText.Short(price, currency)</span>
-                @if (_deal?.ListPrice is { } was && was > price && !FactorySeconds.Is(_history.Title))
+                @* A saving only against our own usual price; the shop's crossed-out price only as its claim (DealHeadline). *@
+                @if (_deal is not null && !FactorySeconds.Is(_history.Title))
                 {
-                    <s class="was">@MoneyText.Short(was, currency)</s>
+                    if (DealHeadline.StruckPrice(_deal.Assessment, price) is { } was)
+                    {
+                        <s class="was" aria-label="usually @MoneyText.Short(was, currency)">@MoneyText.Short(was, currency)</s>
+                    }
+                    else if (DealHeadline.ShopClaim(_deal.Assessment, price, _deal.ListPrice) is { } claim)
+                    {
+                        <span class="was">shop says was <s>@MoneyText.Short(claim, currency)</s></span>
+                    }
                 }
             </div>
 

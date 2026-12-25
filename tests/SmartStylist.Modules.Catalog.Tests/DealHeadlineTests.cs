@@ -45,6 +45,34 @@ public class DealHeadlineTests
         Assert.Equal("Watching the price: day 4 of 14", DealHeadline.Line(learning, 50m, "GBP"));
     }
 
+    [Fact]
+    public void The_shops_was_price_is_never_struck_through_once_our_history_knows_the_usual_price()
+    {
+        // The item page once showed "was £225" when our own prices put the usual at £45.
+        var a = DealsReport.Assess(Days(20, 45m), 45m, 225m, "GBP");
+
+        Assert.Null(DealHeadline.StruckPrice(a, 45m));
+        Assert.Null(DealHeadline.ShopClaim(a, 45m, 225m));
+    }
+
+    [Fact]
+    public void A_real_low_strikes_through_our_own_usual_price_not_the_shops()
+    {
+        var a = DealsReport.Assess(Days(20, 100m), 75m, 225m, "USD");
+
+        Assert.Equal(100m, DealHeadline.StruckPrice(a, 75m));
+        Assert.Null(DealHeadline.ShopClaim(a, 75m, 225m));
+    }
+
+    [Fact]
+    public void While_still_learning_the_shops_was_price_is_only_the_shops_claim()
+    {
+        var a = DealsReport.Assess(Days(3, 60m), 50m, 60m, "GBP");
+
+        Assert.Null(DealHeadline.StruckPrice(a, 50m));
+        Assert.Equal(60m, DealHeadline.ShopClaim(a, 50m, 60m));
+    }
+
     [Theory]
     [InlineData(78, "USD", "$78")]
     [InlineData(29.9, "USD", "$29.90")]

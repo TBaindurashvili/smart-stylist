@@ -17,7 +17,7 @@
                 <span class="deal-price">
                     <span class="price">@MoneyText.Short(Deal.Price, Deal.Currency)</span>
                     @* Never struck through on a fake sale: that is the crossed-out price we say is not real. Nor on a factory second. *@
-                    @if (Deal.Assessment.Verdict != DealVerdict.FakeSale && !FactorySeconds.Is(Deal.Title) && (Deal.Assessment.UsualPrice ?? Deal.ListPrice) is { } before && before > Deal.Price)
+                    @if (Deal.Assessment.Verdict != DealVerdict.FakeSale && !FactorySeconds.Is(Deal.Title) && DealHeadline.StruckPrice(Deal.Assessment, Deal.Price) is { } before)
                     {
                         <s class="was" aria-label="was @MoneyText.Short(before, Deal.Currency)">@MoneyText.Short(before, Deal.Currency)</s>
                     }
@@ -72,7 +72,7 @@ else
                     <span class="was">usually @MoneyText.Short(usual, Deal.Currency)</span>
                     <span class="save">save @MoneyText.Short(usual - Deal.Price, Deal.Currency)</span>
                 }
-                else if (Deal.ListPrice is { } list && list > Deal.Price)
+                else if (DealHeadline.ShopClaim(Deal.Assessment, Deal.Price, Deal.ListPrice) is { } list)
                 {
                     <span class="was">marked down from <s>@MoneyText.Short(list, Deal.Currency)</s></span>
                 }

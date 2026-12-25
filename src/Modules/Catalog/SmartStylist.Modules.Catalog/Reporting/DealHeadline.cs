@@ -18,6 +18,19 @@ public static class DealHeadline
         _ => "Usual price",
     };
 
+    /// <summary>
+    /// The price a card strikes through: our own usual price, when the item is below it. Never the shop's "was" price,
+    /// because a struck-through price reads as a saving and only our own history can prove one.
+    /// </summary>
+    public static decimal? StruckPrice(DealAssessment a, decimal price) => a.UsualPrice > price ? a.UsualPrice : null;
+
+    /// <summary>
+    /// The shop's crossed-out price, to be shown only as the shop's claim: while we have no usual price of our own,
+    /// and never on a fake sale. Once our history knows the usual price, the shop's claim is left out.
+    /// </summary>
+    public static decimal? ShopClaim(DealAssessment a, decimal price, decimal? listPrice) =>
+        a.UsualPrice is null && a.Verdict != DealVerdict.FakeSale && listPrice > price ? listPrice : null;
+
     public static string Line(DealAssessment a, decimal price, string currency)
     {
         string Money(decimal amount) => MoneyText.Short(amount, currency);
