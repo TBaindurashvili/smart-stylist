@@ -1,6 +1,6 @@
 # UX research
 
-Status: Draft · Builds on: [01-market.md](01-market.md) (approved 2026-12-23) and [02-product.md](02-product.md)
+Status: Approved (Temo merged PR 17, 2026-12-23) · Builds on: [01-market.md](01-market.md) (approved 2026-12-23) and [02-product.md](02-product.md)
 (approved 2026-12-23) · Researched: 2026-12-23 · Agent: ux-research
 
 References: **[M12]** is source 12 in 01-market.md, **[U3]** is source 3 at the end of this file, "backlog 5" is item 5
