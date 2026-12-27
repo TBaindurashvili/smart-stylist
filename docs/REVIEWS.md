@@ -7,6 +7,29 @@ deleted (git history keeps them).
 
 <!-- entries below -->
 
+## 2026-12-27 - Stage 1 Foundation (last week of December; feature freeze since Dec 16)
+
+**Stage check** (Stage 1 checks still predate the Dec 11 plan and the Dec 16 rebuild; third week flagged, still nobody owns the fix):
+- Channel posts 3+ real deals a week: not yet. No channel or bot; the pick channel was parked by Temo on Dec 25 ("make what we have work first"). Will miss December.
+- Shared inbox brings sale prices daily: not yet. Waits for a server; none chosen. Sale emails: 0 shops (docs/stores-read.md). Will miss December.
+- Applications sent to every listed network: at risk. NETWORKS.md unchanged since Dec 12: FlexOffers, Sovrn, Admitad "Not applied"; Rakuten reapply date Dec 31 needs a live domain.
+
+**Signals**
+- Coverage: 16 of 50 shops with a working source (docs/stores-read.md, Dec 26), flat. Networks accepted: 1 (Awin); 10 Awin programmes, no outcome recorded.
+- Value: **first real verdicts on Dec 25**: 135 Buy now, 53 Wait, 1,426 still learning (15 days of own history, 6,251 products). Picks sent 0 (no bot). Buy-now hit rate and money saved: not measured until picks are sent and checked 30 days later (`picks outcomes`).
+- Reach: channel followers not measured (no channel); outside users 0.
+- Health: scheduled runs 48 since Dec 20 (Collect 25, Read stores 23), 0 failed. CI on main red 3 times on Dec 25 after merging PRs with Temo's local commits, green again within 10 minutes and since. C#/Razor incl. tests 25.4k -> 27.2k lines (+7%). Temo's hours not measured.
+
+**Moved:** all four Discovery docs approved Dec 23-25 (market, product + backlog, UX research, design system); PR #13 merged; rules now say straight to main (00bb15e); four data bugs fixed Dec 25 (fake "was" price, wrong size, wardrobe crash, shared-deals crash).
+**Stalled:** DESIGN.md not yet rewritten from the design system; app audit not finished; no delivery spec (002+) written, so the freeze has no exit yet. Next up 1 (daily pipeline) still unticked.
+
+**Drift:** 13 commits from Temo's PC on Dec 23 (~1,800 lines: deals by size, ranking by wardrobe gaps, stock rule, item kinds) are feature work with no spec, during the freeze, and broke the build on merge. Useful, but it skips the workflow Temo set on Dec 16. MISSION.md "Next up" and Stage 1 checks still describe the pre-rebuild plan; the backlog in 02-product.md is now the real order.
+
+**Temo's next actions:** 1) Pull main and test Deals/Today against the first 135 Buy now verdicts; say what's wrong. 2) Decide whether your own local feature commits count as fixes or wait for a spec, so the freeze means one thing. 3) Pick and pay for the always-on server (spec 1 in the backlog needs it).
+**Next worker thread:** rewrite DESIGN.md from 04-design-system.md, then finish the app audit and write spec 002 (always-on server + backups); fold a MISSION.md refresh (Next up, Stage 1 check) into it.
+
+**Verdict:** On course for the rebuild, drifting on the roadmap: Discovery is done and real verdicts exist for the first time, but Stage 1 will close with none of its checks met and work is bypassing the spec gate.
+
 ## 2026-12-20 - Stage 1 Foundation (week 3 of December; feature freeze since Dec 16)
 
 **Stage check** (Stage 1 checks still don't match the Dec 11 plan or the Dec 16 rebuild; nobody has aligned them yet):
