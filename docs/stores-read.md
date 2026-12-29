@@ -36,7 +36,7 @@ Plain HTTP.
 | Reebok | Shopify | Works | Works | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | ShopifyJson |
 | REI | Unknown | None: no feed: robots.txt of www.rei.com could not be read (blocked, rate-limited or down): /products.json not fetched. | None: no product page found: The request was canceled due to the configured HttpClient.Timeout of 30 seconds elapsing. | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
 | Reigning Champ | Shopify | Works | Works | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | ShopifyJson |
-| Salomon | NextJs | None: not a Shopify store (NextJs) | None: page priced in EUR, the store is USD: https://www.salomon.com/de-at/product/speedcross-6-gore-tex-lg9214 | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
+| Salomon | NextJs | None: not a Shopify store (NextJs) | None: page priced in EUR, the store is USD: https://www.salomon.com/de-at/product/mirage-li3343 | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
 | Sézane | Unknown | Blocked: no feed: Blocked by DataDome (HTTP 403) at www.sezane.com. Not solving it; use a feed, email or the extension for this shop. | Blocked: home page answered 403, blocked by DataDome | NotTried: not signed up to its newsletter | - |
 | Spier & Mackay | NextJs | None: not a Shopify store (NextJs) | None: no product data on the page | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | - |
 | SSENSE | Unknown | None: no feed: Response status code does not indicate success: 404 (Not Found). | Works | NotTried: no sale emails read in 60 days (personal inbox; run: newsletters) | JsonLd |
